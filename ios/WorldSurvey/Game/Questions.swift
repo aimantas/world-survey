@@ -77,6 +77,7 @@ nonisolated enum Questions {
 }
 
 nonisolated extension Country {
-    /// `name` as an optional, so distractors can key on name or capital with one key path.
-    var optionalName: String? { name }
+    /// The English name as an optional, so distractors can key on name or capital with one key path.
+    /// English on purpose: the choice of wrong answers must not depend on the language.
+    var optionalName: String? { nameEn }
 }

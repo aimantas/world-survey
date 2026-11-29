@@ -77,13 +77,16 @@ final class GlobeController: NSObject {
         let size: CGSize
         /// Offset on screen in points, so a label can sit beside its pin.
         let offset: CGPoint
+        /// A place label: slides inward rather than run past the side of the screen.
+        let keepsOnScreen: Bool
         /// Set while a pin is landing: it starts large and settles.
         var landedAt: CFTimeInterval?
-        init(node: SCNNode, anchor: SIMD3<Float>, size: CGSize, offset: CGPoint) {
+        init(node: SCNNode, anchor: SIMD3<Float>, size: CGSize, offset: CGPoint, keepsOnScreen: Bool) {
             self.node = node
             self.anchor = anchor
             self.size = size
             self.offset = offset
+            self.keepsOnScreen = keepsOnScreen
         }
     }
 
@@ -306,6 +309,7 @@ final class GlobeController: NSObject {
             let depth = simd_length(eye - position)
             let perPoint = Float(2 * Double(depth) * tan(halfFov) / Double(max(1, viewSize.height)))
             marker.node.simdPosition = position + right * (Float(marker.offset.x) * perPoint) + up * (Float(marker.offset.y) * perPoint)
+            if marker.keepsOnScreen { keepOnScreen(marker, eye: eye, right: right) }
             var pop: Float = 1
             if let landedAt = marker.landedAt {
                 let t = Float(min(1, (CACurrentMediaTime() - landedAt) / Self.landing))
@@ -317,6 +321,24 @@ final class GlobeController: NSObject {
             marker.node.simdScale = SIMD3(Float(marker.size.width) * perPoint * pop, Float(marker.size.height) * perPoint * pop, 1)
             marker.node.simdOrientation = cameraNode.simdWorldOrientation
         }
+    }
+
+    /// A place label whose text would run past the left or right side of the screen (a long name near the
+    /// edge: "KONGO DEMOKRATINĖ RESPUBLIKA", "DEMOKRATISCHE REPUBLIK KONGO") slides inward, by at most half its
+    /// width, so it still covers its anchor and leaves the screen with its country.
+    private func keepOnScreen(_ marker: Marker, eye: SIMD3<Float>, right: SIMD3<Float>) {
+        let relative = marker.node.simdPosition - eye
+        let depth = simd_dot(relative, cameraNode.simdWorldFront)
+        guard depth > 0 else { return }
+        // The field of view is vertical and the camera only moves up and down, so the screen's middle
+        // column is the camera's axis.
+        let pointsPerUnit = Float(viewSize.height / 2) / (depth * Float(tan(halfFov)))
+        let x = Float(viewSize.width / 2) + simd_dot(relative, right) * pointsPerUnit
+        let half = Float(marker.size.width) / 2, margin: Float = 4, width = Float(viewSize.width)
+        var shift: Float = 0
+        if x - half < margin { shift = margin - (x - half) } else if x + half > width - margin { shift = width - margin - (x + half) }
+        shift = max(-half, min(half, shift))
+        if shift != 0 { marker.node.simdPosition += right * (shift / pointsPerUnit) }
     }
 
     /// The camera distance at which a cap of the given angular radius fits the narrow side of the view.
@@ -598,7 +620,7 @@ final class GlobeController: NSObject {
         }
         if label {
             let image = GlobeArt.placeLabel(country.name, color: style == .wrong ? Palette.overprint : Palette.ink)
-            addMarker(image: image, at: country.label, to: highlightRoot, offset: CGPoint(x: 0, y: country.needsRing ? 26 : 0))
+            addMarker(image: image, at: country.label, to: highlightRoot, offset: CGPoint(x: 0, y: country.needsRing ? 26 : 0), keepsOnScreen: true)
         }
         needsCameraUpdate = true
     }
@@ -641,7 +663,7 @@ final class GlobeController: NSObject {
     }
 
     func addLabel(_ text: String, at place: LatLng, offset: CGPoint = .zero) {
-        addMarker(image: GlobeArt.placeLabel(text), at: place, to: markRoot, offset: offset)
+        addMarker(image: GlobeArt.placeLabel(text), at: place, to: markRoot, offset: offset, keepsOnScreen: true)
     }
 
     func clearMarks() {
@@ -656,7 +678,7 @@ final class GlobeController: NSObject {
     }
 
     @discardableResult
-    private func addMarker(image: UIImage, at place: LatLng, to parent: SCNNode, offset: CGPoint = .zero) -> Marker {
+    private func addMarker(image: UIImage, at place: LatLng, to parent: SCNNode, offset: CGPoint = .zero, keepsOnScreen: Bool = false) -> Marker {
         let plane = SCNPlane(width: 1, height: 1)
         let material = SCNMaterial()
         material.lightingModel = .constant
@@ -669,7 +691,7 @@ final class GlobeController: NSObject {
         let node = SCNNode(geometry: plane)
         node.renderingOrder = 20
         parent.addChildNode(node)
-        let marker = Marker(node: node, anchor: place.unitF, size: image.size, offset: offset)
+        let marker = Marker(node: node, anchor: place.unitF, size: image.size, offset: offset, keepsOnScreen: keepsOnScreen)
         markers.append(marker)
         needsCameraUpdate = true
         return marker

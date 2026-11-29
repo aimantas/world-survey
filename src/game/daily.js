@@ -30,7 +30,6 @@ export function dailyRounds(countries, date = todayUTC()) {
 
 const SQUARE = { perfect: '🟩', close: '🟨', far: '🟧', miss: '⬛' };
 
-export function shareText({ date, score, grades }) {
-  const n = expeditionNumber(date);
-  return `World Survey · Expedition ${n}\n${score.toLocaleString('en-GB')} / 5,000\n${grades.map((g) => SQUARE[g]).join('')}\nhttps://geography.aimantas.com/daily/`;
-}
+// The row of coloured squares in a shared result, one per round. The words around it are in the catalog
+// (daily.share) and the address carries the player's language, so main.js puts the message together.
+export const shareGrid = (grades) => grades.map((g) => SQUARE[g]).join('');

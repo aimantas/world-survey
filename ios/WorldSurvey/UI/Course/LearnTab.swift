@@ -9,10 +9,10 @@ struct LearnTab: View {
         let total = model.data.lessons.count
         let done = model.lessonsDone
         let next = model.nextLesson
-        TabPanel(title: "Field course", detail: "\(done) / \(total) lessons") {
+        TabPanel(title: String(localized: "Field course"), detail: String(localized: "\(done) / \(total) lessons")) {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("All 195 countries in short lessons of neighbours. Study a card for each, then find and name them.")
+                    Text("All \(model.data.sovereign.count) countries in short lessons of neighbours. Study a card for each, then find and name them.")
                         .font(.note(.subheadline))
                         .foregroundStyle(Theme.waterInk)
                         .fixedSize(horizontal: false, vertical: true)
@@ -30,7 +30,7 @@ struct LearnTab: View {
                     let regionDone = lessons.count { model.progress.state.course[$0.slug] != nil }
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(alignment: .firstTextBaseline) {
-                            Text(region)
+                            Text(WorldData.regionName(region))
                                 .font(.system(.footnote, weight: .bold).width(.condensed))
                                 .textCase(.uppercase)
                                 .tracking(1.4)
@@ -60,7 +60,7 @@ struct LearnTab: View {
     private func nextLessonCard(_ lesson: Lesson) -> some View {
         let countries = lesson.iso3.compactMap { model.data.country($0) }
         return VStack(alignment: .leading, spacing: 8) {
-            Text(model.lessonsDone == 0 ? "Start here · Lesson \(lesson.number)" : "Next · Lesson \(lesson.number)")
+            Text(model.lessonsDone == 0 ? String(localized: "Start here · Lesson \(lesson.number)") : String(localized: "Next · Lesson \(lesson.number)"))
                 .fieldLabelStyle()
             Text(lesson.name)
                 .font(.place(.title3))
@@ -102,7 +102,7 @@ struct LearnTab: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Review").fieldLabelStyle()
-                Text(due == 1 ? "1 country due again" : "\(due) countries due again")
+                Text("\(due) countries due again")
                     .font(.system(.subheadline, weight: .bold).width(.expanded))
                     .foregroundStyle(Theme.ink)
                 Text("After ten minutes, a day, three days, two weeks.")

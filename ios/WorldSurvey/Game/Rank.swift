@@ -5,11 +5,11 @@ nonisolated enum Rank: Int, CaseIterable, Sendable {
 
     var name: String {
         switch self {
-        case .apprentice: "Apprentice"
-        case .fieldAssistant: "Field assistant"
-        case .surveyor: "Surveyor"
-        case .seniorSurveyor: "Senior surveyor"
-        case .chiefCartographer: "Chief cartographer"
+        case .apprentice: String(localized: "Apprentice")
+        case .fieldAssistant: String(localized: "Field assistant")
+        case .surveyor: String(localized: "Surveyor")
+        case .seniorSurveyor: String(localized: "Senior surveyor")
+        case .chiefCartographer: String(localized: "Chief cartographer")
         }
     }
 

@@ -1,0 +1,57 @@
+{
+ "reviewed": "2026-11-22",
+ "base": "world-countries 5.1.0 (mledoze/countries), as held in data/countries.json and data/encyclopedia.json",
+ "method": "Each country's currency codes were compared with Wikidata's current \"currency\" (P38) statements (not deprecated, no end date) by tools/facts/currency-check.mjs on 2026-11-22. A correction is entered only where the two sources disagree and the reason has a date. `was` is what the base data must still hold for the correction to apply; `currencies` replaces the whole list, in the order the pages print it.",
+ "corrections": [
+  {
+   "iso3": "BGR",
+   "date": "2026-01-01",
+   "was": ["BGN"],
+   "currencies": [{ "code": "EUR", "name": "Euro", "symbol": "€" }],
+   "reason": "Bulgaria adopted the euro on 1 January 2026. The lev (BGN) circulated beside it until 31 January 2026 and is no longer legal tender.",
+   "wikidata": "EUR since 2026-01-01; BGN ended 2026-01-01"
+  },
+  {
+   "iso3": "CUB",
+   "date": "2021-01-01",
+   "was": ["CUC", "CUP"],
+   "currencies": [{ "code": "CUP", "name": "Cuban peso", "symbol": "$" }],
+   "reason": "Cuba's monetary unification began on 1 January 2021 and ended the convertible peso (CUC), which was withdrawn during 2021. The Cuban peso (CUP) is the only national currency.",
+   "wikidata": "CUP only"
+  },
+  {
+   "iso3": "FSM",
+   "date": "1986-11-03",
+   "was": [],
+   "currencies": [{ "code": "USD", "name": "United States dollar", "symbol": "$" }],
+   "reason": "world-countries 5.1.0 holds an empty currency list for the Federated States of Micronesia. The country has used the United States dollar since before its independence on 3 November 1986.",
+   "wikidata": "USD"
+  },
+  {
+   "iso3": "SLE",
+   "date": "2022-07-01",
+   "was": ["SLL"],
+   "currencies": [{ "code": "SLE", "name": "Sierra Leonean leone", "symbol": "Le" }],
+   "reason": "Sierra Leone redenominated the leone on 1 July 2022, one new leone for 1,000 old. The new leone has the ISO 4217 code SLE.",
+   "wikidata": "SLE"
+  },
+  {
+   "iso3": "ZWE",
+   "date": "2024-04-05",
+   "was": ["BWP", "CNY", "EUR", "GBP", "INR", "JPY", "USD", "ZAR", "ZWB"],
+   "currencies": [
+    { "code": "BWP", "name": "Botswana pula", "symbol": "P" },
+    { "code": "CNY", "name": "Chinese yuan", "symbol": "¥" },
+    { "code": "EUR", "name": "Euro", "symbol": "€" },
+    { "code": "GBP", "name": "British pound", "symbol": "£" },
+    { "code": "INR", "name": "Indian rupee", "symbol": "₹" },
+    { "code": "JPY", "name": "Japanese yen", "symbol": "¥" },
+    { "code": "USD", "name": "United States dollar", "symbol": "$" },
+    { "code": "ZAR", "name": "South African rand", "symbol": "R" },
+    { "code": "ZWG", "name": "Zimbabwe Gold", "symbol": "ZiG" }
+   ],
+   "reason": "Zimbabwe introduced the Zimbabwe Gold (ZiG, ISO 4217 code ZWG) on 5 April 2024. It replaced the Zimbabwean dollar, which had itself replaced the bond notes (ZWB) in 2019. Only that entry is changed: the eight foreign currencies are listed by Wikidata as well, so they stay until a dated source says otherwise.",
+   "wikidata": "ZWG since 2024-04; no ZWB; AUD, CNY, EUR, GBP, INR, JPY, USD and ZAR listed without an end date"
+  }
+ ]
+}

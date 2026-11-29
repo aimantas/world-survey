@@ -6,15 +6,22 @@
 
 Only the page, its modules, the built data, the assets the code references and the three.js files it imports
 are copied. Plans, tools, test pages, screenshots and caches never ship. Three Node generators then write the
-pre-rendered pages into dist/, in this order:
+pre-rendered pages into dist/, in this order, each in every language of src/i18n/locales.js (English at the
+root, the others under dist/de/, dist/es/, dist/pt/, dist/fr/ and dist/lt/; tools/i18n/README.md is the contract):
 
     tools/encyclopedia/build.mjs   /countries/ (195 countries, 5 regions, index) and the first sitemap
-    tools/reference/build.mjs      /lists/ and /compare/ (skipped while that generator is not in the tree)
-    tools/seo/build.mjs            a shell per game route, lesson and atlas page, the final sitemap, robots.txt,
-                                   llms.txt, the manifest and the IndexNow key file
+    tools/reference/build.mjs      /lists/, /compare/ and the hubs /languages/, /currencies/, /organisations/
+                                   (skipped while that generator is not in the tree)
+    tools/seo/build.mjs            a shell per game route, lesson and atlas page and the site map page, then
+                                   once for the site: the final sitemap, robots.txt, llms.txt, the manifest
+                                   and the IndexNow key file
+    tools/entitymap/build.mjs      entitymap.json, its shards under /entitymap/ and entitymap.html: what the
+                                   site knows, entity by entity, quoted from the English pages built above
+                                   (EntityMap v1.0; one set of files for the whole site, not one per language)
 
-The build fails on private markers, missing referenced files, a generator that exits non-zero or a blown
-size budget. Set AIMANTAS_PRIVATE_MARKERS to a file (one name per line) to check private names too.
+The build fails on private markers, missing referenced files, a generator that exits non-zero, a blown size
+budget or a folder past the limits of Workers static assets (20,000 files, 25 MiB a file). Set
+AIMANTAS_PRIVATE_MARKERS to a file (one name per line) to check private names too.
 """
 import os
 import re
@@ -26,8 +33,14 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DIST = HERE / 'dist'
 
-TOP = ['index.html', 'styles.css', 'robots.txt', '404.html']
-DATA = ['data/countries.json', 'data/world.json', 'data/LICENSE-world-atlas.txt']
+# app/: help and privacy pages for the iPhone app (App Store support and privacy policy URLs). The English pair
+# is copied with the rest of TOP; the same two pages in each language are app/<code>/… in the source and
+# <code>/app/… in dist/ (APP_PAGES below), where the language is the first part of an address as everywhere.
+TOP = ['index.html', 'styles.css', 'robots.txt', '404.html', 'app/index.html', 'app/privacy/index.html']
+APP_PAGES = ['index.html', 'privacy/index.html']
+# data/names.json: country, capital, region and language names in the other languages (tools/i18n/names.mjs).
+# The game fetches it for every language but English; without it it shows English names without a word.
+DATA = ['data/countries.json', 'data/world.json', 'data/names.json', 'data/LICENSE-world-atlas.txt']
 ASSET_GLOBS = ['assets/icons/*.png', 'assets/icon.svg', 'assets/og.png', 'assets/og/*.png', 'assets/encyclopedia.css', 'assets/analytics.js', 'assets/fonts/*.woff2', 'assets/fonts/OFL-*.txt', 'assets/flags/*.svg', 'assets/flags/LICENSE.txt', 'assets/relief-[248]k.webp', 'assets/elevation-18k-*.png']
 VENDOR = ['vendor/three/three.module.min.js', 'vendor/three/LICENSE', 'vendor/topojson/topojson-client.min.js', 'vendor/topojson/LICENSE']
 SKIP_SRC = re.compile(r'(^|/)_shots/|\.test\.js$')
@@ -36,10 +49,24 @@ SKIP_SRC = re.compile(r'(^|/)_shots/|\.test\.js$')
 ANALYTICS_SCRIPT = ''  # set to your analytics script URL if you turn analytics on
 GENERIC_MARKERS = r'/Users/|@gmail\.com|127\.0\.0\.1|localhost:'
 BUDGET_INITIAL = 6.5 * 1024 * 1024  # the game's own payload: excludes the 8k relief, the zoom detail tiles, flags and the pre-rendered pages
-# Folders of pre-rendered pages and on-demand images: outside the game's first-load budget.
-OFF_BUDGET = {'flags', 'icons', 'og', 'countries', 'lists', 'compare', 'learn', 'atlas', 'play', 'higher-or-lower'}
+# The languages of the site, read from the one list everything else reads (src/i18n/locales.js). English is
+# the default and has no folder; each of the others is a copy of every pre-rendered page under /<code>/.
+_locales = (HERE / 'src' / 'i18n' / 'locales.js').read_text()
+LOCALES = re.findall(r"'([a-z]{2})'", re.search(r'export const LOCALES = \[([^\]]*)\]', _locales).group(1))
+DEFAULT_LOCALE = re.search(r"export const DEFAULT_LOCALE = '([a-z]{2})'", _locales).group(1)
+PREFIXES = [l for l in LOCALES if l != DEFAULT_LOCALE]
+# Folders of pre-rendered pages and on-demand images: outside the game's first-load budget. The language
+# folders hold nothing but pre-rendered pages.
+OFF_BUDGET = {'flags', 'icons', 'og', 'countries', 'lists', 'compare', 'languages', 'currencies', 'organisations', 'learn', 'atlas', 'play', 'higher-or-lower', 'entitymap', *PREFIXES}
+# The EntityMap files at the root are read by crawlers, never by the game: outside its first-load budget too.
+OFF_BUDGET_FILES = {'entitymap.json', 'entitymap.html', 'entitymap.css'}
 # Reference pages (tools/reference): linked from the country pages, present only once that generator has run.
-REFERENCE_SECTIONS = ('/lists/', '/compare/')
+REFERENCE_SECTIONS = ('/lists/', '/compare/', '/languages/', '/currencies/', '/organisations/')
+# Static sections whose pages may be cached for an hour, in every language.
+CACHED_SECTIONS = ('countries', 'lists', 'compare', 'languages', 'currencies', 'organisations')
+# Workers static assets: at most 20,000 files, none over 25 MiB.
+MAX_FILES = 20000
+MAX_FILE_BYTES = 25 * 1024 * 1024
 
 HEADERS = """/*
   X-Content-Type-Options: nosniff
@@ -97,7 +124,41 @@ HEADERS = """/*
 
 /compare/*
   Cache-Control: public, max-age=3600, must-revalidate
+
+/languages/*
+  Cache-Control: public, max-age=3600, must-revalidate
+
+/currencies/*
+  Cache-Control: public, max-age=3600, must-revalidate
+
+/organisations/*
+  Cache-Control: public, max-age=3600, must-revalidate
+
+/entitymap.json
+  Content-Type: application/json; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600, must-revalidate
+
+/entitymap/*
+  Content-Type: application/json; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600, must-revalidate
+
+/entitymap.html
+  Cache-Control: public, max-age=3600, must-revalidate
 """
+# Workers static assets answer an address that ends in .html with a redirect to the address without it
+# (html_handling: auto-trailing-slash in wrangler.jsonc), and EntityMap v1.0 fixes the address of its page as
+# /entitymap.html. This rewrite serves the page there with a 200; tools/entitymap/check-live.mjs confirms it
+# on the live site.
+REDIRECTS = """# The EntityMap page keeps the address its standard gives it (see build.py).
+/entitymap.html /entitymap 200
+"""
+
+# The same rules for each language: its home shell is never cached, its static pages for an hour.
+HEADERS += ''.join(
+    f'\n/{l}/\n  Cache-Control: no-cache\n' + ''.join(f'\n/{l}/{sec}/*\n  Cache-Control: public, max-age=3600, must-revalidate\n' for sec in CACHED_SECTIONS)
+    for l in PREFIXES)
 
 
 def fail(msg):
@@ -116,7 +177,8 @@ def copy(rel):
 
 
 def generate(name, script):
-    """Run a Node page generator on dist/. A non-zero exit fails the build; its warnings are passed on."""
+    """Run a Node page generator on dist/. A non-zero exit fails the build; its warnings are passed on.
+    The generators write every language themselves (the two slow ones in one process per language)."""
     r = subprocess.run(['node', str(script), str(DIST)], cwd=HERE, capture_output=True, text=True)
     if r.returncode != 0:
         fail(f'{name} build failed:\n{r.stdout[-1500:]}\n{r.stderr[-1500:]}')
@@ -184,8 +246,8 @@ def main():
     if gen.exists():
         generate('encyclopedia', gen)
 
-    # Reference pages: /lists/ and /compare/, which the country pages link to. The generator copies its own
-    # stylesheet and script into dist/assets/.
+    # Reference pages: /lists/, /compare/ and the language, currency and organisation hubs, which the country
+    # pages link to. The generator copies its own stylesheet and script into dist/assets/.
     ref = HERE / 'tools' / 'reference' / 'build.mjs'
     if ref.exists():
         generate('reference', ref)
@@ -195,6 +257,13 @@ def main():
     odbl = 'https://opendatacommons.org/licenses/odbl/1-0/'
     cj = DIST / 'data' / 'countries.json'
     table = json.loads(cj.read_text())
+    # The game's fact cards print the official languages too: apply the same dated corrections the pages use
+    # (tools/facts/language-corrections.json), so Austria reads German in the game as it does on its page.
+    fixes = {x['iso3']: x for x in json.loads((HERE / 'tools/facts/language-corrections.json').read_text())['corrections']}
+    for c in table['countries']:
+        fix = fixes.get(c['iso3'])
+        if fix and c.get('languages') == fix['was']:
+            c['languages'] = [l['name'] for l in fix['languages']]
     table = {'licence': f'Country facts derived from world-countries (mledoze), available under the Open Database License 1.0 ({odbl}); figures from the World Bank under CC BY 4.0. Every source and licence is listed in sources.', **table}
     cj.write_text(json.dumps(table, ensure_ascii=False, separators=(',', ':')))
     wj = DIST / 'data' / 'world.json'
@@ -203,6 +272,8 @@ def main():
     wj.write_text(json.dumps(topo, ensure_ascii=False, separators=(',', ':')))
 
     (DIST / '_headers').write_text(HEADERS)
+    if (HERE / 'tools' / 'entitymap' / 'build.mjs').exists():
+        (DIST / '_redirects').write_text(REDIRECTS)
     robots = 'User-agent: *\nAllow: /\n'
     extra = DIST / 'robots-sitemap.txt'
     if extra.exists():
@@ -212,11 +283,29 @@ def main():
         robots += '\nSitemap: https://geography.aimantas.com/sitemap.xml\n'
     (DIST / 'robots.txt').write_text(robots)
 
+    # The iPhone app's two pages in each language, as their translators wrote them. Copied here, once the
+    # generators have made the language folders; the seo step below gives all six versions their hreflang set
+    # and the language picker, and lists them in the sitemaps.
+    for l in PREFIXES:
+        for rel in APP_PAGES:
+            page = HERE / 'app' / l / rel
+            if not page.exists():
+                fail(f'app/{l}/{rel} is missing: the iPhone app pages exist in every language of the site')
+            to = DIST / l / 'app' / rel
+            to.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(page, to)
+
     # SEO: one pre-rendered HTML per route, lesson and atlas page, the final sitemap, robots, llms.txt, manifest
     # and the IndexNow key file. It runs last so the sitemap and llms.txt can list everything built above.
     seo = HERE / 'tools' / 'seo' / 'build.mjs'
     if seo.exists():
         generate('seo', seo)
+
+    # EntityMap: the entities the site covers, each with passages quoted from the English pages just built.
+    # After the seo step, which writes the shells it quotes and the sitemap, robots and llms lines that name it.
+    entitymap = HERE / 'tools' / 'entitymap' / 'build.mjs'
+    if entitymap.exists():
+        generate('entitymap', entitymap)
 
     # Service worker: the offline copy of the game. Last of all, so its version covers the final files.
     sw = HERE / 'tools' / 'sw' / 'build.mjs'
@@ -254,11 +343,14 @@ def check():
         text = p.read_text()
         for m in re.finditer(r"""(?:src|href)=["']([^"'#:]+)["']|url\(([^)"':]+)\)|['"`]((?:assets|data|vendor)/[^'"`$]+\.[a-z0-9]+)['"`]""", text):
             ref = (m.group(1) or m.group(2) or m.group(3)).strip()
-            if '${' in ref or ref.startswith('%23'):
-                continue  # template placeholders and in-SVG fragment ids, not files
+            if '${' in ref or ref.startswith('%23') or ref == '…':
+                continue  # template placeholders, in-SVG fragment ids and the "…" of a comment, not files
             if ref.startswith('/') and not ref.startswith('//'):
                 path = ref.split('?')[0]
-                if not reference_built and path.startswith(REFERENCE_SECTIONS):
+                # /de/lists/… is the reference page /lists/… in German: the same rule in every language.
+                parts = path.split('/')
+                bare = '/' + '/'.join(parts[2:]) if len(parts) > 2 and parts[1] in PREFIXES else path
+                if not reference_built and bare.startswith(REFERENCE_SECTIONS):
                     unbuilt.add(path)
                     continue
                 target = DIST / path.lstrip('/')
@@ -270,15 +362,34 @@ def check():
     if missing:
         fail('referenced files missing from dist:\n  ' + '\n  '.join(sorted(missing)))
     if unbuilt:
-        print(f'WARNING: {len(unbuilt)} pages under /lists/ and /compare/ are linked but not in dist/ '
+        print(f'WARNING: {len(unbuilt)} pages under /lists/, /compare/ and the hubs are linked but not in dist/ '
               '(the reference generator, tools/reference/build.mjs, did not run); those links would be dead if this were deployed')
 
+    # Every language is a full set of pages: a language folder that is missing or thin is a failed build.
+    # The iPhone app's help and privacy pages (app/) are among them, in every language.
+    pages_en = sum(1 for p in DIST.rglob('index.html') if p.relative_to(DIST).parts[0] not in PREFIXES)
+    for l in PREFIXES:
+        n = sum(1 for p in (DIST / l).rglob('index.html')) if (DIST / l).exists() else 0
+        if n != pages_en:
+            fail(f'dist/{l}/ has {n} pages, English has {pages_en}: every language must hold the same pages')
+
+    sizes = [(p.stat().st_size, p) for p in DIST.rglob('*') if p.is_file()]
+    biggest = max(sizes)
+    if len(sizes) > MAX_FILES:
+        fail(f'{len(sizes)} files in dist/, over the {MAX_FILES} of Workers static assets')
+    if biggest[0] > MAX_FILE_BYTES:
+        fail(f'{biggest[1].relative_to(DIST)} is {biggest[0] / 1048576:.1f} MiB, over the 25 MiB a file of Workers static assets')
+
     total = sum(p.stat().st_size for p in DIST.rglob('*') if p.is_file())
-    initial = sum(p.stat().st_size for p in DIST.rglob('*') if p.is_file() and not OFF_BUDGET & set(p.relative_to(DIST).parts) and '8k' not in p.name and not p.name.startswith('elevation-18k-') and p.suffix not in ('.xml', '.txt') and p.name != 'og.png')
+    initial = sum(p.stat().st_size for p in DIST.rglob('*') if p.is_file() and not OFF_BUDGET & set(p.relative_to(DIST).parts) and p.name not in OFF_BUDGET_FILES and '8k' not in p.name and not p.name.startswith('elevation-18k-') and p.suffix not in ('.xml', '.txt') and p.name != 'og.png')
     if initial > BUDGET_INITIAL:
         fail(f'initial payload {initial / 1e6:.2f} MB over the {BUDGET_INITIAL / 1e6:.1f} MB budget')
-    files = sum(1 for p in DIST.rglob('*') if p.is_file())
-    print(f'dist/ ok: {files} files, {total / 1e6:.2f} MB total, {initial / 1e6:.2f} MB before on-demand assets')
+    files = len(sizes)
+    per_language = ', '.join(f'{l} {sum(1 for p in (DIST / l).rglob("*") if p.is_file())}' for l in PREFIXES)
+    print(f'dist/ ok: {files} files, {total / 1e6:.2f} MB total, {initial / 1e6:.2f} MB before on-demand assets; '
+          f'{pages_en} pages in each of {len(LOCALES)} languages ({per_language} files in the language folders); '
+          f'Workers limits: {files} of {MAX_FILES} files ({MAX_FILES - files} to spare), largest file '
+          f'{biggest[1].relative_to(DIST)} {biggest[0] / 1048576:.1f} MiB of 25')
 
 
 if __name__ == '__main__':

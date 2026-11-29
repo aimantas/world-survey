@@ -6,30 +6,77 @@
 <title>Off the map · World Survey</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="entitymap" type="application/json" href="https://geography.aimantas.com/entitymap.json">
 <style>
   @font-face { font-family: 'Archivo Variable'; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url(/assets/fonts/archivo-latin-wdth-normal.woff2) format('woff2-variations'); }
   @font-face { font-family: 'Source Serif 4 Variable'; font-style: italic; font-weight: 200 900; font-display: swap; src: url(/assets/fonts/source-serif-4-latin-wght-italic.woff2) format('woff2-variations'); }
+  /* Latin Extended-A (ą č ę ė į š ų ū ž), asked for only by a page that prints such a letter: the Lithuanian one. */
+  @font-face { font-family: 'Archivo Variable'; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url(/assets/fonts/archivo-latin-ext-wdth-normal.woff2) format('woff2-variations'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+  @font-face { font-family: 'Source Serif 4 Variable'; font-style: italic; font-weight: 200 900; font-display: swap; src: url(/assets/fonts/source-serif-4-latin-ext-wght-italic.woff2) format('woff2-variations'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
   :root { --paper: #f4f5f0; --ink: #1b232b; --ink-2: #48525c; --overprint: #c3177b; --water-ink: #2a6893; }
   * { box-sizing: border-box; }
   html, body { margin: 0; min-height: 100%; }
-  body { background: var(--paper); color: var(--ink); font: 400 16px/1.5 'Archivo Variable', Arial, sans-serif; display: grid; place-items: center; min-height: 100vh; padding: 24px; }
-  main { max-width: 520px; border: 1.5px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 3px; background: #fbfcf8; padding: 28px 26px; }
+  body { background: var(--paper); color: var(--ink); font: 400 16px/1.5 'Archivo Variable', Arial, sans-serif; display: grid; grid-template-rows: auto 1fr; place-items: center; min-height: 100vh; }
+  main { max-width: 520px; margin: 24px; border: 1.5px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 3px; background: #fbfcf8; padding: 28px 26px; }
   p.lede { margin: 0; font: italic 420 17px/1.3 'Source Serif 4 Variable', Georgia, serif; color: var(--water-ink); }
   h1 { margin: 6px 0 10px; font-weight: 700; font-stretch: 125%; font-size: 34px; line-height: 1.05; letter-spacing: 0.1em; text-transform: uppercase; }
   p { margin: 0 0 18px; color: var(--ink-2); }
-  nav { display: flex; gap: 10px; flex-wrap: wrap; }
-  a { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 18px; border: 1.5px solid var(--ink); color: var(--ink); text-decoration: none; font-weight: 680; font-stretch: 80%; font-size: 13.5px; letter-spacing: 0.16em; text-transform: uppercase; }
-  a:first-child { background: var(--ink); color: var(--paper); }
-  a:hover { background: var(--overprint); border-color: var(--overprint); color: #fff; }
+  main nav { display: flex; gap: 10px; flex-wrap: wrap; }
+  main a { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 18px; border: 1.5px solid var(--ink); color: var(--ink); text-decoration: none; font-weight: 680; font-stretch: 80%; font-size: 13.5px; letter-spacing: 0.16em; text-transform: uppercase; }
+  main a:first-child { background: var(--ink); color: var(--paper); }
+  main a:hover { background: var(--overprint); border-color: var(--overprint); color: #fff; }
+  /* Language picker: the languages along the top, the one in use marked with the benchmark triangle. */
+  .lang { justify-self: stretch; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 4px; padding: 8px 16px; border-bottom: 1px solid var(--ink); }
+  .lang a { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 8px; color: var(--ink-2); text-decoration: none; font-weight: 640; font-stretch: 68%; font-size: 13px; letter-spacing: 0.09em; text-transform: uppercase; }
+  .lang a:hover { color: var(--overprint); }
+  .lang a[aria-current='true'] { color: var(--ink); }
+  .lang a[aria-current='true']::before { content: ''; width: 9px; height: 8px; clip-path: polygon(50% 0, 100% 100%, 0 100%); background: var(--overprint); }
+  :focus-visible { outline: 2px solid var(--overprint); outline-offset: 2px; }
+  /* On a phone the six languages stand in two rows of three (five and one otherwise). */
+  @media (max-width: 480px) { .lang { display: grid; grid-template-columns: repeat(3, max-content); justify-content: center; justify-items: center; gap: 0 10px; padding: 6px 8px; } .lang a { padding: 0 6px; font-size: 12.5px; } }
+  /* German: "AUSSERHALB" at 34 px is wider than the sheet on a phone and made the page scroll sideways below
+     438 px. The heading follows the screen there; the other languages keep their size. */
+  :lang(de) h1 { font-size: clamp(20px, 6.8vw, 34px); }
 </style>
 <script src="/assets/analytics.js" defer></script>
 </head>
 <body>
+<nav class="lang" aria-label="Language">
+  <a href="/" hreflang="en" lang="en" aria-current="true">English</a>
+  <a href="/de/" hreflang="de" lang="de">Deutsch</a>
+  <a href="/es/" hreflang="es" lang="es">Español</a>
+  <a href="/pt/" hreflang="pt" lang="pt">Português</a>
+  <a href="/fr/" hreflang="fr" lang="fr">Français</a>
+  <a href="/lt/" hreflang="lt" lang="lt">Lietuvių</a>
+</nav>
 <main>
-  <p class="lede">This page isn’t on the map</p>
-  <h1>Off the sheet</h1>
-  <p>The address doesn’t match a page here. The game and the country pages are one tap away.</p>
-  <nav><a href="/">Play World Survey</a><a href="/learn/">Learn</a><a href="/countries/">Countries</a><a href="/lists/">Lists</a><a href="/sitemap/">Site map</a></nav>
+  <p class="lede" data-i18n="notfound.lede">This page isn’t on the map</p>
+  <h1 data-i18n="notfound.h1">Off the sheet</h1>
+  <p data-i18n="notfound.text">The address doesn’t match a page here. The game and the country pages are one tap away.</p>
+  <nav><a href="/" data-i18n="notfound.play">Play World Survey</a><a href="/learn/" data-i18n="notfound.learn">Learn</a><a href="/countries/" data-i18n="notfound.countries">Countries</a><a href="/lists/" data-i18n="notfound.lists">Lists</a><a href="/sitemap/" data-i18n="notfound.sitemap">Site map</a><a href="/entitymap.html">EntityMap</a></nav>
 </main>
+<script type="module">
+  // A missing page under /de/, /es/, /pt/, /fr/ or /lt/ answers in that language: the address decides, as it
+  // does in the game. English is the page as written, so it needs nothing but the picker's mark.
+  import { DEFAULT_LOCALE, localePath, splitLocale } from '/src/i18n/locales.js';
+
+  const { locale } = splitLocale(location.pathname);
+  for (const a of document.querySelectorAll('.lang a')) {
+    if (a.hreflang === locale) a.setAttribute('aria-current', 'true');
+    else a.removeAttribute('aria-current');
+    a.addEventListener('click', () => {
+      try { localStorage.setItem('geo-survey:lang', a.hreflang); } catch { /* storage unavailable */ }
+    });
+  }
+  if (locale !== DEFAULT_LOCALE) {
+    document.documentElement.lang = locale;
+    // The links to pages take the language's prefix; the EntityMap is one file for the whole site and keeps its address.
+    for (const a of document.querySelectorAll('main a[data-i18n]')) a.setAttribute('href', localePath(locale, splitLocale(a.getAttribute('href')).path));
+    const [{ translator }, { default: catalog }] = await Promise.all([import('/src/i18n/translate.js'), import(`/src/i18n/${locale}.js`)]);
+    const t = translator(catalog);
+    document.title = t('notfound.title');
+    for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+  }
+</script>
 </body>
 </html>

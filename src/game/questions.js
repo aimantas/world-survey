@@ -1,10 +1,11 @@
 import { pickWeighted, shuffle } from './rng.js';
 
 export const REGIONS = ['World', 'Europe', 'Asia', 'Africa', 'Americas', 'Oceania'];
+// Their labels are in the catalog: difficulty.easy, difficulty.normal, difficulty.hard.
 export const DIFFICULTIES = {
-  easy: { label: 'Easy', maxTier: 1, options: true, timer: false },
-  normal: { label: 'Normal', maxTier: 2, options: true, timer: false },
-  hard: { label: 'Hard', maxTier: 3, options: false, timer: true },
+  easy: { maxTier: 1, options: true, timer: false },
+  normal: { maxTier: 2, options: true, timer: false },
+  hard: { maxTier: 3, options: false, timer: true },
 };
 
 export function pool(countries, { region = 'World', difficulty = 'easy', need = [] } = {}) {
@@ -49,13 +50,9 @@ export function distractors(answer, all, n = 3, rand = Math.random, key = 'name'
   return out;
 }
 
-export const STATS = {
-  population: { label: 'Population', unit: '', format: (v) => compact(v) },
-  area: { label: 'Area', unit: 'km²', format: (v) => `${compact(v)} km²` },
-  gdp: { label: 'GDP', unit: 'US$', format: (v) => `$${compact(v)}` },
-  lifeExpectancy: { label: 'Life expectancy', unit: 'years', format: (v) => `${v.toFixed(1)} years` },
-  density: { label: 'People per km²', unit: '/km²', format: (v) => `${v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString('en-GB')} per km²` },
-};
+// The measures Higher or lower compares, in the order a round draws from. Their labels and the way a
+// value prints are text (stat.<id>.label, stat.<id>.value in the catalog; statLabel and statText in src/ui/text.js).
+export const STATS = ['population', 'area', 'gdp', 'lifeExpectancy', 'density'];
 
 export function statValue(c, stat) {
   if (stat === 'density') return c.population != null && c.area ? c.population / c.area : null;
@@ -65,13 +62,4 @@ export function statValue(c, stat) {
 export function statYear(c, stat) {
   if (stat === 'density') return c.populationYear ?? null;
   return c[`${stat}Year`] ?? null;
-}
-
-export function compact(v) {
-  if (v == null) return '—';
-  const abs = Math.abs(v);
-  if (abs >= 1e12) return `${(v / 1e12).toFixed(abs >= 1e13 ? 1 : 2)} trillion`;
-  if (abs >= 1e9) return `${(v / 1e9).toFixed(abs >= 1e10 ? 1 : 2)} billion`;
-  if (abs >= 1e6) return `${(v / 1e6).toFixed(abs >= 1e7 ? 1 : 2)} million`;
-  return Math.round(v).toLocaleString('en-GB');
 }

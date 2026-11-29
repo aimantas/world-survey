@@ -1,6 +1,6 @@
 # World Survey for iPhone
 
-A native iOS version of World Survey (https://geography.aimantas.com). SwiftUI for the interface, SceneKit for the relief globe. It reuses the web game's country table, outlines, flags, field course and scoring rules, so both teach the same things the same way. It is in TestFlight now; tell me what it needs before the App Store version by opening an issue.
+A native iOS version of World Survey (https://geography.aimantas.com). SwiftUI for the interface, SceneKit for the relief globe. It reuses the web game's country table, outlines, flags, field course and scoring rules, so both teach the same things the same way. It is submitted to the App Store; tell me what it needs by opening an issue.
 
 ## What's in it
 
@@ -98,7 +98,7 @@ Debug builds read a launch argument and jump to a named state (`App/DebugDriver.
 xcrun simctl launch booted com.aimantas.WorldSurvey -wsDemo find-miss
 ```
 
-States: `find-ask`, `find-miss`, `find-hit`, `name-ask`, `flag-ask`, `flag-miss`, `flaghunt-ask`, `capital-ask`, `pin-miss`, `hl-ask`, `hl-right`, `results`, `daily`, `atlas`, `atlas-pick` (a globe tap on the Play tab opening Kenya in the Atlas), `lesson`, `lesson-card`, `tab-learn`, `tab-progress`, `region-europe`, `region-world`, `settings`, `setup-flags` and `setup-hl` (the game pickers), `auto-test` (logs auto next: moves on at 3 s, held by a touch and by a globe drag, last round waits; all passed on 14 November), `pick-test` (logs projected-and-picked places; all six read back the right country at 0 km error on 14 November).
+States: `find-ask`, `find-miss`, `find-hit`, `name-ask`, `flag-ask`, `flag-miss`, `flaghunt-ask`, `capital-ask`, `pin-miss`, `hl-ask`, `hl-right`, `results`, `daily`, `atlas`, `atlas-pick` (a globe tap on the Play tab opening Kenya in the Atlas; `-wsCountry LTU` opens another country), `lesson`, `lesson-card`, `tab-learn`, `tab-progress`, `region-europe`, `region-world`, `settings`, `setup-flags` and `setup-hl` (the game pickers), `auto-test` (logs auto next: moves on at 3 s, held by a touch and by a globe drag, last round waits; all passed on 14 November), `pick-test` (logs projected-and-picked places; all six read back the right country at 0 km error on 14 November).
 
 ## What was checked, and what was not
 
@@ -112,5 +112,5 @@ Not checked: a physical iPhone (frame rate, memory, haptics, sound by ear), Voic
 - Zoomed in on a small country the relief is still soft; the line work stays crisp. Small states are framed with their surroundings for that reason.
 - Find it, Flag hunt and Capital pin cannot be answered with VoiceOver: they need a tap on a map. The four-option games can.
 - Statistics are the latest World Bank values per country, so years differ. Boundaries are Natural Earth 1:50m de facto lines.
-- Numbers follow the device's region (decimal comma, grouping); the text is English only.
+- Numbers, dates and lists are written in the app's language with the device's region conventions (decimal comma, grouping).
 - To run on a device or upload, set `DEVELOPMENT_TEAM` in `project.yml` and `teamID` in `Config/ExportOptions-Upload.plist` to your own team, and change the bundle ID.

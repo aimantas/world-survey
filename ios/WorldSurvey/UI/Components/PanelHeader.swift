@@ -21,7 +21,10 @@ struct PanelHeader: View {
                 .textCase(.uppercase)
                 .tracking(1.4)
                 .foregroundStyle(Theme.ink)
-                .lineLimit(1)
+                // Long titles in German or French ("Höher oder niedriger · Bevölkerung") wrap rather than cut.
+                .lineLimit(2)
+                .minimumScaleFactor(0.9)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
             Text(detail)
@@ -30,6 +33,7 @@ struct PanelHeader: View {
                 .tracking(1.4)
                 .foregroundStyle(Theme.ink3)
                 .lineLimit(1)
+                .layoutPriority(1)
         }
         .padding(.leading, back == nil ? 16 : 4)
         .padding(.trailing, 16)

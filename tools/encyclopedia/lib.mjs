@@ -59,7 +59,6 @@ export function hash(str) {
   }
   return h >>> 0;
 }
-export const pick = (key, list) => list[hash(key) % list.length];
 
 // Competition ranking (1, 2, 2, 4) over non-null values, largest first. Returns Map iso3 -> rank, and the count ranked.
 export function rankBy(records, get) {
@@ -87,51 +86,12 @@ export function pointInRings([x, y], rings) {
 }
 
 // ---------- Formatting ----------
+// Words, units, ordinals and lists are text and live in the page catalogs (tools/i18n/<code>.mjs); figures in
+// a page's language come from tools/i18n/format.mjs. What is left here is a bare whole number in the English
+// grouping, for the default lettering of the maps.
 
 const nf0 = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
 export const int = (n) => nf0.format(Math.round(n));
-export const fixed = (n, d = 1) => new Intl.NumberFormat('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
-
-export function ordinal(n) {
-  const s = n % 100;
-  if (s >= 11 && s <= 13) return `${n}th`;
-  return `${n}${{ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'}`;
-}
-// "largest", "2nd-largest" ...
-export const nth = (n, word) => (n === 1 ? word : `${ordinal(n)}-${word}`);
-
-export function people(n) {
-  if (n == null) return null;
-  if (n >= 1e9) return `${fixed(n / 1e9, 2)} billion`;
-  if (n >= 1e7) return `${fixed(n / 1e6, 1)} million`;
-  if (n >= 1e6) return `${fixed(n / 1e6, 2)} million`;
-  return int(n);
-}
-export function usd(n) {
-  if (n == null) return null;
-  if (n >= 1e12) return `US$${fixed(n / 1e12, 2)} trillion`;
-  if (n >= 1e9) return `US$${fixed(n / 1e9, 1)} billion`;
-  if (n >= 1e6) return `US$${fixed(n / 1e6, 0)} million`;
-  return `US$${int(n)}`;
-}
-// Near 0° one decimal would print "0.0°" for a point that is not on the line; show two.
-export function latStr(lat, d = 1) {
-  if (Math.abs(lat) < 0.005) return '0°';
-  const dd = Math.abs(lat) < 1 ? Math.max(d, 2) : d;
-  return `${fixed(Math.abs(lat), dd)}°${lat >= 0 ? 'N' : 'S'}`;
-}
-export function lngStr(lng, d = 1) {
-  if (Math.abs(lng) < 0.005) return '0°';
-  const dd = Math.abs(lng) < 1 ? Math.max(d, 2) : d;
-  return `${fixed(Math.abs(lng), dd)}°${lng >= 0 ? 'E' : 'W'}`;
-}
-export const latLngStr = ([lat, lng], d = 1) => `${latStr(lat, d)} ${lngStr(lng, d)}`;
-
-export function listAnd(items) {
-  if (items.length <= 1) return items.join('');
-  if (items.length === 2) return `${items[0]} and ${items[1]}`;
-  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
-}
 
 export const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

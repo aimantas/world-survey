@@ -3,7 +3,7 @@ import { loadData } from './data.js';
 import { Globe } from './globe/globe.js';
 import { sfx } from './sfx.js';
 import { progress } from './game/progress.js';
-import { shareText } from './game/daily.js';
+import { shareGrid, expeditionNumber } from './game/daily.js';
 import { panel } from './ui/panel.js';
 import { $, esc, medalSvg } from './ui/dom.js';
 import { showHome } from './ui/home.js';
@@ -20,30 +20,38 @@ import { buildCourse } from './game/course.js';
 import { decodeChallenge } from './game/challenge.js';
 import { CHALLENGE_MODES } from './game/modes.js';
 import { setUnits, getUnits, toUnit, fromUnit } from './game/geo.js';
-import { ROUTES, SITE, resolve, fromHash, playPath } from './routes.js';
+import { buildRoutes, SITE, resolve, fromHash, playPath } from './routes.js';
+import { localiseShell, initLanguagePicker } from './ui/shell.js';
+import { t, tHtml, catalog, locale, href, barePath, splitLocale, localePath, LOCALES, DEFAULT_LOCALE, int, decimal, lengthLabel, countryName } from './i18n/index.js';
 
 const stage = $('#globe-stage');
 
+// The page around the title block speaks the language of the address before anything else is drawn.
+localiseShell();
+const languagePicker = initLanguagePicker();
+
+panel.keepIntro(document.querySelector('#panel .seo-shell'));
 panel.render({
-  left: 'World Survey',
-  right: 'Printing the sheet',
-  body: '<p class="lede">Loading the relief, the borders and 195 countries…</p>',
+  left: panel.introTitle() || tHtml('shell.wordmark'),
+  right: tHtml('boot.right'),
+  body: `<p class="lede">${tHtml('boot.loading')}</p>`,
   turn: false,
+  hold: true,
 });
 
 let data;
 let globe;
 try {
   data = await loadData();
-  globe = new Globe(stage, { data, quality: 'auto', assetBase: '/' });
+  globe = new Globe(stage, { data, quality: 'auto', assetBase: '/', text: t, nameOf: countryName });
   await globe.ready;
 } catch (err) {
   console.error(err);
   $('#globe-fallback').hidden = false;
   panel.render({
-    left: 'World Survey',
-    right: 'Could not start',
-    body: `<p class="verdict">The globe couldn’t start in this browser${data ? '' : ' because the map data didn’t load'}.</p><p class="hint">Reload the page. If it keeps happening, try a current Chrome, Safari or Firefox with hardware acceleration on.</p>`,
+    left: panel.introTitle() || tHtml('shell.wordmark'),
+    right: tHtml('boot.failed.right'),
+    body: `<p class="verdict">${tHtml(data ? 'boot.failed.globe' : 'boot.failed.data')}</p><p class="hint">${tHtml('boot.failed.hint')}</p>`,
   });
   throw err;
 }
@@ -57,7 +65,7 @@ const soundBtn = $('#sound-btn');
 const syncSound = () => {
   const on = progress.setting('sound');
   soundBtn.setAttribute('aria-pressed', String(on));
-  soundBtn.setAttribute('aria-label', on ? 'Sound on' : 'Sound off');
+  soundBtn.setAttribute('aria-label', t(on ? 'sound.on' : 'sound.off'));
 };
 syncSound();
 soundBtn.addEventListener('click', () => {
@@ -89,16 +97,18 @@ function applySurvey(force = false) {
 }
 
 // ---------- Units: kilometres, or miles where people think in them ----------
+// Miles are the default only on the English pages for a browser set to a mile-using locale: someone reading the
+// German, Spanish, Portuguese or French version gets kilometres unless they switch on the scale bar.
 
 const MILE_LOCALES = /^en-(US|LR)\b|^my\b/;
-setUnits(progress.setting('units') || (MILE_LOCALES.test(navigator.language || '') ? 'mi' : 'km'));
+setUnits(progress.setting('units') || (locale === DEFAULT_LOCALE && MILE_LOCALES.test(navigator.language || '') ? 'mi' : 'km'));
 
 // ---------- Margins: coordinates, scale bar, map scale ----------
 
 const coordTL = $('[data-coord="tl"]');
 const coordBR = $('[data-coord="br"]');
-const fmtLat = (v) => `${Math.abs(v).toFixed(2)}°${v >= 0 ? 'N' : 'S'}`;
-const fmtLng = (v) => `${Math.abs(v).toFixed(2)}°${v >= 0 ? 'E' : 'W'}`;
+const fmtLat = (v) => `${decimal(Math.abs(v), 2)}°${t(v >= 0 ? 'compass.n' : 'compass.s')}`;
+const fmtLng = (v) => `${decimal(Math.abs(v), 2)}°${t(v >= 0 ? 'compass.e' : 'compass.w')}`;
 const NICE = [1, 2, 5, 10, 20, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000];
 function onView(v) {
   if (!v?.center) return;
@@ -106,14 +116,15 @@ function onView(v) {
   document.body.classList.toggle('is-overview', v.distance >= globe.overviewDistance() * 0.8);
   const [lat, lng] = v.center;
   coordTL.textContent = `${fmtLat(lat)} ${fmtLng(lng)}`;
-  coordBR.textContent = `Centre of sheet · ${fmtLat(lat)} ${fmtLng(lng)}`;
+  coordBR.textContent = t('margin.centre', { coords: `${fmtLat(lat)} ${fmtLng(lng)}` });
   if (v.kmPerPx) {
     const target = toUnit(v.kmPerPx * 120);
     const len = NICE.reduce((best, n) => (Math.abs(n - target) < Math.abs(best - target) ? n : best), NICE[0]);
     $('#scalebar-bar').style.setProperty('--bar', `${Math.round(fromUnit(len) / v.kmPerPx)}px`);
-    $('#scalebar-km').textContent = `${len.toLocaleString('en-GB')} ${getUnits()}`;
+    $('#scalebar-km').textContent = lengthLabel(len);
     const denom = (v.kmPerPx * 1e6) / 0.2646; // CSS px is 0.2646 mm
     const rounded = Number(denom.toPrecision(2));
+    // A representative fraction is written the same way on every map sheet: thousands set off by a thin space.
     $('#map-scale').textContent = `1 : ${rounded.toLocaleString('en-GB').replace(/,/g, ' ')}`;
   }
 }
@@ -123,7 +134,7 @@ if (globe.getView) onView(globe.getView());
 // The scale bar is the units switch: press it to read distances in miles or kilometres.
 const unitsBtn = $('#units-btn');
 function syncUnits() {
-  unitsBtn?.setAttribute('aria-label', `Distances in ${getUnits() === 'mi' ? 'miles' : 'kilometres'}. Press to switch.`);
+  unitsBtn?.setAttribute('aria-label', t(getUnits() === 'mi' ? 'units.mi' : 'units.km'));
   if (globe.getView) onView(globe.getView());
 }
 function switchUnits() {
@@ -147,32 +158,33 @@ globe.on('hover', ({ iso3 }) => {
 
 const toasts = $('#toasts');
 function toastMedal(m) {
-  const t = document.createElement('div');
-  t.className = 'toast';
-  t.innerHTML = `${medalSvg(false)}<div><b>Medal earned</b><span>${esc(m.name)}</span></div>`;
-  toasts.append(t);
-  setTimeout(() => t.classList.add('is-out'), 3600);
-  setTimeout(() => t.remove(), 4100);
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = `${medalSvg(false)}<div><b>${tHtml('toast.medal')}</b><span>${tHtml(`medal.${m.id}.name`)}</span></div>`;
+  toasts.append(toast);
+  setTimeout(() => toast.classList.add('is-out'), 3600);
+  setTimeout(() => toast.remove(), 4100);
 }
-function toastText(text, label = 'Copied') {
-  const t = document.createElement('div');
-  t.className = 'toast';
-  t.innerHTML = `${medalSvg(false)}<div><b>${esc(label)}</b><span>${esc(text)}</span></div>`;
-  toasts.append(t);
-  setTimeout(() => t.classList.add('is-out'), 2600);
-  setTimeout(() => t.remove(), 3100);
+function toastText(text, label = t('toast.copied')) {
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = `${medalSvg(false)}<div><b>${esc(label)}</b><span>${esc(text)}</span></div>`;
+  toasts.append(toast);
+  setTimeout(() => toast.classList.add('is-out'), 2600);
+  setTimeout(() => toast.remove(), 3100);
 }
 
 async function shareDaily(date) {
   const entry = progress.get().daily[date];
   if (!entry) return;
-  const text = shareText({ date, score: entry.score, grades: entry.grades });
+  // The link in the message opens the daily in the language it was played in.
+  const text = t('daily.share', { number: expeditionNumber(date), score: int(entry.score), max: int(5000), grid: shareGrid(entry.grades), url: SITE + href('/daily/') });
   sfx.play('tap');
   try {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ text });
     else {
       await navigator.clipboard.writeText(text);
-      toastText('Result copied to the clipboard');
+      toastText(t('toast.resultCopied'));
     }
   } catch {
     /* share sheet dismissed */
@@ -180,7 +192,7 @@ async function shareDaily(date) {
 }
 
 // Share sheet on phones, clipboard elsewhere.
-async function share({ text, url, copied = 'Link copied' }) {
+async function share({ text, url, copied = t('toast.linkCopied') }) {
   sfx.play('tap');
   try {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ text, url });
@@ -203,11 +215,14 @@ function announce(text) {
 
 // ---------- Router ----------
 
-const course = buildCourse(data.countries);
+const course = buildCourse(data.countries, catalog);
 const app = {
   data, globe, sfx, panel, course, applySurvey, toastMedal, toastText, shareDaily, share, announce, switchUnits,
   restart: () => route(true),
+  // Paths handed around inside the game carry no language; navigate() and href() add it.
   go: (p) => navigate(p),
+  // A screen that rewrites the address itself (the atlas) says so, and the language links follow.
+  onAddress: () => languagePicker.sync(),
   // A session that has no URL of its own (practising the misses of the game just played).
   runSession(opts) {
     active?.stop?.();
@@ -222,11 +237,12 @@ if (new URLSearchParams(location.search).has('debug')) window.__ws = app;
 // Old hash links (#/play/find) are rewritten to their path on load.
 const isoBySlug = new Map(data.countries.map((c) => [slugOf(c.name), c.iso3]));
 const slugByIso = new Map(data.countries.map((c) => [c.iso3, slugOf(c.name)]));
-const ROUTE_META = new Map(ROUTES.map((r) => [r.path, r]));
+const ROUTE_META = new Map(buildRoutes(catalog).map((r) => [r.path, r]));
 const ROUTE_BY_PATH_GET = (p) => ROUTE_META.get(p);
 
 function route(force = false) {
-  const r = resolve(location.pathname);
+  // The language prefix is not part of the route: /de/play/find/ is the route /play/find/.
+  const r = resolve(barePath());
   const params = new URLSearchParams(location.search);
   active?.stop?.();
   active = null;
@@ -235,7 +251,7 @@ function route(force = false) {
     if (a.dataset.nav === section) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
-  if (r.unknown && location.pathname !== '/') history.replaceState(null, '', '/');
+  if (r.unknown && barePath() !== '/') history.replaceState(null, '', href('/'));
 
   const s = progress.get().settings;
   let region = r.region || params.get('region') || s.region;
@@ -244,11 +260,12 @@ function route(force = false) {
   const regional = (r.view === 'play' || r.view === 'blitz') && r.mode !== 'higherlower' && r.mode !== 'lookalikes';
   if (regional && !r.region && region !== 'World' && !params.has('c')) {
     const path = playPath(r.mode, region);
-    history.replaceState(null, '', path);
+    history.replaceState(null, '', href(path));
     Object.assign(r, resolve(path));
   }
   const lesson = r.view === 'lesson' ? course.bySlug.get(r.slug) : null;
   setHead(r, lesson);
+  languagePicker.sync();
 
   // ?c=… is a challenge: the same countries and options as the game it came from, and its score to beat.
   const challenge = r.view === 'play' && CHALLENGE_MODES.includes(r.mode) ? decodeChallenge(params.get('c'), data) : null;
@@ -261,7 +278,7 @@ function route(force = false) {
       session: {
         kind: 'challenge', seed: challenge.seed, beat: challenge.beat,
         script: challenge.iso3s.map((iso3) => ({ mode: r.mode, iso3 })),
-        sideLabel: `Beat ${challenge.beat.toLocaleString('en-GB')}`,
+        sideLabel: t('challenge.beat', { score: int(challenge.beat) }),
       },
     });
   } else if (r.view === 'play') {
@@ -292,25 +309,34 @@ function route(force = false) {
 }
 
 // Title, description and canonical follow the route, so a rendered page matches its pre-built shell.
+// The canonical is the page in its own language; the alternates, where a shell carries them, name the
+// same route in every language, with English as the default.
 const headDesc = document.querySelector('meta[name="description"]');
 const headCanon = document.querySelector('link[rel="canonical"]');
+const headAlternates = [...document.querySelectorAll('link[rel="alternate"][hreflang]')];
 function setHead(r, lesson) {
   const base = ROUTE_BY_PATH_GET(r.canonical || r.path) || ROUTE_BY_PATH_GET('/');
   let title = base.title;
   let desc = base.description;
   let canon = r.canonical || r.path;
   if (lesson) {
-    title = `${lesson.name}: learn ${lesson.iso3.length} countries · World Survey`;
-    desc = `Lesson ${lesson.number} of the World Survey field course: ${lesson.iso3.map((iso) => data.get(iso).name).join(', ')}. Study them on a 3D globe, then find and name them.`;
+    title = t('route.lesson.title', { name: lesson.name, count: lesson.iso3.length });
+    desc = t('route.lesson.description', { number: lesson.number, countries: lesson.iso3.map((iso) => countryName(data.get(iso))) });
     canon = lesson.path;
   }
   document.title = title;
-  if (headDesc && r.view !== 'atlas') headDesc.setAttribute('content', desc);
-  if (headCanon && r.view !== 'atlas') headCanon.setAttribute('href', SITE + canon);
+  if (r.view === 'atlas') return;
+  if (headDesc) headDesc.setAttribute('content', desc);
+  if (headCanon) headCanon.setAttribute('href', SITE + href(canon));
+  for (const link of headAlternates) {
+    const lang = LOCALES.includes(link.hreflang) ? link.hreflang : DEFAULT_LOCALE;
+    link.setAttribute('href', SITE + localePath(lang, canon));
+  }
 }
 
+// `path` is a route without its language; the address gets the active language's prefix.
 function navigate(path, { replace = false } = {}) {
-  const url = new URL(path, location.origin);
+  const url = new URL(href(path), location.origin);
   if (url.pathname + url.search !== location.pathname + location.search) {
     history[replace ? 'replaceState' : 'pushState'](null, '', url.pathname + url.search);
   }
@@ -318,15 +344,17 @@ function navigate(path, { replace = false } = {}) {
 }
 setNavigator(navigate);
 
-// Same-origin links into the game are handled here; /countries/ pages and files load normally.
+// Same-origin links into the game are handled here; /countries/ pages and files load normally, and so
+// does a link to another language (the picker): the catalog is chosen when the page loads.
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href]');
   if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target) return;
   const url = new URL(a.href, location.href);
-  if (url.origin !== location.origin || url.pathname.startsWith('/countries/') || /\.[a-z0-9]+$/i.test(url.pathname)) return;
-  if (resolve(url.pathname).unknown && url.pathname !== '/') return;
+  const to = splitLocale(url.pathname);
+  if (url.origin !== location.origin || to.locale !== locale || to.path.startsWith('/countries/') || /\.[a-z0-9]+$/i.test(to.path)) return;
+  if (resolve(to.path).unknown && to.path !== '/') return;
   e.preventDefault();
-  navigate(url.pathname + url.search);
+  navigate(to.path + url.search);
 });
 
 // ---------- Offline and install ----------
@@ -355,6 +383,6 @@ app.install = async () => {
 window.addEventListener('popstate', () => route());
 if (location.hash.startsWith('#/')) {
   const path = fromHash(location.hash, (iso) => slugByIso.get(iso.toUpperCase()));
-  history.replaceState(null, '', path || '/');
+  history.replaceState(null, '', href(path || '/'));
 }
 route();

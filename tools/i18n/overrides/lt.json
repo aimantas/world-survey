@@ -1,0 +1,788 @@
+{
+  "countries": {
+    "AFG": {
+      "official": "Afganistano Islamo Respublika"
+    },
+    "ALB": {
+      "official": "Albanijos Respublika"
+    },
+    "DZA": {
+      "official": "Alžyro Liaudies Demokratinė Respublika"
+    },
+    "AND": {
+      "capital": "Andora la Velja",
+      "official": "Andoros Kunigaikštystė"
+    },
+    "AGO": {
+      "official": "Angolos Respublika"
+    },
+    "ARG": {
+      "official": "Argentinos Respublika"
+    },
+    "ARM": {
+      "official": "Armėnijos Respublika"
+    },
+    "ATC": {
+      "name": "Ašmoro ir Kartjė Salos"
+    },
+    "AUS": {
+      "official": "Australijos Sandrauga"
+    },
+    "AUT": {
+      "official": "Austrijos Respublika"
+    },
+    "AZE": {
+      "official": "Azerbaidžano Respublika"
+    },
+    "BHS": {
+      "official": "Bahamų Sandrauga"
+    },
+    "BHR": {
+      "capital": "Manama",
+      "official": "Bahreino Karalystė"
+    },
+    "BGD": {
+      "official": "Bangladešo Liaudies Respublika"
+    },
+    "BLR": {
+      "official": "Baltarusijos Respublika"
+    },
+    "BEL": {
+      "official": "Belgijos Karalystė"
+    },
+    "BEN": {
+      "official": "Benino Respublika"
+    },
+    "BTN": {
+      "official": "Butano Karalystė"
+    },
+    "BOL": {
+      "official": "Bolivijos Daugiatautė Valstybė"
+    },
+    "BWA": {
+      "official": "Botsvanos Respublika"
+    },
+    "BRA": {
+      "official": "Brazilijos Federacinė Respublika"
+    },
+    "BRN": {
+      "official": "Brunėjaus Darusalamo Valstybė"
+    },
+    "BGR": {
+      "official": "Bulgarijos Respublika"
+    },
+    "BDI": {
+      "official": "Burundžio Respublika"
+    },
+    "KHM": {
+      "official": "Kambodžos Karalystė"
+    },
+    "CMR": {
+      "official": "Kamerūno Respublika"
+    },
+    "CPV": {
+      "official": "Žaliojo Kyšulio Respublika"
+    },
+    "TCD": {
+      "official": "Čado Respublika"
+    },
+    "CHL": {
+      "official": "Čilės Respublika"
+    },
+    "CHN": {
+      "official": "Kinijos Liaudies Respublika"
+    },
+    "COL": {
+      "official": "Kolumbijos Respublika"
+    },
+    "COM": {
+      "official": "Komorų Sąjunga"
+    },
+    "CRI": {
+      "official": "Kosta Rikos Respublika"
+    },
+    "HRV": {
+      "official": "Kroatijos Respublika"
+    },
+    "CUB": {
+      "official": "Kubos Respublika"
+    },
+    "CYP": {
+      "official": "Kipro Respublika"
+    },
+    "CZE": {
+      "official": "Čekijos Respublika"
+    },
+    "DNK": {
+      "official": "Danijos Karalystė"
+    },
+    "DJI": {
+      "official": "Džibučio Respublika"
+    },
+    "DMA": {
+      "official": "Dominikos Sandrauga"
+    },
+    "COD": {
+      "name": "Kongo Demokratinė Respublika"
+    },
+    "ECU": {
+      "official": "Ekvadoro Respublika"
+    },
+    "EGY": {
+      "official": "Egipto Arabų Respublika"
+    },
+    "SLV": {
+      "official": "Salvadoro Respublika"
+    },
+    "GNQ": {
+      "capital": "Malabas",
+      "official": "Pusiaujo Gvinėjos Respublika"
+    },
+    "ERI": {
+      "official": "Eritrėjos Valstybė"
+    },
+    "EST": {
+      "official": "Estijos Respublika"
+    },
+    "SWZ": {
+      "name": "Esvatinis",
+      "official": "Esvatinio Karalystė"
+    },
+    "ETH": {
+      "official": "Etiopijos Federacinė Demokratinė Respublika"
+    },
+    "FLK": {
+      "name": "Folklando Salos"
+    },
+    "FJI": {
+      "official": "Fidžio Respublika"
+    },
+    "FIN": {
+      "official": "Suomijos Respublika"
+    },
+    "FRA": {
+      "official": "Prancūzijos Respublika"
+    },
+    "ATF": {
+      "name": "Prancūzijos Pietų Sritys"
+    },
+    "GAB": {
+      "official": "Gabono Respublika"
+    },
+    "GMB": {
+      "official": "Gambijos Respublika"
+    },
+    "DEU": {
+      "official": "Vokietijos Federacinė Respublika"
+    },
+    "GHA": {
+      "official": "Ganos Respublika"
+    },
+    "GRC": {
+      "official": "Graikijos Respublika"
+    },
+    "GRD": {
+      "capital": "Sent Džordžesas"
+    },
+    "GTM": {
+      "official": "Gvatemalos Respublika"
+    },
+    "GIN": {
+      "official": "Gvinėjos Respublika"
+    },
+    "GNB": {
+      "official": "Bisau Gvinėjos Respublika"
+    },
+    "GUY": {
+      "official": "Gajanos Kooperatinė Respublika"
+    },
+    "HTI": {
+      "official": "Haičio Respublika"
+    },
+    "HND": {
+      "official": "Hondūro Respublika"
+    },
+    "HKG": {
+      "name": "Honkongas",
+      "capital": "Viktorija"
+    },
+    "IND": {
+      "official": "Indijos Respublika"
+    },
+    "IOA": {
+      "name": "Australijos Indijos vandenyno teritorijos"
+    },
+    "IDN": {
+      "official": "Indonezijos Respublika"
+    },
+    "IRN": {
+      "official": "Irano Islamo Respublika"
+    },
+    "IRQ": {
+      "official": "Irako Respublika"
+    },
+    "IRL": {
+      "official": "Airijos Respublika"
+    },
+    "ISR": {
+      "official": "Izraelio Valstybė"
+    },
+    "ITA": {
+      "official": "Italijos Respublika"
+    },
+    "CIV": {
+      "official": "Dramblio Kaulo Kranto Respublika"
+    },
+    "JOR": {
+      "official": "Jordanijos Hašimitų Karalystė"
+    },
+    "KAZ": {
+      "official": "Kazachstano Respublika"
+    },
+    "KEN": {
+      "official": "Kenijos Respublika"
+    },
+    "KIR": {
+      "official": "Kiribačio Respublika"
+    },
+    "KWT": {
+      "official": "Kuveito Valstybė"
+    },
+    "KGZ": {
+      "official": "Kirgizijos Respublika"
+    },
+    "LAO": {
+      "official": "Laoso Liaudies Demokratinė Respublika"
+    },
+    "LVA": {
+      "official": "Latvijos Respublika"
+    },
+    "LBN": {
+      "official": "Libano Respublika"
+    },
+    "LSO": {
+      "official": "Lesoto Karalystė"
+    },
+    "LBR": {
+      "official": "Liberijos Respublika"
+    },
+    "LBY": {
+      "official": "Libijos Valstybė"
+    },
+    "LIE": {
+      "official": "Lichtenšteino Kunigaikštystė"
+    },
+    "LTU": {
+      "official": "Lietuvos Respublika"
+    },
+    "LUX": {
+      "official": "Liuksemburgo Didžioji Hercogystė"
+    },
+    "MAC": {
+      "name": "Makao"
+    },
+    "MDG": {
+      "official": "Madagaskaro Respublika"
+    },
+    "MWI": {
+      "official": "Malavio Respublika"
+    },
+    "MDV": {
+      "official": "Maldyvų Respublika"
+    },
+    "MLI": {
+      "official": "Malio Respublika"
+    },
+    "MLT": {
+      "official": "Maltos Respublika"
+    },
+    "MHL": {
+      "official": "Maršalo Salų Respublika"
+    },
+    "MRT": {
+      "official": "Mauritanijos Islamo Respublika"
+    },
+    "MUS": {
+      "official": "Mauricijaus Respublika"
+    },
+    "MEX": {
+      "official": "Meksikos Jungtinės Valstijos"
+    },
+    "FSM": {
+      "official": "Mikronezijos Federacinės Valstijos"
+    },
+    "MDA": {
+      "official": "Moldovos Respublika"
+    },
+    "MCO": {
+      "official": "Monako Kunigaikštystė"
+    },
+    "MAR": {
+      "official": "Maroko Karalystė"
+    },
+    "MOZ": {
+      "capital": "Maputas",
+      "official": "Mozambiko Respublika"
+    },
+    "MMR": {
+      "name": "Mianmaras",
+      "official": "Mianmaro Sąjungos Respublika"
+    },
+    "NAM": {
+      "official": "Namibijos Respublika"
+    },
+    "NRU": {
+      "official": "Nauru Respublika"
+    },
+    "NPL": {
+      "official": "Nepalo Federacinė Demokratinė Respublika"
+    },
+    "NLD": {
+      "official": "Nyderlandų Karalystė"
+    },
+    "NIC": {
+      "capital": "Managva",
+      "official": "Nikaragvos Respublika"
+    },
+    "NER": {
+      "official": "Nigerio Respublika"
+    },
+    "NGA": {
+      "official": "Nigerijos Federacinė Respublika"
+    },
+    "NFK": {
+      "name": "Norfolko Sala"
+    },
+    "PRK": {
+      "official": "Korėjos Liaudies Demokratinė Respublika"
+    },
+    "MKD": {
+      "official": "Šiaurės Makedonijos Respublika"
+    },
+    "CYN": {
+      "name": "Šiaurės Kipras"
+    },
+    "MNP": {
+      "name": "Šiaurės Marianų Salos"
+    },
+    "NOR": {
+      "official": "Norvegijos Karalystė"
+    },
+    "OMN": {
+      "official": "Omano Sultonatas"
+    },
+    "PAK": {
+      "official": "Pakistano Islamo Respublika"
+    },
+    "PLW": {
+      "official": "Palau Respublika"
+    },
+    "PSE": {
+      "name": "Palestina",
+      "official": "Palestinos Valstybė"
+    },
+    "PAN": {
+      "official": "Panamos Respublika"
+    },
+    "PNG": {
+      "official": "Papua Naujosios Gvinėjos Nepriklausomoji Valstybė"
+    },
+    "PRY": {
+      "official": "Paragvajaus Respublika"
+    },
+    "PER": {
+      "official": "Peru Respublika"
+    },
+    "PHL": {
+      "official": "Filipinų Respublika"
+    },
+    "PCN": {
+      "name": "Pitkerno Salos"
+    },
+    "POL": {
+      "official": "Lenkijos Respublika"
+    },
+    "PRT": {
+      "official": "Portugalijos Respublika"
+    },
+    "QAT": {
+      "official": "Kataro Valstybė"
+    },
+    "COG": {
+      "name": "Kongo Respublika"
+    },
+    "RUS": {
+      "official": "Rusijos Federacija"
+    },
+    "RWA": {
+      "official": "Ruandos Respublika"
+    },
+    "KNA": {
+      "official": "Sent Kitso ir Nevio Federacija"
+    },
+    "VCT": {
+      "name": "Sent Vinsentas ir Grenadinai"
+    },
+    "WSM": {
+      "official": "Samoos Nepriklausomoji Valstybė"
+    },
+    "SMR": {
+      "official": "San Marino Respublika"
+    },
+    "STP": {
+      "official": "San Tomės ir Prinsipės Demokratinė Respublika"
+    },
+    "SAU": {
+      "official": "Saudo Arabijos Karalystė"
+    },
+    "SEN": {
+      "official": "Senegalo Respublika"
+    },
+    "SRB": {
+      "official": "Serbijos Respublika"
+    },
+    "SYC": {
+      "official": "Seišelių Respublika"
+    },
+    "KAS": {
+      "name": "Siačeno ledynas"
+    },
+    "SLE": {
+      "official": "Siera Leonės Respublika"
+    },
+    "SGP": {
+      "official": "Singapūro Respublika"
+    },
+    "SVK": {
+      "official": "Slovakijos Respublika"
+    },
+    "SVN": {
+      "official": "Slovėnijos Respublika"
+    },
+    "SOM": {
+      "official": "Somalio Federacinė Respublika"
+    },
+    "SOL": {
+      "name": "Somalilandas"
+    },
+    "ZAF": {
+      "name": "Pietų Afrikos Respublika"
+    },
+    "SGS": {
+      "name": "Pietų Džordžija ir Pietų Sandvičo Salos"
+    },
+    "KOR": {
+      "official": "Korėjos Respublika"
+    },
+    "SSD": {
+      "official": "Pietų Sudano Respublika"
+    },
+    "ESP": {
+      "official": "Ispanijos Karalystė"
+    },
+    "LKA": {
+      "official": "Šri Lankos Demokratinė Socialistinė Respublika"
+    },
+    "SDN": {
+      "official": "Sudano Respublika"
+    },
+    "SUR": {
+      "official": "Surinamo Respublika"
+    },
+    "SWE": {
+      "official": "Švedijos Karalystė"
+    },
+    "CHE": {
+      "official": "Šveicarijos Konfederacija"
+    },
+    "SYR": {
+      "official": "Sirijos Arabų Respublika"
+    },
+    "TJK": {
+      "official": "Tadžikijos Respublika"
+    },
+    "TZA": {
+      "official": "Tanzanijos Jungtinė Respublika"
+    },
+    "THA": {
+      "official": "Tailando Karalystė"
+    },
+    "TLS": {
+      "official": "Rytų Timoro Demokratinė Respublika"
+    },
+    "TGO": {
+      "official": "Togo Respublika"
+    },
+    "TON": {
+      "official": "Tongos Karalystė"
+    },
+    "TTO": {
+      "official": "Trinidado ir Tobago Respublika"
+    },
+    "TUN": {
+      "official": "Tuniso Respublika"
+    },
+    "TUR": {
+      "official": "Turkijos Respublika"
+    },
+    "UGA": {
+      "official": "Ugandos Respublika"
+    },
+    "UKR": {
+      "capital": "Kyjivas"
+    },
+    "GBR": {
+      "official": "Didžiosios Britanijos ir Šiaurės Airijos Jungtinė Karalystė"
+    },
+    "USA": {
+      "name": "Jungtinės Amerikos Valstijos"
+    },
+    "VIR": {
+      "name": "JAV Mergelių Salos"
+    },
+    "URY": {
+      "official": "Urugvajaus Rytų Respublika"
+    },
+    "UZB": {
+      "official": "Uzbekistano Respublika"
+    },
+    "VUT": {
+      "official": "Vanuatu Respublika"
+    },
+    "VAT": {
+      "name": "Vatikanas",
+      "official": "Vatikano Miesto Valstybė"
+    },
+    "VEN": {
+      "official": "Venesuelos Bolivaro Respublika"
+    },
+    "VNM": {
+      "official": "Vietnamo Socialistinė Respublika"
+    },
+    "YEM": {
+      "capital": "Sana",
+      "official": "Jemeno Respublika"
+    },
+    "ZMB": {
+      "official": "Zambijos Respublika"
+    },
+    "ZWE": {
+      "official": "Zimbabvės Respublika"
+    }
+  },
+  "subregions": {
+    "Central Europe": "Vidurio Europa",
+    "Southeast Europe": "Pietryčių Europa",
+    "Middle Africa": "Centrinė Afrika",
+    "North America": "Šiaurės Amerika",
+    "Micronesia": "Mikronezija"
+  },
+  "languages": {
+    "Afrikaans": "afrikanų kalba",
+    "Albanian": "albanų kalba",
+    "Amharic": "amharų kalba",
+    "Arabic": "arabų kalba",
+    "Aramaic": "aramėjų kalba",
+    "Armenian": "armėnų kalba",
+    "Austro-Bavarian German": "bavarų kalba",
+    "Aymara": "aimarų kalba",
+    "Azerbaijani": "azerbaidžaniečių kalba",
+    "Belarusian": "baltarusių kalba",
+    "Belizean Creole": "Belizo kreolų kalba",
+    "Bengali": "bengalų kalba",
+    "Berber": "berberų kalba",
+    "Bislama": "bislama kalba",
+    "Bosnian": "bosnių kalba",
+    "Bulgarian": "bulgarų kalba",
+    "Burmese": "birmiečių kalba",
+    "Carolinian": "karolinų kalba",
+    "Catalan": "katalonų kalba",
+    "Chamorro": "čamorų kalba",
+    "Chewa": "čičevų kalba",
+    "Chibarwe": "čibarvių kalba",
+    "Chinese": "kinų kalba",
+    "Comorian": "komorų kalba",
+    "Cook Islands Māori": "Kuko Salų maorių kalba",
+    "Croatian": "kroatų kalba",
+    "Czech": "čekų kalba",
+    "Danish": "danų kalba",
+    "Dari": "dari kalba",
+    "Dutch": "nyderlandų kalba",
+    "Dzongkha": "dzongkha kalba",
+    "English": "anglų kalba",
+    "Estonian": "estų kalba",
+    "Faroese": "farerų kalba",
+    "Fiji Hindi": "Fidžio hindi kalba",
+    "Fijian": "fidžių kalba",
+    "Filipino": "filipiniečių kalba",
+    "Finnish": "suomių kalba",
+    "French": "prancūzų kalba",
+    "Georgian": "gruzinų kalba",
+    "German": "vokiečių kalba",
+    "Gilbertese": "kiribačių kalba",
+    "Greek": "graikų kalba",
+    "Greenlandic": "grenlandų kalba",
+    "Guaraní": "gvaranių kalba",
+    "Guernésiais": "Gernsio normandų kalba",
+    "Haitian Creole": "Haičio kreolų kalba",
+    "Hassaniya": "hasanijos arabų kalba",
+    "Hebrew": "hebrajų kalba",
+    "Herero": "hererų kalba",
+    "Hindi": "hindi kalba",
+    "Hiri Motu": "hiri motu kalba",
+    "Hungarian": "vengrų kalba",
+    "Icelandic": "islandų kalba",
+    "Indonesian": "indoneziečių kalba",
+    "Irish": "airių kalba",
+    "Italian": "italų kalba",
+    "Jamaican Patois": "Jamaikos kreolų kalba",
+    "Japanese": "japonų kalba",
+    "Jèrriais": "Džersio normandų kalba",
+    "Kalanga": "kalangų kalba",
+    "Kazakh": "kazachų kalba",
+    "Khmer": "khmerų kalba",
+    "Khoekhoe": "khoekhoe kalba",
+    "Khoisan": "khoisanų kalba",
+    "Kikongo": "kikongo kalba",
+    "Kinyarwanda": "kinjaruandų kalba",
+    "Kirundi": "kirundi kalba",
+    "Korean": "korėjiečių kalba",
+    "Kwangali": "kvangalių kalba",
+    "Kyrgyz": "kirgizų kalba",
+    "Lao": "laosiečių kalba",
+    "Latin": "lotynų kalba",
+    "Latvian": "latvių kalba",
+    "Lingala": "lingala kalba",
+    "Lithuanian": "lietuvių kalba",
+    "Lozi": "lozių kalba",
+    "Luxembourgish": "liuksemburgiečių kalba",
+    "Macedonian": "makedonų kalba",
+    "Malagasy": "malagasų kalba",
+    "Malay": "malajų kalba",
+    "Maldivian": "divehi kalba",
+    "Maltese": "maltiečių kalba",
+    "Manx": "meno kalba",
+    "Marshallese": "maršaliečių kalba",
+    "Mauritian Creole": "Mauricijaus kreolų kalba",
+    "Moldavian": "moldavų kalba",
+    "Mongolian": "mongolų kalba",
+    "Montenegrin": "juodkalniečių kalba",
+    "Māori": "maorių kalba",
+    "Nauru": "nauriečių kalba",
+    "Ndau": "ndau kalba",
+    "Ndonga": "ndongų kalba",
+    "Nepali": "nepaliečių kalba",
+    "New Zealand Sign Language": "Naujosios Zelandijos gestų kalba",
+    "Niuean": "niujiečių kalba",
+    "Norfuk": "norfolkiečių kalba",
+    "Northern Ndebele": "šiaurės ndebelų kalba",
+    "Northern Sotho": "šiaurės sotų kalba",
+    "Norwegian Bokmål": "norvegų bukmolas",
+    "Norwegian Nynorsk": "norvegų nynorskas",
+    "Palauan": "palauliečių kalba",
+    "Papiamento": "papiamento kalba",
+    "Pashto": "puštūnų kalba",
+    "Persian (Farsi)": "persų kalba",
+    "Polish": "lenkų kalba",
+    "Portuguese": "portugalų kalba",
+    "Quechua": "kečujų kalba",
+    "Romanian": "rumunų kalba",
+    "Romansh": "retoromanų kalba",
+    "Russian": "rusų kalba",
+    "Sami": "samių kalba",
+    "Samoan": "samojiečių kalba",
+    "Sango": "sango kalba",
+    "Serbian": "serbų kalba",
+    "Seychellois Creole": "Seišelių kreolų kalba",
+    "Shona": "šonų kalba",
+    "Sinhala": "sinhalų kalba",
+    "Slovak": "slovakų kalba",
+    "Slovene": "slovėnų kalba",
+    "Somali": "somalių kalba",
+    "Sorani": "soranių kurdų kalba",
+    "Sotho": "sotų kalba",
+    "Southern Ndebele": "pietų ndebelų kalba",
+    "Southern Sotho": "pietų sotų kalba",
+    "Spanish": "ispanų kalba",
+    "Swahili": "suahilių kalba",
+    "Swazi": "svazių kalba",
+    "Swedish": "švedų kalba",
+    "Swiss German": "Šveicarijos vokiečių kalba",
+    "Tajik": "tadžikų kalba",
+    "Tamil": "tamilų kalba",
+    "Tetum": "tetum kalba",
+    "Thai": "tajų kalba",
+    "Tigrinya": "tigrajų kalba",
+    "Tok Pisin": "tok pisin kalba",
+    "Tonga": "tongų kalba",
+    "Tongan": "tonganų kalba",
+    "Tshiluba": "čiluba kalba",
+    "Tsonga": "tsongų kalba",
+    "Tswana": "tsvanų kalba",
+    "Turkish": "turkų kalba",
+    "Turkmen": "turkmėnų kalba",
+    "Tuvaluan": "tuvaliečių kalba",
+    "Ukrainian": "ukrainiečių kalba",
+    "Upper Guinea Creole": "Aukštutinės Gvinėjos kreolų kalba",
+    "Urdu": "urdų kalba",
+    "Uzbek": "uzbekų kalba",
+    "Venda": "vendų kalba",
+    "Vietnamese": "vietnamiečių kalba",
+    "Xhosa": "kosų kalba",
+    "Zimbabwean Sign Language": "Zimbabvės gestų kalba",
+    "Zulu": "zulų kalba"
+  },
+  "currencies": {
+    "EUR": "euras",
+    "CNY": "Kinijos juanis",
+    "KID": "Kiribačio doleris",
+    "TVD": "Tuvalu doleris",
+    "ZWB": "Zimbabvės obligacijų doleris",
+    "SLL": "Siera Leonės leonė",
+    "SRD": "Surinamo doleris",
+    "STN": "San Tomės ir Prinsipės dobra",
+    "SZL": "Esvatinio lilangenis",
+    "XAF": "Centrinės Afrikos CFA frankas",
+    "XOF": "Vakarų Afrikos CFA frankas",
+    "WST": "Samoos tala",
+    "TOP": "Tongos paanga",
+    "TJS": "Tadžikijos somonis",
+    "GBP": "svaras sterlingų",
+    "SBD": "Saliamono Salų doleris",
+    "MKD": "Šiaurės Makedonijos denaras",
+    "KMF": "Komorų frankas"
+  },
+  "peaks": {
+    "Mount Everest": "Everestas",
+    "Cerro Catedral": "Katedralio kalva",
+    "Denali": "Denalis",
+    "Piton de la Petite Rivière Noire": "Piton de la Petite Rivière Noire",
+    "Aýrybaba": "Airybaba",
+    "Blue Mountain Peak": "Mėlynųjų kalnų viršukalnė",
+    "Bukit Timah": "Bukit Timos kalva",
+    "Cheekha Dar": "Čicha Daras",
+    "Chemin des Révoires": "Chemin des Révoires",
+    "Dinara": "Dinara",
+    "Doi Inthanon": "Doi Inthanonas",
+    "Dolohmwar": "Dolohmvaras",
+    "Hvannadalshnúkur": "Hvanadalsnukuras",
+    "Jabal Sawda": "Džabal Sauda",
+    "Mafadi": "Mafadis",
+    "Mafinga Central": "Centrinė Mafinga",
+    "Mawson Peak": "Mosono viršukalnė",
+    "Meron": "Merono kalnas",
+    "Mont Idoukal-n-Taghès": "Idukal-n-Tagesas",
+    "Mont Nabemba": "Nabembos kalnas",
+    "Monte Binga": "Bingos kalnas",
+    "Monte Torin": "Torino kalnas",
+    "Mount Kibo": "Kibo",
+    "Mount Nabi Yunis": "Nabi Junio kalnas",
+    "Mount Scenery": "Sinerio kalnas",
+    "Népin Cliff": "Nepeno skardis",
+    "Peak la Selle": "La Selio viršukalnė",
+    "Qurayn Abu al Bawl": "Kurain Abu al Baulas",
+    "Vatican Hill": "Vatikano kalva",
+    "Velika Rudoka": "Velika Rudoka",
+    "Villingili": "Vilingilis"
+  }
+}

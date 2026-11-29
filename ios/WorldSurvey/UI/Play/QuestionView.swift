@@ -44,7 +44,7 @@ struct QuestionView: View {
         switch round.kind {
         case .find:
             VStack(alignment: .leading, spacing: 4) {
-                Text(round.isRetry ? "Once more: find" : "Find").fieldLabelStyle()
+                Text(round.isRetry ? String(localized: "Once more: find") : String(localized: "Find")).fieldLabelStyle()
                 PlaceName(round.country.name)
                 Text("Tap the country on the globe. Pinch to zoom in.")
                     .font(.note(.subheadline))
@@ -75,28 +75,34 @@ struct QuestionView: View {
             }
         case .nameIt:
             VStack(alignment: .leading, spacing: 4) {
-                Text(round.isRetry ? "Once more" : "Name it").fieldLabelStyle()
+                Text(round.isRetry ? String(localized: "Once more") : String(localized: "Name it")).fieldLabelStyle()
                 Text("Which country is marked on the globe?")
                     .font(.note(.body))
                     .foregroundStyle(Theme.waterInk)
                     .fixedSize(horizontal: false, vertical: true)
             }
         case .flagQuiz:
-            HStack(alignment: .center, spacing: 14) {
-                FlagView(country: round.country, height: 66)
-                    .accessibilityHidden(false)
-                    .accessibilityLabel("A flag")
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(session.config.mode == .lookalikes ? "Lookalike flags" : "Flag quiz").fieldLabelStyle()
+            // The flag is the question, so it gets the room: large and centred above the four names.
+            VStack(spacing: 8) {
+                HStack {
+                    Text(session.config.mode.name).fieldLabelStyle()
+                    Spacer()
                     Text("Whose flag is this?")
                         .font(.note(.body))
                         .foregroundStyle(Theme.waterInk)
                 }
+                FlagView(country: round.country, height: typeSize.isAccessibilitySize ? 90 : 118)
+                    .shadow(color: Theme.ink.opacity(0.18), radius: 6, y: 3)
+                    .accessibilityHidden(false)
+                    .accessibilityLabel("A flag")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 4)
             }
         case .capitalQuiz:
+            let prompt = Phrases.capitalQuizPrompt(round.country)
             VStack(alignment: .leading, spacing: 4) {
-                Text("The capital of").fieldLabelStyle()
-                PlaceName(round.country.name)
+                Text(prompt.lede).fieldLabelStyle()
+                PlaceName(prompt.place)
             }
         case .higherLower:
             EmptyView()

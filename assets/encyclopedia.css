@@ -40,6 +40,25 @@
   font-weight: 100 800;
   src: url(/assets/fonts/jetbrains-mono-latin-wght-normal.woff2) format('woff2-variations');
 }
+/* The letters of Latin Extended-A in the italic and the figures face too (ą č ę ė į š ų ū ž): Lithuanian has
+   one in most words, and without these files each was drawn from the fallback font, inside the word. Declared
+   after the Latin file, so a letter of this range is taken from here; a page without one never asks for it. */
+@font-face {
+  font-family: 'Source Serif 4 Variable';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url(/assets/fonts/source-serif-4-latin-ext-wght-italic.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'JetBrains Mono Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url(/assets/fonts/jetbrains-mono-latin-ext-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
 
 :root {
   --paper: #f4f5f0;
@@ -133,8 +152,9 @@ img { display: block; max-width: 100%; height: auto; }
 .wordmark svg { width: 26px; height: 26px; fill: none; stroke: var(--ink); stroke-width: 1.5; flex: none; }
 .wordmark svg .tri { fill: var(--overprint); stroke: none; }
 .wordmark span { font-weight: 760; font-stretch: 125%; font-size: 15px; letter-spacing: 0.2em; text-transform: uppercase; }
-.mast nav { display: flex; flex-wrap: wrap; gap: 4px 18px; }
-.mast nav a {
+/* The section links. The language picker is a nav of its own (.lang, below) and keeps out of these rules. */
+.mast nav:not(.lang) { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.mast nav:not(.lang) a {
   font-weight: 620;
   font-stretch: 78%;
   font-size: 12.5px;
@@ -146,8 +166,92 @@ img { display: block; max-width: 100%; height: auto; }
   background: linear-gradient(var(--overprint), var(--overprint)) left calc(100% - 2px) / 0 2px no-repeat;
   transition: background-size 0.25s, color 0.2s;
 }
-.mast nav a:hover, .mast nav a[aria-current] { color: var(--ink); background-size: 100% 2px; }
+.mast nav:not(.lang) a:hover, .mast nav:not(.lang) a[aria-current] { color: var(--ink); background-size: 100% 2px; }
 .mast .play { margin-left: auto; min-height: 38px; padding: 8px 14px 7px; font-size: 12px; }
+
+/* ---------- Language picker: the game's control (styles.css .lang) without its script ---------- */
+
+/* A button with the current language's code that opens the five languages as a ruled list of links to this
+   page in each of them. Built on <details>, so it opens by keyboard and by touch with no JavaScript. */
+.lang, .lang__menu { position: relative; }
+.mast .lang { margin-left: auto; }
+.mast .lang + .play { margin-left: -14px; }
+.lang__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 9px 0 11px;
+  background: var(--card);
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  font: 640 13px/1.1 var(--sans);
+  font-stretch: 68%;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.lang__button::-webkit-details-marker { display: none; }
+.lang__caret { width: 10px; height: 10px; flex: none; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+.lang__menu[open] .lang__caret { transform: rotate(180deg); }
+.lang__button:hover, .lang__menu[open] .lang__button { border-color: var(--overprint); }
+.lang__list {
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  z-index: 5;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 164px;
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+}
+.lang__list li + li { border-top: 1px solid var(--hair); }
+.lang__list a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 16px 0 12px;
+  color: var(--ink);
+  font-weight: 560;
+  font-size: 14.5px;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+}
+/* The benchmark triangle marks the rows; the language in use carries the overprint. */
+.lang__list a::before {
+  content: '';
+  width: 9px;
+  height: 8px;
+  flex: none;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  background: var(--hair);
+  transition: background 0.15s, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.lang__list a:hover { background: var(--overprint-soft); color: var(--overprint-deep); }
+.lang__list a:hover::before { background: var(--overprint); transform: scale(1.3); }
+.lang__list a:focus-visible { outline-offset: -3px; }
+.lang__list a[aria-current='true'] { font-weight: 700; }
+.lang__list a[aria-current='true']::before { background: var(--overprint); }
+/* Narrow phones: the wordmark gives way so that it, the picker and Play share one row; under 340 px it is the
+   mark alone (the link keeps its name for screen readers). */
+@media (max-width: 420px) {
+  .mast { column-gap: 10px; }
+  .mast .wordmark { gap: 7px; }
+  .mast .wordmark svg { width: 24px; height: 24px; }
+  .mast .wordmark span { font-size: 11.5px; font-stretch: 110%; letter-spacing: 0.07em; }
+}
+@media (max-width: 340px) {
+  .mast .wordmark span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
 
 /* ---------- Page grid ---------- */
 
@@ -473,8 +577,15 @@ img { display: block; max-width: 100%; height: auto; }
   .neat::before { --z: 3px; --seg: 30px; inset: 2px; }
   .neat::after { inset: 5px; }
   .neat { box-shadow: 0 0 0 var(--frame) var(--paper), inset 0 0 0 6px var(--paper); }
-  .mast { gap: 8px 16px; }
-  .mast nav { display: none; }
+  .mast { gap: 8px 12px; }
+  .mast nav:not(.lang) { display: none; }
+  /* On phones the picker is a square like in the game: the code alone. Wordmark, picker and Play stay on one
+     row down to 360 px, also where "Play" is a longer word. */
+  .mast .lang + .play { margin-left: -4px; }
+  .mast .play { padding: 8px 11px 7px; gap: 7px; }
+  .lang__button { width: 38px; padding: 0; justify-content: center; font-size: 12.5px; }
+  .lang__caret { display: none; }
+  .lang__list a { min-height: 44px; }
   .wordmark span { font-size: 13px; letter-spacing: 0.16em; }
   .page { padding-top: 16px; }
   .tb-body { padding: 14px 13px 15px; }
@@ -483,6 +594,26 @@ img { display: block; max-width: 100%; height: auto; }
   .title h1 { font-size: clamp(26px, 8.6vw, 40px); }
   .title h1.m { font-size: clamp(24px, 7.4vw, 36px); font-stretch: 112%; }
   .title h1.l { font-size: clamp(22px, 6.9vw, 34px); font-stretch: 100%; letter-spacing: 0.08em; }
+  /* Long words in headings on a phone. German compounds ("Zentralafrikanische", "Bevölkerungsdichte") and a
+     few long French, Spanish, Portuguese and Lithuanian names are wider than the screen; with only the
+     emergency break they were cut wherever the line ended, without a hyphen. The browser hyphenates them from
+     the page's lang attribute, and only long words: thirteen letters or more in German, twelve in the others.
+     Every word that used to be cut is that long, and a shorter one stays whole. English is not named here:
+     its headings keep their manual hyphens and do not move. A browser without a dictionary for the language
+     keeps the emergency break. The places are the h1 of every static page, the two names in the header of a
+     comparison and the names in the pager of a country page. */
+  :is(:lang(de), :lang(fr), :lang(es), :lang(pt), :lang(lt)) :is(.title h1, .tb-duo b, .pager span) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 12 4 4; }
+  :lang(de) :is(.title h1, .tb-duo b, .pager span) { hyphenate-limit-chars: 13 4 4; }
+  /* German only: a country name that cannot break ("Zentralafrikanische Republik") made two list tables a
+     pixel wider than their box. Hyphenated, the name column can give way. */
+  :lang(de) .rtable .cn { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 13 5 5; }
+  /* The same for a long name in a title-block cell ("Zentralafrikanische Republik" as the highest value). */
+  :is(:lang(de), :lang(fr), :lang(es), :lang(pt), :lang(lt)) .tb-cells dd { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 13 5 5; }
+  /* German and Lithuanian, the name in the Neighbours list (a country page, and a language or currency page
+     with one country): it sits beside the distance and could not be narrower than its longest word, so
+     "Zentralafrikanische Republik" kept the row 4 px wider than a 360 px screen. Lithuanian has no name that
+     long today; it is named so that one cannot widen the page later. */
+  :is(:lang(de), :lang(lt)) .nbs .name { min-width: 0; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 13 5 5; }
   .tb-cells > div { padding: 7px 11px 8px; border-top: 1px solid var(--ink); margin-top: -1px; }
   .tb-cells dd { font-size: 14.5px; }
   .prose p { font-size: 16px; }
@@ -511,5 +642,32 @@ img { display: block; max-width: 100%; height: auto; }
 }
 
 @media print {
-  .neat, .mast nav, .actions, .foot { display: none; }
+  .neat, .mast nav, .lang, .actions, .foot { display: none; }
+}
+
+/* ---------- Facts and figures: grouped measures; a world rank is a link to the list that ranks it ---------- */
+.figs .grp th { padding: 20px 0 6px; border-bottom: 1px solid var(--ink); font-weight: 640; font-stretch: 80%; font-size: 11px; line-height: 1.3; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-2); }
+.figs .grp:first-child th { padding-top: 4px; }
+.figs td.r { width: 46%; white-space: normal; }
+.figs td.r .src { margin-top: 3px; }
+.rank a { color: inherit; text-decoration: underline; text-decoration-color: var(--hair); text-underline-offset: 3px; }
+.rank a:hover { color: var(--overprint-deep); text-decoration-color: currentColor; }
+.ruled .src a, .facts dd a, .note a { color: inherit; text-decoration: underline; text-decoration-color: var(--hair); text-underline-offset: 2px; }
+.ruled .src a:hover, .facts dd a:hover, .note a:hover { color: var(--overprint-deep); text-decoration-color: currentColor; }
+.more p + .regions { margin-top: 10px; }
+.section > .more { margin-top: 22px; }
+/* On a phone each measure is a block: label, figure with its year, then the rank and its neighbours on one line. */
+@media (max-width: 640px) {
+  .figs thead { display: none; }
+  .figs, .figs tbody, .figs tr, .figs th, .figs td { display: block; }
+  .figs tr { padding: 10px 0 9px; border-bottom: 1px solid var(--hair); }
+  .figs th, .figs td { padding: 0; border: 0; }
+  .figs tbody th { margin-bottom: 2px; }
+  .figs .grp { padding: 18px 0 6px; border-bottom: 1px solid var(--ink); }
+  .figs .grp th, .figs .grp:first-child th { padding: 0; border: 0; margin: 0; }
+  .figs td.r { width: auto; margin-top: 5px; padding: 0; text-align: left; }
+  .figs td.r .src { display: inline; margin: 0 0 0 8px; }
+  .figs td.r > .src:first-child { margin-left: 0; }
+  .figs td.none { display: none; }
+  .figs caption { display: block; }
 }

@@ -1,19 +1,24 @@
 // One game: builds rounds, asks on the globe, scores, reveals, and ends in the results sheet.
-import { MODES, HL_PRESETS, CHALLENGE_MODES, recordKey } from '../game/modes.js';
+import { CHALLENGE_MODES, recordKey } from '../game/modes.js';
 import { pool, nextCountry, distractors, DIFFICULTIES, STATS, statValue, statYear } from '../game/questions.js';
 import { timeBonus, nearMissPoints, pinPoints, streakMultiplier, grade } from '../game/scoring.js';
-import { distanceKm, distanceToPolygonsKm, formatKm } from '../game/geo.js';
+import { distanceKm, distanceToPolygonsKm } from '../game/geo.js';
 import { progress } from '../game/progress.js';
 import { evaluate } from '../game/achievements.js';
 import { dailyRounds, todayUTC, expeditionNumber } from '../game/daily.js';
 import { LOOKALIKE_GROUPS, lookalikesOf } from '../game/lookalikes.js';
 import { shuffle, pick, mulberry32 } from '../game/rng.js';
 import { newSeed, roundRand, encodeChallenge } from '../game/challenge.js';
-import { esc, fmt, icon, placeSize, cardPlaceSize, normalise, isNarrow } from './dom.js';
+import { esc, fmt, icon, placeSize, cardPlaceSize, normalise, searchKeys, plainText, isNarrow } from './dom.js';
 import { factsHtml, entryLink } from './facts.js';
 import { scorePop, streakBanner } from './fx.js';
 import { showResults } from './results.js';
 import { go } from './nav.js';
+import { MODES, HL_PRESETS, difficultyLabel, statLabel, statText } from './text.js';
+import {
+  t, tHtml, tEsc, href, barePath, distance, decimal, number, percent,
+  countryName, capitalName, officialName, regionName, subregionName, nameForms,
+} from '../i18n/index.js';
 
 const HARD_LIMIT = 15000;
 // The reveal stays up this long after a guess before the next country comes up on its own.
@@ -34,8 +39,11 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
   const hlPreset = isHL ? (HL_PRESETS[preset] ? preset : 'mixed') : null;
   const timed = !isDaily && diff.timer && !isHL && !session?.untimed;
   const regionLabel = isDaily || mode === 'lookalikes' ? 'World' : region;
-  const title = session?.title || (isDaily ? `Expedition ${expeditionNumber(todayUTC())}` : isHL ? `Higher or lower · ${HL_PRESETS[hlPreset].name}` : def.name);
-  const sideLabel = session?.sideLabel || (isHL ? regionLabel : `${regionLabel} · ${mode === 'lookalikes' ? 'Tricky' : diff.label}`);
+  // Both go into the title block's head as markup, so they are escaped once here.
+  const title = esc(session?.title || (isDaily ? t('play.title.expedition', { number: expeditionNumber(todayUTC()) }) : isHL ? t('play.title.higherlower', { measure: HL_PRESETS[hlPreset].name }) : def.name));
+  const levelLabel = mode === 'lookalikes' ? t('tag.tricky') : difficultyLabel(DIFFICULTIES[difficulty] ? difficulty : 'easy');
+  const sideLabel = esc(session?.sideLabel || (isHL ? regionName(regionLabel) : `${regionName(regionLabel)} · ${levelLabel}`));
+  const subName = (sub) => esc(MODES[sub].name);
   // Mixed sessions name each round's kind in the header, as the daily does.
   const mixed = isDaily || !!session?.mixed;
 
@@ -136,7 +144,7 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
     const list = poolFor('higherlower').filter((c) => c.population != null);
     const a = g.hlA || pick(hlPreset === 'neighbours' ? list.filter((c) => c.borders?.length) : list);
     const fixed = hlPreset !== 'mixed' && hlPreset !== 'neighbours' ? hlPreset : null;
-    const stats = Object.keys(STATS).filter((s) => statValue(a, s) != null);
+    const stats = STATS.filter((s) => statValue(a, s) != null);
     const stat = fixed && statValue(a, fixed) != null ? fixed : g.index < 2 ? pick(['population', 'area']) : pick(stats);
     const va = statValue(a, stat);
     const differs = (c) => {
@@ -158,18 +166,18 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
   function cells() {
     const roundText = g.total === Infinity ? `${g.index + 1}` : `${g.index + 1}<small>/${g.total}</small>`;
     const c = [
-      { label: 'Round', id: 'c-round', value: roundText },
-      { label: isHL ? 'In a row' : 'Score', id: 'c-score', value: isHL ? fmt(g.streak) : fmt(g.score) },
+      { label: tHtml('play.cell.round'), id: 'c-round', value: roundText },
+      { label: tHtml(isHL ? 'play.cell.inARow' : 'play.cell.score'), id: 'c-score', value: isHL ? fmt(g.streak) : fmt(g.score) },
     ];
-    if (!isHL) c.push({ label: mode === 'streak' ? `Streak ×${streakMultiplier(g.streak)}` : 'Streak', id: 'c-streak', value: benchmarks() });
-    c.push({ label: timed ? 'Time left' : 'Time', id: 'c-time', value: timed ? '15.0' : '0.0' });
+    if (!isHL) c.push({ label: mode === 'streak' ? tHtml('play.cell.streakTimes', { multiplier: number(streakMultiplier(g.streak)) }) : tHtml('play.cell.streak'), id: 'c-streak', value: benchmarks() });
+    c.push({ label: tHtml(timed ? 'play.cell.timeLeft' : 'play.cell.time'), id: 'c-time', value: decimal(timed ? HARD_LIMIT / 1000 : 0, 1) });
     return c;
   }
 
   function benchmarks() {
     const n = 10;
     const lit = Math.min(n, g.streak);
-    return `<span class="benchmarks" aria-label="Streak ${g.streak}">${Array.from({ length: n }, (_, i) => `<i class="${i < lit ? (i === lit - 1 ? 'on hot' : 'on') : ''}"></i>`).join('')}</span>`;
+    return `<span class="benchmarks" aria-label="${tEsc('play.streak.label', { count: g.streak })}">${Array.from({ length: n }, (_, i) => `<i class="${i < lit ? (i === lit - 1 ? 'on hot' : 'on') : ''}"></i>`).join('')}</span>`;
   }
 
   async function ask() {
@@ -182,7 +190,7 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
     globe.clearMarks();
     globe.showLabels(null);
 
-    panel.render({ left: title, right: mixed ? MODES[r.sub].name : sideLabel, back: backTo, body: promptHtml(r), cells: cells() });
+    panel.render({ left: title, right: mixed ? subName(r.sub) : sideLabel, back: backTo, body: promptHtml(r), cells: cells() });
     wirePrompt(r);
 
     if (r.input === 'country' || r.input === 'point') {
@@ -203,7 +211,7 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
       globe.highlight(r.other.iso3, 'focus');
       globe.highlight(r.country.iso3, 'target');
       globe.drawArc(r.other.labelLatLng, r.country.labelLatLng, {});
-      globe.showLabels([{ iso3: r.other.iso3, text: r.other.name }, { iso3: r.country.iso3, text: r.country.name }]);
+      globe.showLabels([{ iso3: r.other.iso3, text: countryName(r.other) }, { iso3: r.country.iso3, text: countryName(r.country) }]);
       fitBoth(r.other, r.country);
     } else if (r.input === 'flag-name') {
       // No hint on the globe while you think; it flies to the flag's home after you answer.
@@ -233,48 +241,51 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
 
   function promptHtml(r) {
     const c = r.country;
-    const size = (name) => `style="--place-size:${placeSize(name)}px"`;
-    const flagImg = `<div class="flag-frame flag-frame--prompt"><img src="${esc(c.flag)}" alt="A national flag" width="400" height="300"></div>`;
+    // A heading from the catalog: the place name sized by the length of the whole line.
+    const heading = (key, vars) => {
+      const html = tHtml(key, vars);
+      return `<h2 class="place" style="--place-size:${placeSize(plainText(html))}px">${html}</h2>`;
+    };
+    const flagImg = `<div class="flag-frame flag-frame--prompt"><img src="${esc(c.flag)}" alt="${tEsc('play.flag.alt')}" width="400" height="300"></div>`;
     const nameOptions = (key = 'name') =>
-      `<div class="options">${r.options.map((o, i) => `<button class="opt" type="button" data-iso="${o.iso3}"><span class="keycap">${i + 1}</span><span>${esc(o[key])}</span></button>`).join('')}</div>`;
+      `<div class="options">${r.options.map((o, i) => `<button class="opt" type="button" data-iso="${o.iso3}"><span class="keycap">${i + 1}</span><span>${esc(key === 'capital' ? capitalName(o) : countryName(o))}</span></button>`).join('')}</div>`;
     switch (r.sub) {
       case 'find':
-        return `<h2 class="place" style="--place-size:${placeSize(`Find ${c.name}`)}px"><span class="place__verb">Find</span> ${esc(c.name)}</h2>
-          <p class="hint">Tap it on the globe. Drag to turn, pinch or scroll to zoom.</p>${hintBtn()}`;
+        return `${heading('play.find.heading', { country: countryName(c), iso3: c.iso3 })}
+          <p class="hint">${tHtml('play.find.hint')}</p>${hintBtn()}`;
       case 'flags':
-        return `<p class="lede">Whose flag is this?</p>${flagImg}<p class="hint">Tap its country on the globe.</p>${hintBtn()}`;
+        return `<p class="lede">${tHtml('play.flags.lede')}</p>${flagImg}<p class="hint">${tHtml('play.flags.hint')}</p>${hintBtn()}`;
       case 'flagquiz':
-        return `<p class="lede">Whose flag is this?</p>${flagImg}${nameOptions()}`;
+        return `<p class="lede">${tHtml('play.flags.lede')}</p>${flagImg}${nameOptions()}`;
       case 'lookalikes':
-        return `<p class="lede">Careful: the others look almost the same.</p>${flagImg}${nameOptions()}`;
+        return `<p class="lede">${tHtml('play.lookalikes.lede')}</p>${flagImg}${nameOptions()}`;
       case 'capitals': {
         const showCountry = isDaily || difficulty !== 'hard';
-        return `<h2 class="place" style="--place-size:${placeSize(`Pin ${c.capital}`)}px"><span class="place__verb">Pin</span> ${esc(c.capital)}</h2>
-          <p class="hint">${showCountry ? `Capital of ${esc(c.name)}. ` : ''}Tap the exact spot; closer scores more.</p>${hintBtn()}`;
+        return `${heading('play.capitals.heading', { capital: capitalName(c), country: countryName(c), iso3: c.iso3 })}
+          <p class="hint">${showCountry ? tHtml('play.capitals.hintCountry', { country: countryName(c), iso3: c.iso3 }) : tHtml('play.capitals.hint')}</p>${hintBtn()}`;
       }
       case 'capitalquiz':
-        return `<p class="lede">What is the capital of</p><h2 class="place" style="--place-size:${placeSize(`${c.name}?`)}px">${esc(c.name)}?</h2>${nameOptions('capital')}`;
+        return `<p class="lede">${tHtml('play.capitalquiz.lede', { country: countryName(c), iso3: c.iso3 })}</p>${heading('play.capitalquiz.heading', { country: countryName(c), iso3: c.iso3 })}${nameOptions('capital')}`;
       case 'name':
         if (r.input === 'typed') {
-          return `<p class="lede">Which country is marked?</p>
-            <div class="typed"><input id="typed" type="text" autocomplete="off" spellcheck="false" placeholder="Type a country" aria-label="Country name" aria-autocomplete="list" aria-controls="suggest"><ul class="suggest" id="suggest" role="listbox" hidden></ul></div>
-            <p class="hint">Pick from the list or press <kbd>Enter</kbd>.</p>`;
+          return `<p class="lede">${tHtml('play.name.lede')}</p>
+            <div class="typed"><input id="typed" type="text" autocomplete="off" spellcheck="false" placeholder="${tEsc('play.name.placeholder')}" aria-label="${tEsc('play.name.inputLabel')}" aria-autocomplete="list" aria-controls="suggest"><ul class="suggest" id="suggest" role="listbox" hidden></ul></div>
+            <p class="hint">${tHtml('play.name.typedHint')}</p>`;
         }
-        return `<p class="lede">Which country is marked?</p>${nameOptions()}`;
+        return `<p class="lede">${tHtml('play.name.lede')}</p>${nameOptions()}`;
       case 'flagmatch':
-        return `<p class="lede">Pick the flag of the marked country.</p>
-          <div class="options options--flags">${r.options.map((o, i) => `<button class="opt" type="button" data-iso="${o.iso3}" aria-label="Flag ${i + 1}"><span class="keycap">${i + 1}</span><img src="${esc(o.flag)}" alt="" width="200" height="150" loading="eager"></button>`).join('')}</div>`;
+        return `<p class="lede">${tHtml('play.flagmatch.lede')}</p>
+          <div class="options options--flags">${r.options.map((o, i) => `<button class="opt" type="button" data-iso="${o.iso3}" aria-label="${tEsc('play.flagmatch.option', { number: i + 1 })}"><span class="keycap">${i + 1}</span><img src="${esc(o.flag)}" alt="" width="200" height="150" loading="eager"></button>`).join('')}</div>`;
       case 'higherlower': {
-        const st = STATS[r.stat];
         const a = r.other;
         const side = (x, value, id) => `
-          <div class="hl__side">${x.flag ? `<img class="hl__flag" src="${esc(x.flag)}" alt="" width="60" height="45">` : ''}<div class="hl__name">${esc(x.name)}</div>
-          <div class="hl__value ${id ? 'is-unknown' : ''}" ${id ? `id="${id}"` : ''}>${value}</div><div class="hl__year" ${id ? `id="${id}-year"` : ''}>${id ? '&nbsp;' : yearNote(x, r.stat)}</div></div>`;
-        return `<p class="hl__stat">${esc(st.label)}: does ${esc(c.name)} have more or less?</p>
-          <div class="hl">${side(a, st.format(statValue(a, r.stat)))}<div class="hl__vs" aria-hidden="true">vs</div>${side(c, '?', 'hl-b')}</div>
+          <div class="hl__side">${x.flag ? `<img class="hl__flag" src="${esc(x.flag)}" alt="" width="60" height="45">` : ''}<div class="hl__name">${esc(countryName(x))}</div>
+          <div class="hl__value ${id ? 'is-unknown' : ''}" ${id ? `id="${id}"` : ''}>${value}</div><div class="hl__year" ${id ? `id="${id}-year"` : ''}>${id ? '&nbsp;' : esc(yearNote(x, r.stat))}</div></div>`;
+        return `<p class="hl__stat">${tHtml('play.hl.question', { measure: statLabel(r.stat), country: countryName(c), iso3: c.iso3 })}</p>
+          <div class="hl">${side(a, esc(statText(r.stat, statValue(a, r.stat))))}<div class="hl__vs" aria-hidden="true">${tHtml('play.hl.vs')}</div>${side(c, '?', 'hl-b')}</div>
           <div class="hl-buttons">
-            <button class="btn btn--primary" type="button" data-hl="higher">${icon.up}More</button>
-            <button class="btn btn--primary" type="button" data-hl="lower">${icon.down}Less</button>
+            <button class="btn btn--primary" type="button" data-hl="higher">${icon.up}${tHtml('play.hl.more')}</button>
+            <button class="btn btn--primary" type="button" data-hl="lower">${icon.down}${tHtml('play.hl.less')}</button>
           </div>`;
       }
       default:
@@ -284,13 +295,13 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
 
   function hintBtn() {
     if (isDaily || difficulty === 'hard') return '';
-    return `<button class="linkish hint-btn" type="button" data-action="hint">${compassIcon}Compass hint <span>−${HINT_COST}</span></button>`;
+    return `<button class="linkish hint-btn" type="button" data-action="hint">${compassIcon}${tHtml('play.hint.button')} <span>−${HINT_COST}</span></button>`;
   }
 
   function yearNote(c, stat) {
-    if (stat === 'area') return 'total area';
+    if (stat === 'area') return t('play.hl.totalArea');
     const y = statYear(c, stat);
-    return y ? `${y}, World Bank` : '';
+    return y ? t('play.hl.yearSource', { year: y }) : '';
   }
 
   function wirePrompt(r) {
@@ -304,24 +315,25 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
       g.hint = true;
       app.compass?.point(r.sub === 'capitals' ? r.country.capitalLatLng : r.country.labelLatLng);
       hint.disabled = true;
-      hint.innerHTML = `${compassIcon}The compass points the way <span>−${HINT_COST}</span>`;
+      hint.innerHTML = `${compassIcon}${tHtml('play.hint.used')} <span>−${HINT_COST}</span>`;
     });
   }
 
   function wireTyped() {
     const input = document.getElementById('typed');
     const list = document.getElementById('suggest');
-    const names = data.sovereign.map((c) => ({ c, n: normalise(c.name), o: normalise(c.official || '') }));
+    // A country answers to its name in the page's language and to its English name.
+    const names = data.sovereign.map((c) => ({ c, n: searchKeys(nameForms(c)), o: searchKeys([officialName(c), c.official]) }));
     let matches = [];
     let sel = 0;
     const draw = () => {
       list.hidden = !matches.length;
-      list.innerHTML = matches.map((m, i) => `<li role="option" data-iso="${m.iso3}" aria-selected="${i === sel}">${esc(m.name)}</li>`).join('');
+      list.innerHTML = matches.map((m, i) => `<li role="option" data-iso="${m.iso3}" aria-selected="${i === sel}">${esc(countryName(m))}</li>`).join('');
     };
     input.addEventListener('input', () => {
       const q = normalise(input.value);
       sel = 0;
-      matches = q ? names.filter((x) => x.n.startsWith(q) || x.n.includes(` ${q}`) || x.o.includes(q)).slice(0, 6).map((x) => x.c) : [];
+      matches = q ? names.filter((x) => x.n.some((n) => n.startsWith(q) || n.includes(` ${q}`)) || x.o.some((o) => o.includes(q))).slice(0, 6).map((x) => x.c) : [];
       draw();
     });
     input.addEventListener('keydown', (e) => {
@@ -344,13 +356,13 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
       const ms = performance.now() - g.t0;
       if (timed) {
         const left = Math.max(0, HARD_LIMIT - ms);
-        const d = panel.cell('c-time', `${(left / 1000).toFixed(1)}`);
+        const d = panel.cell('c-time', decimal(left / 1000, 1));
         if (d) d.classList.toggle('is-hot', left < 4000);
         const sec = Math.ceil(left / 1000);
         if (left < 3000 && sec !== g.lastTick) { g.lastTick = sec; sfx.play('countdown', { step: sec }); }
         if (left <= 0) return timeout();
       } else {
-        panel.cell('c-time', `${(ms / 1000).toFixed(1)}`);
+        panel.cell('c-time', decimal(ms / 1000, 1));
       }
       g.raf = requestAnimationFrame(step);
     };
@@ -454,7 +466,7 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
       navigator.vibrate?.([10, 40, 10]);
     }
     if (!isHL && res.guessLatLng) {
-      scorePop(globe, res.guessLatLng, points ? `+${fmt(points)}` : formatKm(res.km || 0), res.correct ? 'good' : points ? 'near' : 'miss');
+      scorePop(globe, res.guessLatLng, points ? `+${fmt(points)}` : distance(res.km || 0), res.correct ? 'good' : points ? 'near' : 'miss');
     }
     reveal(r, res, points, surveyed.newlySurveyed);
   }
@@ -469,22 +481,22 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
       return revealHL(r, res);
     }
 
-    const labels = [{ iso3: c.iso3, text: c.name, strong: true }];
+    const labels = [{ iso3: c.iso3, text: countryName(c), strong: true }];
     if (res.guessLatLng) globe.dropPin(res.guessLatLng, 'guess');
     if (res.pickedIso && res.pickedIso !== c.iso3 && r.input !== 'point') {
       globe.highlight(res.pickedIso, 'wrong');
       const p = data.get(res.pickedIso);
-      if (p) labels.push({ iso3: p.iso3, text: p.name });
+      if (p) labels.push({ iso3: p.iso3, text: countryName(p) });
     }
     globe.highlight(c.iso3, res.correct ? 'correct' : 'target');
     for (const nb of (c.borders || []).slice(0, 10)) if (nb !== res.pickedIso) globe.highlight(nb, 'neighbour');
     if (r.sub === 'capitalquiz' && c.capitalLatLng) globe.dropPin(c.capitalLatLng, 'capital');
     if (r.sub === 'capitals') {
       globe.dropPin(c.capitalLatLng, 'capital');
-      if (res.guessLatLng) globe.drawArc(res.guessLatLng, c.capitalLatLng, { label: formatKm(res.km) });
+      if (res.guessLatLng) globe.drawArc(res.guessLatLng, c.capitalLatLng, { label: distance(res.km) });
     } else if (res.guessLatLng && !res.correct && res.km > 0) {
       // Short misses keep the label off the globe: the verdict already says how far, and it would sit on the country names.
-      globe.drawArc(res.guessLatLng, nearestPoint(c, res.guessLatLng), res.km > 400 ? { label: formatKm(res.km) } : {});
+      globe.drawArc(res.guessLatLng, nearestPoint(c, res.guessLatLng), res.km > 400 ? { label: distance(res.km) } : {});
     }
     globe.showLabels(labels);
 
@@ -515,14 +527,14 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
       if (!g.alive) return;
       panel.render({
         left: title,
-        right: mixed ? MODES[r.sub].name : sideLabel,
+        right: mixed ? subName(r.sub) : sideLabel,
         back: backTo,
         body: revealHtml(r, res, points, isNew, over),
         cells: cells(),
         tone: res.correct ? 'good' : 'miss',
       });
       app.announce?.(panel.body().querySelector('.verdict')?.textContent || '');
-      panel.cell('c-time', `${(res.ms / 1000).toFixed(1)}`);
+      panel.cell('c-time', decimal(res.ms / 1000, 1));
       countUp('c-score', g.score, points);
       wireReveal();
     }, r.options ? 520 : 0);
@@ -530,26 +542,27 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
 
   // Higher or lower keeps its two-column card and fills in the answer.
   function revealHL(r, res) {
-    const st = STATS[r.stat];
     const vb = statValue(r.country, r.stat);
     const va = statValue(r.other, r.stat);
     const el = document.getElementById('hl-b');
     if (el) {
       el.classList.remove('is-unknown');
       el.classList.add(res.correct ? 'is-right' : 'is-wrong');
-      countValue(el, vb, st.format);
+      countValue(el, vb, (v) => statText(r.stat, v));
       document.getElementById('hl-b-year').textContent = yearNote(r.country, r.stat);
     }
-    const A = esc(r.other.name);
-    const B = esc(r.country.name);
+    // "B is 3.4× A", or "B is 12% higher than A": {a} is the country the sentence is about.
+    const A = { name: countryName(r.other), iso3: r.other.iso3 };
+    const B = { name: countryName(r.country), iso3: r.country.iso3 };
+    const pair = (a, b, more) => ({ a: a.name, aIso3: a.iso3, b: b.name, bIso3: b.iso3, ...more });
     const big = Math.max(va, vb) / Math.min(va, vb);
     let line;
-    if (big >= 1.95) line = vb >= va ? `${B} is ${big < 10 ? big.toFixed(1) : fmt(big)}× ${A}.` : `${A} is ${big < 10 ? big.toFixed(1) : fmt(big)}× ${B}.`;
-    else line = vb >= va ? `${B} is ${Math.round((vb / va - 1) * 100)}% higher than ${A}.` : `${B} is ${Math.round((1 - vb / va) * 100)}% lower than ${A}.`;
+    if (big >= 1.95) line = tHtml('play.hl.times', vb >= va ? pair(B, A, { ratio: big < 10 ? decimal(big, 1) : fmt(big) }) : pair(A, B, { ratio: big < 10 ? decimal(big, 1) : fmt(big) }));
+    else line = vb >= va ? tHtml('play.hl.higher', pair(B, A, { percent: percent(Math.round((vb / va - 1) * 100)) })) : tHtml('play.hl.lower', pair(B, A, { percent: percent(Math.round((1 - vb / va) * 100)) }));
     const over = !res.correct;
     panel.body().querySelector('.hl-buttons').outerHTML = `
-      <p class="verdict hl-verdict ${res.correct ? 'is-right' : 'is-wrong'}"><b>${res.correct ? 'Right.' : 'Not this time.'}</b> ${line}</p>
-      <div class="points-row"><div class="points">${fmt(g.streak)}<small>in a row</small></div><button class="btn btn--primary" type="button" data-action="next">${over ? 'See results' : 'Next'}${icon.next}</button></div>`;
+      <p class="verdict hl-verdict ${res.correct ? 'is-right' : 'is-wrong'}"><b>${tHtml(res.correct ? 'play.hl.right' : 'play.hl.wrong')}</b> ${line}</p>
+      <div class="points-row"><div class="points">${fmt(g.streak)}<small>${tHtml('common.inARow')}</small></div><button class="btn btn--primary" type="button" data-action="next">${tHtml(over ? 'play.seeResults' : 'common.next')}${icon.next}</button></div>`;
     panel.el.dataset.tone = res.correct ? 'good' : 'miss';
     panel.cell('c-score', fmt(g.streak));
     app.announce?.(panel.body().querySelector('.verdict')?.textContent || '');
@@ -564,7 +577,7 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
       b.addEventListener('click', () => {
         sfx.play('tap');
         globe.flyTo({ iso3: b.dataset.fly }, { duration: 900 });
-        globe.showLabels([{ iso3: b.dataset.fly, text: data.get(b.dataset.fly)?.name || '' }]);
+        globe.showLabels([{ iso3: b.dataset.fly, text: countryName(data.get(b.dataset.fly)) }]);
       }),
     );
     if (!isNarrow()) next?.focus({ preventScroll: true });
@@ -614,59 +627,56 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
     const c = r.country;
     const picked = res.pickedIso ? data.get(res.pickedIso) : null;
     const flagRound = r.input === 'flag-name' || r.sub === 'flags' || r.sub === 'flagmatch';
-    let verdict = '';
-    if (r.sub === 'capitalquiz') {
-      verdict = res.correct
-        ? `<p class="verdict"><b>${esc(c.capital)}</b> is the capital of ${esc(c.name)}.</p>`
-        : res.timedOut
-          ? `<p class="verdict">Out of time. The capital of ${esc(c.name)} is <b>${esc(c.capital)}</b>.</p>`
-          : `<p class="verdict">${picked ? `${esc(picked.capital)} is the capital of ${esc(picked.name)}. ` : ''}The capital of ${esc(c.name)} is <b>${esc(c.capital)}</b>.</p>`;
-    } else if (r.sub === 'capitals') {
-      verdict = res.timedOut
-        ? `<p class="verdict">Out of time. ${esc(c.capital)} is marked with the triangle.</p>`
-        : `<p class="verdict">Your pin landed <span class="off">${formatKm(res.km)}</span> from ${esc(c.capital)}.</p>`;
-    } else if (res.correct) {
-      verdict = `<p class="verdict">${flagRound ? `That’s the flag of <b>${esc(c.name)}</b>.` : `<b>${esc(c.name)}</b>, right first time.`}</p>`;
-    } else if (res.timedOut) {
-      verdict = '<p class="verdict">Out of time. Here’s where it is.</p>';
-    } else if (picked && r.input === 'country') {
-      verdict = `<p class="verdict">You picked <b>${esc(picked.name)}</b>, <span class="off">${formatKm(res.km)} off</span>.</p>`;
-    } else if (picked) {
-      verdict = `<p class="verdict">You picked <b>${esc(picked.name)}</b>. This is ${esc(c.name)}.</p>`;
-    } else if (res.km != null) {
-      verdict = `<p class="verdict">That’s open water, <span class="off">${formatKm(res.km)} off</span>.</p>`;
-    }
+    // Everything a verdict may name. The iso3 codes let a language look up an article or a preposition.
+    const name = countryName(c);
+    const pickedName = countryName(picked);
+    const v = {
+      country: name, capital: capitalName(c), iso3: c.iso3,
+      picked: pickedName, pickedCountry: pickedName, pickedCapital: picked ? capitalName(picked) : '', pickedIso3: picked?.iso3,
+      distance: res.km != null ? distance(res.km) : '',
+    };
+    let key = '';
+    if (r.sub === 'capitalquiz') key = res.correct ? 'right' : res.timedOut ? 'timeout' : picked ? 'wrong' : 'answer';
+    else if (r.sub === 'capitals') key = res.timedOut ? 'timeout' : 'landed';
+    if (key) key = `play.verdict.${r.sub}.${key}`;
+    else if (res.correct) key = flagRound ? 'play.verdict.flag' : 'play.verdict.right';
+    else if (res.timedOut) key = 'play.verdict.timeout';
+    else if (picked && r.input === 'country') key = 'play.verdict.pickedOff';
+    else if (picked) key = 'play.verdict.picked';
+    else if (res.km != null) key = 'play.verdict.water';
+    const verdict = key ? `<p class="verdict">${tHtml(key, v)}</p>` : '';
 
     // Side-by-side flags when one flag was mistaken for another.
     const compare = flagRound && !res.correct && picked?.flag && c.flag
       ? `<div class="compare">
-          <figure><div class="flag-frame"><img src="${esc(c.flag)}" alt="Flag of ${esc(c.name)}" width="160" height="120"></div><figcaption><b>${esc(c.name)}</b>the answer</figcaption></figure>
-          <figure class="is-picked"><div class="flag-frame"><img src="${esc(picked.flag)}" alt="Flag of ${esc(picked.name)}" width="160" height="120"></div><figcaption><b>${esc(picked.name)}</b>your pick</figcaption></figure>
+          <figure><div class="flag-frame"><img src="${esc(c.flag)}" alt="${tEsc('common.flagOf', { country: name, iso3: c.iso3 })}" width="160" height="120"></div><figcaption><b>${esc(name)}</b>${tHtml('play.compare.answer')}</figcaption></figure>
+          <figure class="is-picked"><div class="flag-frame"><img src="${esc(picked.flag)}" alt="${tEsc('common.flagOf', { country: pickedName, iso3: picked.iso3 })}" width="160" height="120"></div><figcaption><b>${esc(pickedName)}</b>${tHtml('play.compare.pick')}</figcaption></figure>
         </div>`
       : '';
 
     const stamp = res.correct
-      ? `<span class="stamp">Surveyed${isNew ? '<small>New</small>' : ''}</span>`
-      : `<span class="stamp stamp--miss">${res.timedOut ? 'Time' : 'Missed'}</span>`;
+      ? `<span class="stamp">${tHtml('stamp.surveyed')}${isNew ? `<small>${tHtml('stamp.new')}</small>` : ''}</span>`
+      : `<span class="stamp stamp--miss">${tHtml(res.timedOut ? 'stamp.time' : 'stamp.missed')}</span>`;
+    const where = c.subregion ? subregionName(c.subregion) : c.region ? regionName(c.region) : '';
 
     return `${stamp}
       <div class="reveal-head">
-        ${c.flag && !compare ? `<div class="flag-frame flag-frame--card"><img src="${esc(c.flag)}" alt="Flag of ${esc(c.name)}" width="120" height="90"></div>` : ''}
-        <div><h2 class="place" style="--place-size:${cardPlaceSize(c.name)}px">${esc(c.name)}</h2><p class="lede">${esc(c.subregion || c.region || '')}</p></div>
+        ${c.flag && !compare ? `<div class="flag-frame flag-frame--card"><img src="${esc(c.flag)}" alt="${tEsc('common.flagOf', { country: name, iso3: c.iso3 })}" width="120" height="90"></div>` : ''}
+        <div><h2 class="place" style="--place-size:${cardPlaceSize(name)}px">${esc(name)}</h2><p class="lede">${esc(where)}</p></div>
       </div>
       ${verdict}
       ${compare}
       ${factsHtml(c, data)}
-      <div class="points-row"><div class="points ${points ? '' : 'is-zero'}">+${fmt(points)}<small>${pointsNote(res, points)}</small></div><div class="points-row__end">${entryLink(c)}<button class="btn btn--primary" type="button" data-action="next">${over ? 'See results' : 'Next'}${icon.next}</button></div></div>`;
+      <div class="points-row"><div class="points ${points ? '' : 'is-zero'}">+${fmt(points)}<small>${pointsNote(res, points)}</small></div><div class="points-row__end">${entryLink(c)}<button class="btn btn--primary" type="button" data-action="next">${tHtml(over ? 'play.seeResults' : 'common.next')}${icon.next}</button></div></div>`;
   }
 
   function pointsNote(res, points) {
-    if (!points) return res.timedOut ? 'no answer' : 'no points';
+    if (!points) return tHtml(res.timedOut ? 'play.points.noAnswer' : 'play.points.none');
     const parts = [];
-    if (mode === 'streak' && res.correct && streakMultiplier(Math.max(0, g.streak - 1)) > 1) parts.push(`×${streakMultiplier(g.streak - 1)} streak`);
-    if (res.correct && res.ms < 12000) parts.push(`${fmt(timeBonus(res.ms))} time bonus`);
-    if (!res.correct && points) parts.push('near miss');
-    if (res.hint) parts.push(`hint −${HINT_COST}`);
+    if (mode === 'streak' && res.correct && streakMultiplier(Math.max(0, g.streak - 1)) > 1) parts.push(tHtml('play.points.streak', { multiplier: number(streakMultiplier(g.streak - 1)) }));
+    if (res.correct && res.ms < 12000) parts.push(tHtml('play.points.timeBonus', { points: fmt(timeBonus(res.ms)) }));
+    if (!res.correct && points) parts.push(tHtml('play.points.nearMiss'));
+    if (res.hint) parts.push(tHtml('play.points.hint', { cost: HINT_COST }));
     return parts.join(' · ') || '&nbsp;';
   }
 
@@ -743,16 +753,16 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
     if (isDaily) progress.saveDaily(todayUTC(), { score: g.score, grades: g.results.map((x) => x.grade), n: expeditionNumber(todayUTC()) });
 
     const parts = [];
-    if (isHL || mode === 'streak') parts.push(`${right} right before the first miss.`);
-    else if (session?.retry) parts.push(`${right} of ${firstTry.length} right first time.`);
-    else parts.push(`${right} of ${firstTry.length} right.`);
+    if (isHL || mode === 'streak') parts.push(tHtml('results.rightBeforeMiss', { right }));
+    else if (session?.retry) parts.push(tHtml('results.rightFirstTime', { right, total: firstTry.length }));
+    else parts.push(tHtml('results.right', { right, total: firstTry.length }));
     if (session?.beat != null) {
       const gap = finalScore - session.beat;
-      parts.push(gap > 0 ? `You beat the challenge by ${fmt(gap)}.` : gap === 0 ? `Level with the challenge on ${fmt(session.beat)}.` : `${fmt(-gap)} short of the challenge.`);
+      parts.push(gap > 0 ? tHtml('results.challenge.beat', { points: fmt(gap) }) : gap === 0 ? tHtml('results.challenge.level', { points: fmt(session.beat) }) : tHtml('results.challenge.short', { points: fmt(-gap) }));
     }
-    if (g.newlySurveyed) parts.push(`${g.newlySurveyed} new ${g.newlySurveyed === 1 ? 'country' : 'countries'} printed on your map.`);
-    if (isRecord && prev) parts.push(`Previous best ${fmt(prev)}.`);
-    if (lessonFirst) parts.push('Lesson added to your course.');
+    if (g.newlySurveyed) parts.push(tHtml('results.newCountries', { count: g.newlySurveyed }));
+    if (isRecord && prev) parts.push(tHtml('results.previousBest', { score: fmt(prev) }));
+    if (lessonFirst) parts.push(tHtml('results.lessonAdded'));
     const flagFamily = FLAG_MODES.includes(mode);
     const capFamily = mode === 'capitals' || mode === 'capitalquiz';
 
@@ -761,12 +771,13 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
     const canChallenge = (kind === 'game' || kind === 'challenge') && CHALLENGE_MODES.includes(mode) && g.asked.length >= 3;
     const next = session?.next || null;
     let primary;
-    if (isDaily) primary = `<button class="btn btn--primary" type="button" data-action="share">${icon.share}Share result</button>`;
-    else if (next) primary = `<a class="btn btn--primary" href="${esc(next.href)}">${esc(next.label)}${icon.next}</a>`;
-    else primary = `<button class="btn btn--primary" type="button" data-action="again">${icon.replay}${session?.lesson ? 'Repeat lesson' : 'Play again'}</button>`;
+    // next.href is a path without its language, like every path handed around inside the game.
+    if (isDaily) primary = `<button class="btn btn--primary" type="button" data-action="share">${icon.share}${tHtml('common.shareResult')}</button>`;
+    else if (next) primary = `<a class="btn btn--primary" href="${esc(href(next.href))}">${esc(next.label)}${icon.next}</a>`;
+    else primary = `<button class="btn btn--primary" type="button" data-action="again">${icon.replay}${tHtml(session?.lesson ? 'results.repeatLesson' : 'results.playAgain')}</button>`;
     const secondary = [];
-    if (missed.length && kind !== 'practice') secondary.push(`<button class="btn" type="button" data-action="practise"><span class="entry__long">Practise ${missed.length === 1 ? 'the one' : `the ${missed.length}`} you missed</span><span class="entry__short">Practise ${missed.length === 1 ? 'the miss' : `${missed.length} misses`}</span></button>`);
-    if (session?.lesson && next && !secondary.length) secondary.push(`<button class="btn" type="button" data-action="again">${icon.replay}Repeat</button>`);
+    if (missed.length && kind !== 'practice') secondary.push(`<button class="btn" type="button" data-action="practise"><span class="entry__long">${tHtml('results.practise', { count: missed.length })}</span><span class="entry__short">${tHtml('results.practise.short', { count: missed.length })}</span></button>`);
+    if (session?.lesson && next && !secondary.length) secondary.push(`<button class="btn" type="button" data-action="again">${icon.replay}${tHtml('results.repeat')}</button>`);
 
     const body = showResults(app, {
       mode,
@@ -775,18 +786,18 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
       bestStreak: g.bestStreak,
       newlySurveyed: g.newlySurveyed,
       title,
-      right: isDaily ? 'Complete' : session?.doneLabel || sideLabel,
+      right: isDaily ? tHtml('results.complete') : session?.doneLabel ? esc(session.doneLabel) : sideLabel,
       score: finalScore,
-      scoreLabel: isHL ? `${fmt(finalScore)} <small>in a row</small>` : `${fmt(finalScore)}${isDaily ? ' <small>/ 5,000</small>' : ''}`,
+      scoreLabel: isHL ? tHtml('results.score.inARow', { score: fmt(finalScore) }) : isDaily ? tHtml('results.score.daily', { score: fmt(finalScore), max: fmt(5000) }) : fmt(finalScore),
       isRecord,
       prev,
       line: parts.join(' '),
       primary,
       secondary: secondary.join(''),
-      link: canChallenge ? `<button class="linkish challenge-link" type="button" data-action="challenge">${icon.share}Challenge a friend with these ${g.asked.length === 10 ? 'ten' : g.asked.length} countries</button>` : '',
+      link: canChallenge ? `<button class="linkish challenge-link" type="button" data-action="challenge">${icon.share}${tHtml('results.challenge.link', { count: g.asked.length })}</button>` : '',
       back: backTo,
       backHref: session?.backHref || (isHL ? '/higher-or-lower/' : flagFamily ? '/flags/' : capFamily ? '/capitals/' : '/'),
-      backLabel: session?.backLabel || (isHL || flagFamily || capFamily ? 'Other modes' : 'Sheet index'),
+      backLabel: session?.backLabel || t(isHL || flagFamily || capFamily ? 'common.otherModes' : 'common.sheetIndex'),
     });
     body.querySelectorAll('[data-action="again"]').forEach((b) => b.addEventListener('click', () => {
       sfx.play('tap');
@@ -798,20 +809,21 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
       app.runSession({
         mode: 'review', region: regionLabel, difficulty: difficulty === 'hard' ? 'normal' : difficulty,
         session: {
-          kind: 'practice', title: 'Practice', sideLabel: `${missed.length} missed`, doneLabel: 'Done', mixed: true, untimed: true,
+          kind: 'practice', title: t('practice.title'), sideLabel: t('practice.side', { count: missed.length }), doneLabel: t('practice.done'), mixed: true, untimed: true,
           script: shuffle(missed).map((x) => ({ mode: x.sub, iso3: x.iso3 })),
-          next: session?.next || { href: location.pathname + location.search, label: session?.lesson ? 'Repeat lesson' : 'Play again' },
-          backHref: session?.backHref || '/', backLabel: session?.backLabel || 'Sheet index',
+          next: session?.next || { href: barePath() + location.search, label: t(session?.lesson ? 'results.repeatLesson' : 'results.playAgain') },
+          backHref: session?.backHref || '/', backLabel: session?.backLabel || t('common.sheetIndex'),
         },
       });
     });
     body.querySelector('[data-action="challenge"]')?.addEventListener('click', () => {
       const code = encodeChallenge({ difficulty, seed: g.seed, iso3s: g.asked, score: finalScore }, data);
-      const url = `${location.origin}${location.pathname}?c=${code}`;
+      // The link opens the same game in the language it was played in.
+      const url = `${location.origin}${href(barePath())}?c=${code}`;
       app.share({
-        text: `I scored ${fmt(finalScore)} in ${def.name}${regionLabel === 'World' ? '' : ` · ${regionLabel}`} on World Survey. Same ${g.asked.length} countries for you:`,
+        text: t('challenge.share', { score: fmt(finalScore), mode: def.name, region: regionLabel, regionName: regionLabel === 'World' ? '' : regionName(regionLabel), count: g.asked.length }),
         url,
-        copied: 'Challenge link copied',
+        copied: t('toast.challengeCopied'),
       });
     });
   }

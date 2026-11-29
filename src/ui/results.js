@@ -1,11 +1,9 @@
 // The results sheet: a survey report with a rank stamp, the round list and the route drawn on the globe.
-import { MODES } from '../game/modes.js';
-import { STATS } from '../game/questions.js';
-import { distanceKm, formatKm } from '../game/geo.js';
+import { distanceKm } from '../game/geo.js';
 import { progress } from '../game/progress.js';
 import { esc, fmt, markSvg } from './dom.js';
-
-const RANKS = ['Apprentice', 'Field assistant', 'Surveyor', 'Senior surveyor', 'Chief cartographer'];
+import { MODES, statLabel } from './text.js';
+import { t, tHtml, href, distance, decimal, countryName } from '../i18n/index.js';
 
 export function rankFor({ mode, results, bestStreak, count }) {
   let level;
@@ -15,7 +13,7 @@ export function rankFor({ mode, results, bestStreak, count }) {
     const acc = results.length ? results.filter((r) => r.correct).length / results.length : 0;
     level = [0.4, 0.6, 0.8, 1].filter((t) => acc >= t).length;
   }
-  return { level, name: RANKS[level] };
+  return { level, name: t(`rank.${level}`) };
 }
 
 export function showResults(app, o) {
@@ -62,17 +60,19 @@ export function showResults(app, o) {
   const avg = times.length ? times.reduce((a, b) => a + b, 0) / times.length : null;
   const kms = results.map((r) => r.km).filter((k) => k != null && k > 0);
   const extra = [];
-  if (kms.length) extra.push(`${mode === 'capitals' ? 'Average distance' : 'Average miss'} ${formatKm(kms.reduce((a, b) => a + b, 0) / kms.length).replace(' ', '\u00a0')}.`);
-  else if (avg != null) extra.push(`Average answer ${(avg / 1000).toFixed(1)} s.`);
-  if (o.bestStreak >= 2 && mode !== 'higherlower') extra.push(`Best streak ${fmt(o.bestStreak)}.`);
+  // The average keeps its number and unit on one line.
+  if (kms.length) extra.push(tHtml(mode === 'capitals' ? 'results.avgDistance' : 'results.avgMiss', { distance: distance(kms.reduce((a, b) => a + b, 0) / kms.length).replace(' ', '\u00a0') }));
+  else if (avg != null) extra.push(tHtml('results.avgAnswer', { seconds: decimal(avg / 1000, 1) }));
+  if (o.bestStreak >= 2 && mode !== 'higherlower') extra.push(tHtml('results.bestStreak', { streak: fmt(o.bestStreak) }));
 
   const rows = results
     .map((x) => {
       const c = data.get(x.iso3);
-      const sub = x.sub === 'higherlower' ? `${STATS[x.stat].label} vs ${esc(data.get(x.other)?.name || '')}` : MODES[x.sub]?.name || '';
+      const other = data.get(x.other);
+      const sub = x.sub === 'higherlower' ? tHtml('results.row.higherlower', { measure: statLabel(x.stat), country: countryName(other), iso3: other?.iso3 }) : esc(MODES[x.sub]?.name || '');
       const flag = c.flag ? `<img class="r-flag" src="${esc(c.flag)}" alt="" width="28" height="21" loading="lazy">` : '<span class="r-flag"></span>';
       const pts = x.sub === 'higherlower' || mode === 'flagblitz' ? '' : `+${fmt(x.points)}`;
-      return `<li><button type="button" data-fly="${x.iso3}">${markSvg(x.grade)}${flag}<span>${esc(c.name)} <span class="r-sub">· ${sub}${x.retry ? ' · second try' : ''}${x.km ? ` · ${formatKm(x.km)}` : ''}</span></span><span class="r-pts">${pts}</span></button></li>`;
+      return `<li><button type="button" data-fly="${x.iso3}">${markSvg(x.grade)}${flag}<span>${esc(countryName(c))} <span class="r-sub">· ${sub}${x.retry ? ` · ${tHtml('results.row.secondTry')}` : ''}${x.km ? ` · ${esc(distance(x.km))}` : ''}</span></span><span class="r-pts">${pts}</span></button></li>`;
     })
     .join('');
 
@@ -82,14 +82,14 @@ export function showResults(app, o) {
     back: o.back || '/',
     tone: 'results',
     body: `
-      <span class="stamp stamp--rank stamp--r${rank.level}">${rank.name}</span>
-      <div class="summary-score"><div class="points points--hero" data-count="${o.score}">${o.scoreLabel}</div>${o.isRecord && o.prev ? '<span class="record-flag">New best</span>' : ''}</div>
+      <span class="stamp stamp--rank stamp--r${rank.level}">${esc(rank.name)}</span>
+      <div class="summary-score"><div class="points points--hero" data-count="${o.score}">${o.scoreLabel}</div>${o.isRecord && o.prev ? `<span class="record-flag">${tHtml('results.newBest')}</span>` : ''}</div>
       <p class="verdict">${o.line} ${extra.join(' ')}</p>
       <ul class="rounds">${rows}</ul>
       ${o.link ? `<p class="results-link">${o.link}</p>` : ''}
       <div class="btn-row btn-row--sticky">
         ${o.primary}${o.secondary || ''}
-        <a class="btn" href="${o.backHref || '/'}">${o.backLabel || 'Sheet index'}</a>
+        <a class="btn" href="${esc(href(o.backHref || '/'))}">${esc(o.backLabel || t('common.sheetIndex'))}</a>
       </div>`,
   });
 
@@ -113,7 +113,7 @@ export function showResults(app, o) {
     b.addEventListener('click', () => {
       sfx.play('tap');
       globe.flyTo({ iso3: b.dataset.fly }, { duration: 900 });
-      globe.showLabels([{ iso3: b.dataset.fly, text: data.get(b.dataset.fly).name }]);
+      globe.showLabels([{ iso3: b.dataset.fly, text: countryName(data.get(b.dataset.fly)) }]);
     }),
   );
   return panel.body();

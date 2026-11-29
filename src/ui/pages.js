@@ -1,10 +1,11 @@
 // Medals (your survey, records, achievements) and About (sources and credits).
 import { ACHIEVEMENTS } from '../game/achievements.js';
-import { MODES } from '../game/modes.js';
 import { progress } from '../game/progress.js';
 import { getUnits } from '../game/geo.js';
 import { lessonsDone } from './learn.js';
 import { esc, fmt, medalSvg } from './dom.js';
+import { recordLabel } from './text.js';
+import { t, tHtml, href, decimal, percent, regionName } from '../i18n/index.js';
 
 const REGIONS = ['Europe', 'Asia', 'Africa', 'Americas', 'Oceania'];
 
@@ -25,45 +26,41 @@ export function showMedals(app) {
   const bars = REGIONS.map((r) => {
     const list = data.sovereign.filter((c) => c.region === r);
     const n = list.filter((c) => (s.mastery[c.iso3] ?? 0) > 0).length;
-    return `<div><dt>${r}</dt><span class="track" style="--fill:${(n / list.length) * 100}%"></span><dd>${n} / ${list.length}</dd></div>`;
+    return `<div><dt>${esc(regionName(r))}</dt><span class="track" style="--fill:${(n / list.length) * 100}%"></span><dd>${n} / ${list.length}</dd></div>`;
   }).join('');
 
   const records = Object.entries(s.records)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 8)
-    .map(([k, v]) => {
-      const [mode, region, diff] = k.split(':');
-      const label = [MODES[mode]?.name || mode, region, diff && diff[0].toUpperCase() + diff.slice(1)].filter(Boolean).join(' · ');
-      return `<li><span>${esc(label)}</span> <span class="r-pts">${fmt(v)}</span></li>`;
-    })
+    .map(([k, v]) => `<li><span>${esc(recordLabel(k))}</span> <span class="r-pts">${fmt(v)}</span></li>`)
     .join('');
 
   const unlocked = ACHIEVEMENTS.filter((a) => s.achievements[a.id]).length;
   const acc = s.stats.answers ? Math.round((s.stats.correct / s.stats.answers) * 100) : null;
 
   panel.render({
-    left: 'Medals',
-    right: `${unlocked} / ${ACHIEVEMENTS.length} earned`,
+    left: tHtml('medals.left'),
+    right: tHtml('medals.right', { earned: unlocked, total: ACHIEVEMENTS.length }),
     back: '/',
     body: `
-      <h2 class="place" style="--place-size:30px">${done} of ${total} surveyed</h2>
-      <p class="hint">Countries you’ve answered right print in colour on your globe. Misses lower a country’s mastery, so it comes back more often.</p>
+      <h2 class="place" style="--place-size:30px">${tHtml('medals.h2', { done, total })}</h2>
+      <p class="hint">${tHtml('medals.hint')}</p>
       <dl class="region-bars">${bars}</dl>
       <dl class="facts">
-        <div><dt>Games</dt><dd><span class="num">${fmt(s.stats.games)}</span></dd></div>
-        <div><dt>Accuracy</dt><dd><span class="num">${acc == null ? '—' : `${acc}%`}</span></dd></div>
-        <div><dt>Best streak</dt><dd><span class="num">${fmt(s.bestStreak)}</span></dd></div>
-        <div><dt>Field course</dt><dd><span class="num">${lessonsDone(course)} / ${course.total}</span> lessons</dd></div>
-        <div><dt>Days in a row</dt><dd><span class="num">${fmt(streak.current)}</span></dd></div>
-        <div><dt>Fastest right answer</dt><dd><span class="num">${s.stats.fastest ? `${(s.stats.fastest / 1000).toFixed(2)} s` : '—'}</span></dd></div>
+        <div><dt>${tHtml('medals.games')}</dt><dd><span class="num">${fmt(s.stats.games)}</span></dd></div>
+        <div><dt>${tHtml('medals.accuracy')}</dt><dd><span class="num">${acc == null ? '—' : percent(acc)}</span></dd></div>
+        <div><dt>${tHtml('medals.bestStreak')}</dt><dd><span class="num">${fmt(s.bestStreak)}</span></dd></div>
+        <div><dt>${tHtml('medals.course')}</dt><dd>${tHtml('medals.course.value', { done: lessonsDone(course), total: course.total })}</dd></div>
+        <div><dt>${tHtml('medals.days')}</dt><dd><span class="num">${fmt(streak.current)}</span></dd></div>
+        <div><dt>${tHtml('medals.fastest')}</dt><dd><span class="num">${s.stats.fastest ? tHtml('medals.fastest.value', { seconds: decimal(s.stats.fastest / 1000, 2) }) : '—'}</span></dd></div>
       </dl>
-      ${records ? `<div><span class="field-label">Best scores</span><ul class="sources">${records}</ul></div>` : ''}
+      ${records ? `<div><span class="field-label">${tHtml('medals.bestScores')}</span><ul class="sources">${records}</ul></div>` : ''}
       <ul class="medals">${ACHIEVEMENTS.map((a) => {
         const got = s.achievements[a.id];
-        return `<li class="medal ${got ? '' : 'is-locked'}">${medalSvg(!got)}<div><b>${esc(a.name)}</b><span>${esc(a.text)}</span></div></li>`;
+        return `<li class="medal ${got ? '' : 'is-locked'}">${medalSvg(!got)}<div><b>${tHtml(`medal.${a.id}.name`)}</b><span>${tHtml(`medal.${a.id}.text`)}</span></div></li>`;
       }).join('')}</ul>
-      <p class="small-print">Distances are shown in ${getUnits() === 'mi' ? 'miles' : 'kilometres'}. <button class="linkish" type="button" data-action="units">Switch to ${getUnits() === 'mi' ? 'kilometres' : 'miles'}</button></p>
-      <p class="small-print">Progress is saved in this browser only. <button class="linkish" type="button" data-action="reset">Erase my progress</button></p>`,
+      <p class="small-print">${tHtml(getUnits() === 'mi' ? 'medals.units.mi' : 'medals.units.km')} <button class="linkish" type="button" data-action="units">${tHtml(getUnits() === 'mi' ? 'medals.units.toKm' : 'medals.units.toMi')}</button></p>
+      <p class="small-print">${tHtml('medals.saved')} <button class="linkish" type="button" data-action="reset">${tHtml('medals.erase')}</button></p>`,
   });
 
   panel.body().querySelector('[data-action="units"]').addEventListener('click', () => {
@@ -80,7 +77,7 @@ export function showMedals(app) {
       return;
     }
     reset.dataset.armed = '1';
-    reset.textContent = 'Tap again to erase everything';
+    reset.textContent = t('medals.erase.confirm');
     sfx.play('tap');
   });
 }
@@ -96,30 +93,30 @@ export function showAbout(app) {
   globe.idle(true);
 
   const sources = (data.sources || [])
-    .map((s) => `<li><a href="${esc(s.url)}" rel="noopener" target="_blank">${esc(s.name)}</a> <span>· ${esc(s.licence.split(',')[0])} · retrieved ${esc(s.retrieved)}</span></li>`)
+    .map((s) => `<li><a href="${esc(s.url)}" rel="noopener" target="_blank">${esc(s.name)}</a> <span>${tHtml('about.source', { licence: s.licence.split(',')[0], date: s.retrieved })}</span></li>`)
     .join('');
 
   panel.render({
-    left: 'About',
-    right: 'World Survey',
+    left: tHtml('about.left'),
+    right: tHtml('shell.wordmark'),
     back: '/',
     body: `
       <div class="prose">
-        <p>Every question is answered on the globe: find the country, pin the capital, match the flag, guess which country has more people. After each answer the globe flies to the right place and shows how far off you were, with the country’s neighbours and a few facts.</p>
-        <p>Countries you get right print in colour on your own globe. Misses come back more often until they stick, and the <a href="/review/">review</a> asks them again after a day, three days and two weeks.</p>
-        <p>New to the map? The <a href="/learn/">field course</a> teaches all 195 countries in short lessons of neighbours, with their flags and capitals.</p>
-        <p>Every country also has a reference page with its map, figures and neighbours: <a href="/countries/">browse all 195</a>, or see them ranked in the <a href="/lists/">lists</a>. The <a href="/sitemap/">site map</a> links to every page.</p>
-        <h2>The 195</h2>
-        <p>The game asks about the 193 UN member states plus Vatican City and Palestine. Other places on the map, like Greenland or Taiwan, can be tapped and named but are never asked.</p>
-        <h2>Your data</h2>
-        <p>No account, no ads and no cookies. Scores and progress stay in this browser’s local storage.</p>
-        <p>The site counts page visits and finished games with cookie-free Plausible analytics, to see which modes get played. It records no personal data, and it is skipped when your browser sends Do Not Track or Global Privacy Control.</p>
-        <h2>Sources</h2>
+        <p>${tHtml('about.intro')}</p>
+        <p>${tHtml('about.review', { reviewUrl: href('/review/') })}</p>
+        <p>${tHtml('about.course', { learnUrl: href('/learn/') })}</p>
+        <p>${tHtml('about.pages', { countriesUrl: href('/countries/'), listsUrl: href('/lists/'), sitemapUrl: href('/sitemap/') })}</p>
+        <h2>${tHtml('about.the195.h')}</h2>
+        <p>${tHtml('about.the195')}</p>
+        <h2>${tHtml('about.data.h')}</h2>
+        <p>${tHtml('about.data')}</p>
+        <p>${tHtml('about.analytics')}</p>
+        <h2>${tHtml('about.sources.h')}</h2>
       </div>
       <ul class="sources">${sources}</ul>
-      <p class="small-print">Country facts are derived from world-countries under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" rel="noopener" target="_blank">Open Database License</a>; World Bank figures are used under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a>.</p>
-      <p class="small-print">Population, GDP and life expectancy are the most recent values the World Bank publishes, so years differ between countries. Borders follow Natural Earth, which shows de facto boundaries; they are not a position on any dispute.</p>
-      <p class="small-print">Drawn with three.js (MIT). Type: Archivo, Source Serif 4 and JetBrains Mono, under the SIL Open Font License.</p>
-      <p class="small-print">Made by <a href="https://aimantas.com/" rel="noopener">Aimantas</a>.</p>`,
+      <p class="small-print">${tHtml('about.licences')}</p>
+      <p class="small-print">${tHtml('about.years')}</p>
+      <p class="small-print">${tHtml('about.type')}</p>
+      <p class="small-print">${tHtml('about.madeBy')}</p>`,
   });
 }

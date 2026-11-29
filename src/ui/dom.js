@@ -1,11 +1,14 @@
 // Tiny DOM helpers and the authored icon set (one 1.8 px stroke family).
+import { int } from '../i18n/index.js';
+
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
 
-export const fmt = (n) => (n == null ? '—' : Math.round(n).toLocaleString('en-GB'));
+// A whole number in the page's language: 12,345 in English, 12.345 in German.
+export const fmt = (n) => (n == null ? '—' : int(n));
 
 export const isNarrow = () => window.matchMedia('(max-width: 760px)').matches;
 export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -29,8 +32,27 @@ export function cardPlaceSize(name, desktopMax = 26) {
   return Math.max(13, Math.min(22, Math.floor(176 / (longest * 1.0))));
 }
 
+// Letters that carry no accent to strip but still have a plain spelling.
+const FOLD = { ß: 'ss', æ: 'ae', œ: 'oe', ø: 'o', đ: 'd', ð: 'd', þ: 'th', ł: 'l', ı: 'i' };
+// Case, accents and punctuation never decide whether a typed name matches.
 export const normalise = (s) =>
-  String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[ßæœøđðþłı]/g, (ch) => FOLD[ch]).replace(/[^a-z0-9]+/g, ' ').trim();
+
+// The spellings of a name that a search accepts: accents dropped ("osterreich"), and the German way of
+// writing an umlaut out ("oesterreich").
+export function searchKeys(names) {
+  const keys = new Set();
+  for (const name of names) {
+    if (!name) continue;
+    keys.add(normalise(name));
+    if (/[äöüÄÖÜ]/.test(name)) keys.add(normalise(name.replace(/[äöüÄÖÜ]/g, (ch) => ({ ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue' })[ch])));
+  }
+  keys.delete('');
+  return [...keys];
+}
+
+// The text of a snippet of markup, for sizing a heading by its length.
+export const plainText = (html) => String(html).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 
 export const icon = {
   back: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>',

@@ -11,7 +11,7 @@ struct HigherLowerView: View {
     var body: some View {
         if let stat = round.stat, let other = round.other {
             VStack(alignment: .leading, spacing: 12) {
-                Text("\(stat.label): does \(round.country.name) have \(stat.question)?")
+                Text(Phrases.hlQuestion(stat.label, round.country))
                     .font(.note(.body))
                     .foregroundStyle(Theme.waterInk)
                     .fixedSize(horizontal: false, vertical: true)
@@ -44,7 +44,7 @@ struct HigherLowerView: View {
                         .accessibilityElement(children: .combine)
                         Spacer()
                         Button(action: next) {
-                            Label(session.isLastRound ? "Results" : "Next", systemImage: "arrow.right")
+                            Label(session.isLastRound ? String(localized: "Results") : String(localized: "Next"), systemImage: "arrow.right")
                                 .labelStyle(TrailingIconLabelStyle())
                                 .lineLimit(1)
                                 .fixedSize()
@@ -62,14 +62,14 @@ struct HigherLowerView: View {
                         Button {
                             session.answerHigherLower(higher: false)
                         } label: {
-                            Label("Lower", systemImage: "arrow.down")
+                            Label("Less", systemImage: "arrow.down")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(RuledButtonStyle())
                         Button {
                             session.answerHigherLower(higher: true)
                         } label: {
-                            Label("Higher", systemImage: "arrow.up")
+                            Label("More", systemImage: "arrow.up")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(InkButtonStyle())
@@ -94,7 +94,7 @@ struct HigherLowerView: View {
                 .foregroundStyle(asked ? Theme.overprint : Theme.ink)
                 .contentTransition(.numericText())
             if let year = stat.year(country), value != nil {
-                Text("\(year.formatted(.number.grouping(.never))), World Bank")
+                Text(Figures.worldBank(year))
                     .font(.note(.caption))
                     .foregroundStyle(Theme.ink3)
             }
@@ -105,19 +105,19 @@ struct HigherLowerView: View {
     }
 
     private func verdict(_ result: RoundResult, stat: Stat, other: Country) -> AttributedString {
-        var lead = AttributedString(result.correct ? "Right. " : "Not this time. ")
+        var lead = AttributedString(result.correct ? String(localized: "Right.") : String(localized: "Not this time."))
         lead.font = .subheadline.weight(.bold)
         lead.foregroundColor = result.correct ? Theme.surveyed : Theme.overprint
         guard let a = stat.value(other), let b = stat.value(round.country), a > 0, b > 0 else { return lead }
+        lead += AttributedString(" ")
         let (big, small) = a >= b ? (other, round.country) : (round.country, other)
         let detail: String
         if stat == .lifeExpectancy {
-            let years = abs(a - b).formatted(.number.precision(.fractionLength(1)))
-            detail = "People in \(big.name) live \(years) years longer than in \(small.name)."
+            detail = Phrases.hlYears(longer: big, than: small, years: Figures.decimal(abs(a - b)))
         } else {
             let ratio = max(a, b) / min(a, b)
-            let times = ratio < 10 ? ratio.formatted(.number.precision(.fractionLength(1))) : Int(ratio.rounded()).formatted()
-            detail = "\(big.name) is \(times)× \(small.name)."
+            let times = ratio < 10 ? Figures.decimal(ratio) : Int(ratio.rounded()).formatted()
+            detail = Phrases.hlTimes(big, small, ratio: times)
         }
         return lead + AttributedString(detail)
     }

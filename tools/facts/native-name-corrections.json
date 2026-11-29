@@ -1,0 +1,16 @@
+{
+ "reviewed": "2026-11-29",
+ "base": "world-countries 5.1.0 (mledoze/countries), as held in data/encyclopedia.json (`nativeNames`: a country's official and common name in each of its languages)",
+ "method": "A native official name is corrected only where the form in the base data is not the name itself (a wrong grammatical case, a misspelling) and the right form can be stated with its source and a date. Wikidata's official name (P1448) in the same language is read as the second source. `language` is the label the name is filed under in data/encyclopedia.json, after the language corrections have relabelled theirs; `was` is the official name the base data must still hold for the correction to apply, so a refreshed dataset that already has the change stops the build; `official` replaces it. The common name is left as it is.",
+ "corrections": [
+  {
+   "iso3": "LTU",
+   "language": "Lithuanian",
+   "date": "1990-03-11",
+   "was": "Lietuvos Respublikos",
+   "official": "Lietuvos Respublika",
+   "reason": "world-countries gives the name in the genitive, \"Lietuvos Respublikos\" (\"of the Republic of Lithuania\", the form in a title such as \"Lietuvos Respublikos Konstitucija\"). The name itself is the nominative, \"Lietuvos Respublika\", which the state has carried since the Supreme Council's law on the name and the coat of arms of the state of 11 March 1990.",
+   "wikidata": "Lietuvos Respublika (official name, P1448, in Lithuanian; also the Lithuanian alias of Q37), read 2026-11-29. Wikidata does not hold the genitive form."
+  }
+ ]
+}

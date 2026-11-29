@@ -3,6 +3,11 @@
 // only when the camera or the label set changed; DOM writes happen only when a value changes.
 import { Vector3 } from './three.js';
 import { latLngToVec3, slerpUnit } from './util.js';
+import { translator } from '../i18n/translate.js';
+
+// The engine prints English unless the page hands it a translate function and a naming function
+// (the `text` and `nameOf` options of Globe): it knows nothing of the page's language itself.
+const english = translator();
 
 const STYLE_ID = 'globe-engine-style';
 const CSS = `
@@ -37,16 +42,17 @@ export function injectStyle(doc = document) {
   doc.head.prepend(el); // prepend so page CSS overrides it
 }
 
+// Where each ocean's name sits. The names are in the catalog (ocean.pacific … in src/i18n/en.js).
 export const OCEANS = [
-  { text: 'Pacific Ocean', lat: 12, lng: -148 },
-  { text: 'Pacific Ocean', lat: -18, lng: -118 },
-  { text: 'Pacific Ocean', lat: 24, lng: 160 },
-  { text: 'Atlantic Ocean', lat: 27, lng: -44 },
-  { text: 'Atlantic Ocean', lat: -24, lng: -16 },
-  { text: 'Indian Ocean', lat: -22, lng: 78 },
-  { text: 'Arctic Ocean', lat: 86, lng: 95 },
-  { text: 'Southern Ocean', lat: -60, lng: 30 },
-  { text: 'Southern Ocean', lat: -61, lng: -125 },
+  { key: 'ocean.pacific', lat: 12, lng: -148 },
+  { key: 'ocean.pacific', lat: -18, lng: -118 },
+  { key: 'ocean.pacific', lat: 24, lng: 160 },
+  { key: 'ocean.atlantic', lat: 27, lng: -44 },
+  { key: 'ocean.atlantic', lat: -24, lng: -16 },
+  { key: 'ocean.indian', lat: -22, lng: 78 },
+  { key: 'ocean.arctic', lat: 86, lng: 95 },
+  { key: 'ocean.southern', lat: -60, lng: 30 },
+  { key: 'ocean.southern', lat: -61, lng: -125 },
 ];
 
 // Is a w x h box centred at (x, y) fully inside the globe disc (cx, cy, r) and the viewport?
@@ -61,7 +67,9 @@ function fits(x, y, w, h, ctx, disc) {
 }
 
 export class Labels {
-  constructor(root) {
+  constructor(root, { text = english, nameOf = (c) => c.name } = {}) {
+    this.text = text;
+    this.nameOf = nameOf;
     this.layer = document.createElement('div');
     this.layer.className = 'globe-labels';
     root.appendChild(this.layer);
@@ -83,7 +91,7 @@ export class Labels {
   setOceans(on) {
     this.oceanOn = on;
     if (!this.oceans.length && on) {
-      for (const o of OCEANS) this.oceans.push({ el: this._make('globe-label--ocean', o.text), pos: latLngToVec3(o.lat, o.lng), on: false, x: -1e4, y: -1e4 });
+      for (const o of OCEANS) this.oceans.push({ el: this._make('globe-label--ocean', this.text(o.key)), pos: latLngToVec3(o.lat, o.lng), on: false, x: -1e4, y: -1e4 });
     }
   }
   // list: array of { iso3, text, latLng?, strong? } or 'auto' or null
@@ -101,7 +109,7 @@ export class Labels {
       if (!ll) continue;
       const area = c?.area || 1000;
       const rank = area > 1.5e6 ? 1 : area > 1.5e5 ? 2 : 3;
-      const text = item.text ?? c?.name ?? item.iso3;
+      const text = item.text ?? (c ? this.nameOf(c) : null) ?? item.iso3;
       const el = this._make('globe-label', text);
       el.dataset.rank = String(this.mode === 'list' ? Math.min(rank, 2) : rank);
       if (item.strong) el.classList.add('is-strong');

@@ -180,7 +180,7 @@ final class GameSession {
                 ? Questions.lookalikeOptions(for: country, data: data, rand: rand)
                 : Questions.options(for: country, in: data.sovereign.filter { $0.flagAsset != nil }, rand: rand)
         case .capitalQuiz:
-            round.options = Questions.options(for: country, in: data.sovereign, rand: rand, key: \.capital)
+            round.options = Questions.options(for: country, in: data.sovereign, rand: rand, key: \.capitalEn)
         case .find, .flagHunt, .capitalPin, .higherLower:
             break
         }
@@ -240,7 +240,7 @@ final class GameSession {
             // Small states count when their ring is under the finger, and the target wins a tie.
             let picked: Country? = (pick.country == target || pick.nearbyTiny.contains(target)) ? target : pick.country ?? pick.nearbyTiny.first
             guard let picked else {
-                nudge = "That’s open water. Tap a country."
+                nudge = String(localized: "That’s open water. Tap a country.")
                 feedback.play(.tap)
                 return
             }

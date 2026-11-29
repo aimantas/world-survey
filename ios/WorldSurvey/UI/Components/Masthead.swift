@@ -11,7 +11,7 @@ struct Masthead: View {
             HStack(spacing: 8) {
                 GlobeMark()
                     .frame(width: 22, height: 22)
-                Text("World Survey")
+                Text(verbatim: "World Survey")
                     .font(.system(.subheadline, weight: .heavy).width(.expanded))
                     .textCase(.uppercase)
                     .tracking(2.2)
@@ -24,7 +24,7 @@ struct Masthead: View {
             .background(Theme.paper.opacity(0.92))
             .layoutPriority(1)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("World Survey")
+            .accessibilityLabel(Text(verbatim: "World Survey"))
             .accessibilityAddTraits(.isHeader)
 
             Spacer(minLength: 0)

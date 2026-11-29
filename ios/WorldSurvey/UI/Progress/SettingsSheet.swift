@@ -53,7 +53,17 @@ struct SettingsSheet: View {
                     }
                 }
                 Section {
-                    if let url = URL(string: "https://geography.aimantas.com/") {
+                    Button("Show the intro again") {
+                        UserDefaults.standard.set(false, forKey: "wsOnboarded")
+                        dismiss()
+                    }
+                    if let url = AppLanguage.current.appPage("privacy/") {
+                        Link("Privacy policy", destination: url)
+                    }
+                    if let url = AppLanguage.current.appPage() {
+                        Link("Support", destination: url)
+                    }
+                    if let url = URL(string: "https://geography.aimantas.com/\(AppLanguage.current.sitePath)") {
                         Link("World Survey on the web", destination: url)
                     }
                     LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")

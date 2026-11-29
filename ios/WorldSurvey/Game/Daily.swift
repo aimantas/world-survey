@@ -46,11 +46,12 @@ nonisolated enum Daily {
     }
 
     static func shareText(date: String, score: Int, grades: [Grade]) -> String {
-        """
-        World Survey · Expedition \(number(for: date))
+        let path = AppLanguage.current.sitePath
+        return String(localized: "World Survey · Expedition \(number(for: date))") + """
+
         \(score.formatted()) / \(maxScore.formatted())
         \(grades.map(\.square).joined())
-        https://geography.aimantas.com/daily/
+        https://geography.aimantas.com/\(path)daily/
         """
     }
 }

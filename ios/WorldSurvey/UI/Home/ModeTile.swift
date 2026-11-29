@@ -46,12 +46,12 @@ struct ModeTile: View {
         .buttonStyle(TileButtonStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(group.name). \(group.tileBlurb) \(bestLine).")
-        .accessibilityHint(group.choices > 1 ? "Shows \(group.choices) games" : "Starts a game")
+        .accessibilityHint(group.choices > 1 ? String(localized: "Shows \(group.choices) games") : String(localized: "Starts a game"))
         .accessibilityAddTraits(.isButton)
     }
 
     private var bestLine: String {
-        guard let best else { return "Not played yet" }
-        return group == .higherLower ? "Best run \(best)" : "Best \(best.formatted())"
+        guard let best else { return String(localized: "Not played yet") }
+        return group == .higherLower ? String(localized: "Best run \(best)") : String(localized: "Best \(best.formatted())")
     }
 }

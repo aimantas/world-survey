@@ -173,6 +173,10 @@ div[data-enhance] .tools { margin: 0; }
 /* Sub-headings inside a section: the label voice the country pages use for theirs (.more h3). */
 .also { margin: 0 0 8px; font-weight: 640; font-stretch: 80%; font-size: 11px; line-height: 1.3; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-2); }
 .clist + .also { margin-top: 26px; }
+.lnav + .also, .index + .also { margin-top: 20px; }
+/* Hub tables: the column of a country's other languages or currencies, set off from the figures beside it. */
+.rtable .oth { padding-left: 24px; min-width: 10em; }
+.lnav .num { color: var(--ink-3); font-size: 12px; margin-left: 6px; }
 .clist .km { margin-left: auto; padding-left: 8px; font: 500 12.5px/1 var(--mono); color: var(--ink-3); white-space: nowrap; }
 
 /* ---------- Pair map: second hatch, the line between the capitals, flat inset ---------- */
@@ -227,6 +231,22 @@ div[data-enhance] .tools { margin: 0; }
 
 @media (max-width: 380px) {
   .rtable.tight .flagcell { display: none; }
+}
+
+/* Lithuanian, an index row on a phone. The count beside the name ("192 surikiuotos") is half as long again as
+   in English and leaves the name too little room: a long word made a row of /lt/lists/ wider than a 360 px
+   screen, and a longer list name once did so at 390 px. Letting the name break instead cut words in two
+   ("suvartojim / ą"). So on a phone the name has the row to itself and the count stands on the next line, at
+   the right, after the dotted leader; no word is cut and no row is wider than the screen down to 320 px. */
+/* Every language, an index row on a phone: when a long name and its count do not fit side by side, the count
+   (with its leader) moves to the next line instead of widening the page. Spanish and German rows of /lists/
+   were up to 63 px wider than a 320 px screen (they fit from 390 px, where the count stays beside the name). */
+@media (max-width: 389px) {
+  .index .row { flex-wrap: wrap; row-gap: 3px; }
+}
+@media (max-width: 430px) {
+  :lang(lt) .index .row { flex-wrap: wrap; row-gap: 3px; }
+  :lang(lt) .index .name { flex: 1 0 100%; }
 }
 
 @media print {

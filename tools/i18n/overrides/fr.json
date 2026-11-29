@@ -1,0 +1,297 @@
+{
+ "countries": {
+  "AFG": {
+   "official": "République islamique d’Afghanistan"
+  },
+  "AGO": {
+   "official": "République d’Angola"
+  },
+  "ALB": {
+   "official": "République d’Albanie"
+  },
+  "AND": {
+   "official": "Principauté d’Andorre"
+  },
+  "ARM": {
+   "official": "République d’Arménie"
+  },
+  "ATC": {
+   "name": "Îles Ashmore-et-Cartier"
+  },
+  "ATF": {
+   "name": "Terres australes et antarctiques françaises"
+  },
+  "ATG": {
+   "capital": "Saint John’s",
+   "official": "Antigua-et-Barbuda"
+  },
+  "AUS": {
+   "official": "Commonwealth d’Australie"
+  },
+  "AUT": {
+   "official": "République d’Autriche"
+  },
+  "AZE": {
+   "official": "République d’Azerbaïdjan"
+  },
+  "BFA": {
+   "official": "Burkina Faso"
+  },
+  "BGD": {
+   "official": "République populaire du Bangladesh"
+  },
+  "BIH": {
+   "official": "Bosnie-Herzégovine"
+  },
+  "CIV": {
+   "official": "République de Côte d’Ivoire"
+  },
+  "COD": {
+   "name": "République démocratique du Congo"
+  },
+  "COG": {
+   "name": "République du Congo"
+  },
+  "CYN": {
+   "name": "Chypre du Nord"
+  },
+  "DEU": {
+   "official": "République fédérale d’Allemagne"
+  },
+  "DOM": {
+   "official": "République dominicaine"
+  },
+  "DZA": {
+   "official": "République démocratique et populaire d’Algérie"
+  },
+  "ECU": {
+   "official": "République de l’Équateur"
+  },
+  "EGY": {
+   "official": "République arabe d’Égypte"
+  },
+  "ERI": {
+   "official": "État d’Érythrée"
+  },
+  "ESH": {
+   "capital": "Laâyoune"
+  },
+  "ESP": {
+   "official": "Royaume d’Espagne"
+  },
+  "EST": {
+   "official": "République d’Estonie"
+  },
+  "ETH": {
+   "official": "République fédérale démocratique d’Éthiopie"
+  },
+  "GBR": {
+   "official": "Royaume-Uni de Grande-Bretagne et d’Irlande du Nord"
+  },
+  "GEO": {
+   "official": "Géorgie"
+  },
+  "GNQ": {
+   "capital": "Malabo"
+  },
+  "HKG": {
+   "name": "Hong Kong",
+   "capital": "Victoria"
+  },
+  "HTI": {
+   "official": "République d’Haïti"
+  },
+  "IDN": {
+   "official": "République d’Indonésie"
+  },
+  "IND": {
+   "official": "République de l’Inde"
+  },
+  "IOA": {
+   "name": "Territoires de l’océan Indien"
+  },
+  "IOT": {
+   "official": "Territoire britannique de l’océan Indien"
+  },
+  "IRL": {
+   "official": "République d’Irlande"
+  },
+  "IRN": {
+   "official": "République islamique d’Iran"
+  },
+  "IRQ": {
+   "official": "République d’Irak"
+  },
+  "ISL": {
+   "official": "République d’Islande"
+  },
+  "ISR": {
+   "official": "État d’Israël"
+  },
+  "KAS": {
+   "name": "Glacier de Siachen"
+  },
+  "LBR": {
+   "official": "République du Liberia"
+  },
+  "LBY": {
+   "official": "État de Libye"
+  },
+  "MAC": {
+   "name": "Macao"
+  },
+  "MDA": {
+   "capital": "Chisinau"
+  },
+  "MMR": {
+   "name": "Birmanie",
+   "official": "République de l’Union du Myanmar"
+  },
+  "MYS": {
+   "official": "Malaisie"
+  },
+  "NFK": {
+   "official": "Territoire de l’île Norfolk"
+  },
+  "NLD": {
+   "official": "Royaume des Pays-Bas"
+  },
+  "NOR": {
+   "capital": "Oslo"
+  },
+  "NPL": {
+   "official": "République démocratique fédérale du Népal"
+  },
+  "OMN": {
+   "official": "Sultanat d’Oman"
+  },
+  "PCN": {
+   "official": "Groupe d’îles Pitcairn"
+  },
+  "PLW": {
+   "official": "République des Palaos"
+  },
+  "PSE": {
+   "name": "Palestine"
+  },
+  "SAU": {
+   "official": "Royaume d’Arabie saoudite"
+  },
+  "SHN": {
+   "name": "Sainte-Hélène, Ascension et Tristan da Cunha"
+  },
+  "STP": {
+   "capital": "Sao Tomé",
+   "official": "République démocratique de Sao Tomé-et-Principe"
+  },
+  "TCD": {
+   "capital": "N’Djaména"
+  },
+  "TON": {
+   "capital": "Nuku’alofa"
+  },
+  "TTO": {
+   "capital": "Port-d’Espagne"
+  },
+  "TZA": {
+   "official": "République-Unie de Tanzanie"
+  },
+  "UGA": {
+   "official": "République de l’Ouganda"
+  },
+  "URY": {
+   "official": "République orientale de l’Uruguay"
+  },
+  "USA": {
+   "official": "États-Unis d’Amérique"
+  },
+  "UZB": {
+   "official": "République d’Ouzbékistan"
+  },
+  "VAT": {
+   "name": "Vatican",
+   "capital": "Cité du Vatican",
+   "official": "État de la Cité du Vatican"
+  },
+  "VCT": {
+   "name": "Saint-Vincent-et-les-Grenadines",
+   "official": "Saint-Vincent-et-les-Grenadines"
+  },
+  "VNM": {
+   "name": "Vietnam",
+   "official": "République socialiste du Vietnam"
+  },
+  "WLF": {
+   "capital": "Mata-Utu"
+  },
+  "WSM": {
+   "official": "État indépendant des Samoa"
+  },
+  "YEM": {
+   "capital": "Sanaa"
+  },
+  "ZAF": {
+   "official": "République d’Afrique du Sud"
+  }
+ },
+ "regions": {
+  "Americas": "Amérique"
+ },
+ "subregions": {
+  "Central Europe": "Europe centrale",
+  "Southeast Europe": "Europe du Sud-Est",
+  "North America": "Amérique du Nord",
+  "Northern Africa": "Afrique du Nord",
+  "Eastern Africa": "Afrique de l’Est",
+  "Western Africa": "Afrique de l’Ouest",
+  "Micronesia": "Micronésie"
+ },
+ "languages": {
+  "Austro-Bavarian German": "austro-bavarois",
+  "Belizean Creole": "créole bélizien",
+  "Berber": "berbère",
+  "Carolinian": "carolinien",
+  "Chewa": "chichewa",
+  "Chibarwe": "chibarwe",
+  "Comorian": "comorien",
+  "Cook Islands Māori": "maori des îles Cook",
+  "Guernésiais": "guernesiais",
+  "Hassaniya": "hassanya",
+  "Jèrriais": "jersiais",
+  "Kalanga": "kalanga",
+  "Khoekhoe": "khoïkhoï",
+  "Khoisan": "khoïsan",
+  "Kirundi": "kirundi",
+  "Kwangali": "kwangali",
+  "Moldavian": "moldave",
+  "Montenegrin": "monténégrin",
+  "Ndau": "ndau",
+  "New Zealand Sign Language": "langue des signes néo-zélandaise",
+  "Norfuk": "norfuk",
+  "Palauan": "paluan",
+  "Sami": "same",
+  "Sotho": "sotho",
+  "Tonga": "tonga",
+  "Tshiluba": "tshiluba",
+  "Tuvaluan": "tuvaluan",
+  "Upper Guinea Creole": "créole de Guinée-Bissau",
+  "Zimbabwean Sign Language": "langue des signes zimbabwéenne"
+ },
+ "currencies": {
+  "BDT": "taka bangladais",
+  "BTN": "ngultrum bhoutanais",
+  "CNY": "yuan chinois",
+  "ERN": "nakfa érythréen",
+  "IRR": "rial iranien",
+  "KID": "dollar de Kiribati",
+  "MMK": "kyat birman",
+  "NIO": "córdoba nicaraguayen",
+  "OMR": "rial omanais",
+  "SLL": "leone sierra-léonais",
+  "TMT": "manat turkmène",
+  "TVD": "dollar tuvaluan",
+  "USD": "dollar américain",
+  "YER": "rial yéménite",
+  "ZWB": "bon zimbabwéen"
+ }
+}

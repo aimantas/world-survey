@@ -10,7 +10,7 @@ struct ContinueCard: View {
             if due > 0 {
                 Label("Review", systemImage: "arrow.counterclockwise")
                     .fieldLabelStyle()
-                Text(due == 1 ? "1 country due" : "\(due) countries due")
+                Text("\(due) countries due")
                     .font(.system(.headline, weight: .bold).width(.expanded))
                     .foregroundStyle(Theme.ink)
                     .fixedSize(horizontal: false, vertical: true)
@@ -48,7 +48,7 @@ struct ContinueCard: View {
             } else {
                 Label("Field course", systemImage: "graduationcap")
                     .fieldLabelStyle()
-                Text("All 39 lessons done")
+                Text("All \(model.data.lessons.count) lessons done")
                     .font(.system(.headline, weight: .bold).width(.expanded))
                     .foregroundStyle(Theme.ink)
                 Spacer(minLength: 4)

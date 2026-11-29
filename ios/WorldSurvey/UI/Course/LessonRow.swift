@@ -22,7 +22,7 @@ struct LessonRow: View {
                             .font(.system(.subheadline, weight: .bold).width(.expanded))
                             .foregroundStyle(Theme.ink)
                         if isNext {
-                            Text("Next")
+                            Text(String(localized: "lesson.next", defaultValue: "Next", comment: "Tag on the next lesson in the list"))
                                 .font(.fieldLabel)
                                 .textCase(.uppercase)
                                 .tracking(1)
@@ -46,7 +46,15 @@ struct LessonRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Lesson \(lesson.number), \(lesson.name), \(lesson.iso3.count) countries\(record.map { ", done, \($0.right) of \($0.total)" } ?? "")\(isNext ? ", next" : "")")
+        .accessibilityLabel(accessibilityText)
         .accessibilityAddTraits(.isButton)
+    }
+
+    /// "Lesson 4, Baltic states, 3 countries, done, 3 of 3, next"
+    private var accessibilityText: String {
+        var parts = [String(localized: "Lesson \(lesson.number)"), lesson.name, String(localized: "\(lesson.iso3.count) countries")]
+        if let record { parts.append(String(localized: "done, \(record.right) of \(record.total)")) }
+        if isNext { parts.append(String(localized: "next")) }
+        return parts.joined(separator: ", ")
     }
 }

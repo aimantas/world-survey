@@ -1,0 +1,319 @@
+{
+ "countries": {
+  "AND": {
+   "capital": "Andorra la Vella"
+  },
+  "ARM": {
+   "capital": "Ierevan",
+   "official": "República da Armênia"
+  },
+  "ATC": {
+   "name": "Ilhas Ashmore e Cartier"
+  },
+  "ATG": {
+   "capital": "Saint John’s",
+   "official": "Antígua e Barbuda"
+  },
+  "BDI": {
+   "capital": "Gitega"
+  },
+  "BEL": {
+   "capital": "Bruxelas"
+  },
+  "BFA": {
+   "name": "Burkina Faso"
+  },
+  "BGD": {
+   "official": "República Popular de Bangladesh"
+  },
+  "BHR": {
+   "name": "Bahrein"
+  },
+  "BWA": {
+   "official": "República de Botsuana"
+  },
+  "CAF": {
+   "official": "República Centro-Africana"
+  },
+  "CIV": {
+   "capital": "Yamoussoukro",
+   "official": "República da Costa do Marfim"
+  },
+  "CMR": {
+   "official": "República de Camarões"
+  },
+  "COD": {
+   "name": "República Democrática do Congo",
+   "capital": "Kinshasa"
+  },
+  "COG": {
+   "capital": "Brazzaville"
+  },
+  "CYN": {
+   "name": "Chipre do Norte"
+  },
+  "CZE": {
+   "official": "República Tcheca"
+  },
+  "DJI": {
+   "official": "República do Djibuti"
+  },
+  "DOM": {
+   "capital": "Santo Domingo"
+  },
+  "EGY": {
+   "official": "República Árabe do Egito"
+  },
+  "ESP": {
+   "official": "Reino da Espanha"
+  },
+  "EST": {
+   "official": "República da Estônia"
+  },
+  "FSM": {
+   "capital": "Palikir"
+  },
+  "GEO": {
+   "capital": "Tbilisi",
+   "official": "Geórgia"
+  },
+  "GHA": {
+   "official": "República de Gana"
+  },
+  "GNQ": {
+   "capital": "Malabo"
+  },
+  "GRC": {
+   "official": "República Helênica"
+  },
+  "GRD": {
+   "capital": "Saint George’s",
+   "official": "Granada"
+  },
+  "GUY": {
+   "official": "República Cooperativa da Guiana"
+  },
+  "HKG": {
+   "name": "Hong Kong"
+  },
+  "IND": {
+   "capital": "Nova Délhi"
+  },
+  "IOA": {
+   "name": "Territórios do Oceano Índico"
+  },
+  "ISL": {
+   "capital": "Reykjavik"
+  },
+  "KAS": {
+   "name": "Geleira de Siachen"
+  },
+  "KEN": {
+   "official": "República do Quênia"
+  },
+  "KGZ": {
+   "capital": "Bishkek"
+  },
+  "KIR": {
+   "name": "Kiribati",
+   "capital": "Tarawa do Sul",
+   "official": "República de Kiribati"
+  },
+  "KNA": {
+   "official": "Federação de São Cristóvão e Névis"
+  },
+  "KWT": {
+   "capital": "Cidade do Kuwait"
+  },
+  "LAO": {
+   "capital": "Vientiane",
+   "official": "República Democrática Popular do Laos"
+  },
+  "LUX": {
+   "official": "Grão-Ducado de Luxemburgo"
+  },
+  "LVA": {
+   "official": "República da Letônia"
+  },
+  "MAC": {
+   "name": "Macau"
+  },
+  "MAR": {
+   "official": "Reino do Marrocos"
+  },
+  "MCO": {
+   "official": "Principado de Mônaco"
+  },
+  "MDA": {
+   "capital": "Chisinau"
+  },
+  "MDG": {
+   "official": "República de Madagascar"
+  },
+  "MLI": {
+   "capital": "Bamako"
+  },
+  "MMR": {
+   "name": "Mianmar",
+   "official": "República da União de Mianmar"
+  },
+  "MUS": {
+   "capital": "Port Louis",
+   "official": "República de Maurício"
+  },
+  "MWI": {
+   "capital": "Lilongwe",
+   "official": "República do Malaui"
+  },
+  "NGA": {
+   "capital": "Abuja"
+  },
+  "NIC": {
+   "capital": "Manágua"
+  },
+  "NLD": {
+   "official": "Reino dos Países Baixos (Holanda)"
+  },
+  "NOR": {
+   "capital": "Oslo"
+  },
+  "NPL": {
+   "capital": "Katmandu"
+  },
+  "NZL": {
+   "official": "Nova Zelândia"
+  },
+  "PNG": {
+   "official": "Estado Independente de Papua-Nova Guiné"
+  },
+  "POL": {
+   "official": "República da Polônia"
+  },
+  "PRT": {
+   "official": "República Portuguesa"
+  },
+  "PSE": {
+   "name": "Palestina"
+  },
+  "QAT": {
+   "official": "Estado do Catar"
+  },
+  "RWA": {
+   "official": "República de Ruanda"
+  },
+  "SAU": {
+   "capital": "Riad"
+  },
+  "SLE": {
+   "official": "República de Serra Leoa"
+  },
+  "SOL": {
+   "name": "Somalilândia"
+  },
+  "SVN": {
+   "official": "República da Eslovênia"
+  },
+  "SWZ": {
+   "official": "Reino de Essuatíni"
+  },
+  "SYC": {
+   "capital": "Victoria",
+   "official": "República das Seicheles"
+  },
+  "TCD": {
+   "capital": "N’Djamena"
+  },
+  "THA": {
+   "capital": "Bangcoc"
+  },
+  "TJK": {
+   "capital": "Dushanbe",
+   "official": "República do Tadjiquistão"
+  },
+  "TKM": {
+   "capital": "Ashgabat"
+  },
+  "TON": {
+   "capital": "Nuku’alofa"
+  },
+  "UGA": {
+   "official": "República de Uganda"
+  },
+  "UZB": {
+   "official": "República do Uzbequistão"
+  },
+  "VAT": {
+   "capital": "Cidade do Vaticano",
+   "official": "Estado da Cidade do Vaticano"
+  },
+  "VNM": {
+   "official": "República Socialista do Vietnã"
+  },
+  "VUT": {
+   "capital": "Port Vila"
+  },
+  "YEM": {
+   "capital": "Sanaa"
+  },
+  "ZMB": {
+   "capital": "Lusaka"
+  },
+  "ZWE": {
+   "official": "República do Zimbábue"
+  }
+ },
+ "subregions": {
+  "Central Europe": "Europa Central",
+  "Micronesia": "Micronésia",
+  "North America": "América do Norte",
+  "Southeast Europe": "Sudeste da Europa"
+ },
+ "languages": {
+  "Austro-Bavarian German": "alemão austro-bávaro",
+  "Belizean Creole": "crioulo de Belize",
+  "Berber": "berbere",
+  "Carolinian": "caroliniano",
+  "Chewa": "chichewa",
+  "Chibarwe": "chibarwe",
+  "Comorian": "comoriano",
+  "Cook Islands Māori": "maori das Ilhas Cook",
+  "Fiji Hindi": "hindi de Fiji",
+  "Guernésiais": "guernesiês",
+  "Haitian Creole": "crioulo haitiano",
+  "Hassaniya": "árabe hassania",
+  "Jamaican Patois": "patoá jamaicano",
+  "Jèrriais": "jerseiês",
+  "Kalanga": "kalanga",
+  "Khoekhoe": "khoekhoe",
+  "Khoisan": "khoisan",
+  "Kikongo": "quicongo",
+  "Kirundi": "quirundi",
+  "Kwangali": "kwangali",
+  "Mauritian Creole": "crioulo mauriciano",
+  "Moldavian": "moldávio",
+  "Montenegrin": "montenegrino",
+  "Ndau": "ndau",
+  "Ndonga": "ndonga",
+  "New Zealand Sign Language": "língua de sinais da Nova Zelândia",
+  "Norfuk": "norfuk",
+  "Sami": "sami",
+  "Seychellois Creole": "crioulo seichelense",
+  "Sotho": "sesoto",
+  "Southern Sotho": "soto do sul",
+  "Swiss German": "alemão suíço",
+  "Tonga": "tonga",
+  "Tshiluba": "tshiluba",
+  "Upper Guinea Creole": "crioulo da Guiné-Bissau",
+  "Zimbabwean Sign Language": "língua de sinais do Zimbábue"
+ },
+ "currencies": {
+  "KID": "Dólar de Kiribati",
+  "PGK": "Kina da Papua-Nova Guiné",
+  "SLL": "Leone de Serra Leoa",
+  "TVD": "Dólar tuvaluano",
+  "UAH": "Grívnia ucraniana",
+  "XAF": "Franco CFA da África Central",
+  "XOF": "Franco CFA da África Ocidental",
+  "ZWB": "Bônus do Zimbábue"
+ }
+}

@@ -1,6 +1,6 @@
 // Flag blitz: sixty seconds, four names per flag, a wrong answer costs three seconds.
 // Every flag you name lights its country on the globe, so the map fills in while you play.
-import { MODES, recordKey } from '../game/modes.js';
+import { MODES as MODE_RULES, recordKey } from '../game/modes.js';
 import { pool, nextCountry, distractors } from '../game/questions.js';
 import { progress } from '../game/progress.js';
 import { evaluate } from '../game/achievements.js';
@@ -9,8 +9,10 @@ import { esc, fmt, icon } from './dom.js';
 import { scorePop, streakBanner, flash } from './fx.js';
 import { showResults } from './results.js';
 import { go } from './nav.js';
+import { MODES, difficultyLabel } from './text.js';
+import { t, tHtml, tEsc, decimal, countryName, regionName } from '../i18n/index.js';
 
-const SECONDS = MODES.flagblitz.seconds;
+const SECONDS = MODE_RULES.flagblitz.seconds;
 const PENALTY = 3000;
 
 export function startBlitz(app, { region, difficulty }) {
@@ -30,15 +32,17 @@ export function startBlitz(app, { region, difficulty }) {
 
   const masteryBefore = { ...progress.get().mastery };
   const best = progress.get().records[recordKey('flagblitz', region)];
+  const title = esc(MODES.flagblitz.name);
+  const place = esc(regionName(region));
   panel.render({
-    left: 'Flag blitz',
-    right: `${region} · ${difficulty[0].toUpperCase()}${difficulty.slice(1)}`,
+    left: title,
+    right: `${place} · ${esc(difficultyLabel(difficulty))}`,
     back: '/flags/',
     body: `
-      <h2 class="place" style="--place-size:40px">Flag blitz</h2>
-      <p class="hint">Name as many flags as you can. Each right answer lights its country on the globe; a wrong one costs three seconds. Keys <kbd>1</kbd>–<kbd>4</kbd> work too.</p>
-      <p class="small-print">${best ? `Your best here: ${fmt(best)} flags.` : 'No record here yet.'}</p>
-      <div class="btn-row"><button class="btn btn--primary btn--wide" type="button" data-action="go">Start the clock${icon.next}</button></div>`,
+      <h2 class="place" style="--place-size:40px">${title}</h2>
+      <p class="hint">${tHtml('blitz.hint')}</p>
+      <p class="small-print">${best ? tHtml('blitz.best', { score: fmt(best) }) : tHtml('blitz.noRecord')}</p>
+      <div class="btn-row"><button class="btn btn--primary btn--wide" type="button" data-action="go">${tHtml('blitz.start')}${icon.next}</button></div>`,
   });
   panel.body().querySelector('[data-action="go"]').addEventListener('click', countdown);
 
@@ -48,7 +52,7 @@ export function startBlitz(app, { region, difficulty }) {
     const show = () => {
       if (!g.alive) return;
       if (n === 0) return begin();
-      panel.render({ left: 'Flag blitz', right: 'Get ready', back: '/flags/', body: `<div class="countdown" aria-live="assertive">${n}</div>`, turn: false });
+      panel.render({ left: title, right: tHtml('blitz.ready'), back: '/flags/', body: `<div class="countdown" aria-live="assertive">${n}</div>`, turn: false });
       sfx.play('countdown', { step: n });
       n--;
       setTimeout(show, 650);
@@ -61,16 +65,16 @@ export function startBlitz(app, { region, difficulty }) {
     g.deadline = performance.now() + SECONDS * 1000;
     sfx.play('start');
     panel.render({
-      left: 'Flag blitz',
-      right: region,
+      left: title,
+      right: place,
       back: '/flags/',
       body: `
-        <div class="blitz-clock"><span id="bz-time">${SECONDS}.0</span><div class="timer-track"><i id="bz-bar"></i></div></div>
+        <div class="blitz-clock"><span id="bz-time">${decimal(SECONDS, 1)}</span><div class="timer-track"><i id="bz-bar"></i></div></div>
         <div class="blitz-stage" id="bz-stage"></div>`,
       cells: [
-        { label: 'Named', id: 'bz-count', value: '0' },
-        { label: 'Streak', id: 'bz-streak', value: '0' },
-        { label: 'Missed', id: 'bz-miss', value: '0' },
+        { label: tHtml('blitz.cell.named'), id: 'bz-count', value: '0' },
+        { label: tHtml('blitz.cell.streak'), id: 'bz-streak', value: '0' },
+        { label: tHtml('blitz.cell.missed'), id: 'bz-miss', value: '0' },
       ],
     });
     next();
@@ -81,9 +85,9 @@ export function startBlitz(app, { region, difficulty }) {
     const step = () => {
       if (!g.alive || !g.running) return;
       const left = Math.max(0, g.deadline - performance.now());
-      const t = document.getElementById('bz-time');
+      const time = document.getElementById('bz-time');
       const bar = document.getElementById('bz-bar');
-      if (t) t.textContent = (left / 1000).toFixed(1);
+      if (time) time.textContent = decimal(left / 1000, 1);
       if (bar) {
         bar.style.transform = `scaleX(${left / (SECONDS * 1000)})`;
         bar.parentElement.classList.toggle('is-low', left < 10000);
@@ -110,8 +114,8 @@ export function startBlitz(app, { region, difficulty }) {
     const stage = document.getElementById('bz-stage');
     if (!stage) return;
     stage.innerHTML = `
-      <div class="flag-frame flag-frame--blitz"><img src="${esc(c.flag)}" alt="A national flag" width="400" height="300"></div>
-      <div class="options">${options.map((o, i) => `<button class="opt" type="button" data-iso="${o.iso3}"><span class="keycap">${i + 1}</span><span>${esc(o.name)}</span></button>`).join('')}</div>`;
+      <div class="flag-frame flag-frame--blitz"><img src="${esc(c.flag)}" alt="${tEsc('play.flag.alt')}" width="400" height="300"></div>
+      <div class="options">${options.map((o, i) => `<button class="opt" type="button" data-iso="${o.iso3}"><span class="keycap">${i + 1}</span><span>${esc(countryName(o))}</span></button>`).join('')}</div>`;
     stage.classList.remove('is-in');
     void stage.offsetWidth;
     stage.classList.add('is-in');
@@ -148,7 +152,7 @@ export function startBlitz(app, { region, difficulty }) {
       g.deadline -= PENALTY;
       sfx.play('miss');
       flash('miss');
-      scorePop(globe, null, '−3 s', 'miss');
+      scorePop(globe, null, t('blitz.penalty'), 'miss');
       navigator.vibrate?.([10, 40, 10]);
     }
     g.results.push({ iso3: c.iso3, sub: 'flagblitz', points: correct ? 1 : 0, grade: correct ? 'perfect' : 'miss', ms, correct, pickedIso: iso3 });
@@ -172,17 +176,20 @@ export function startBlitz(app, { region, difficulty }) {
       count: g.count,
       bestStreak: g.bestStreak,
       newlySurveyed: g.newlySurveyed,
-      title: 'Flag blitz',
-      right: `${region} · time’s up`,
-      lede: 'Time’s up',
+      title,
+      right: tHtml('blitz.timesUp', { region, regionName: regionName(region) }),
       score: g.count,
-      scoreLabel: `${fmt(g.count)} <small>${g.count === 1 ? 'flag' : 'flags'}</small>`,
+      scoreLabel: tHtml('blitz.score', { count: g.count, score: fmt(g.count) }),
       isRecord,
       prev,
-      line: `${g.count} named, ${g.misses} missed${g.misses ? ` (${g.misses * 3} seconds lost)` : ''}.${isRecord && prev ? ` Previous best ${fmt(prev)}.` : ''}${g.newlySurveyed ? ` ${g.newlySurveyed} new on your map.` : ''}`,
-      primary: `<button class="btn btn--primary" type="button" data-action="again">${icon.replay}Go again</button>`,
+      line: [
+        tHtml('blitz.line', { named: g.count, missed: g.misses, seconds: g.misses * 3 }),
+        isRecord && prev ? tHtml('results.previousBest', { score: fmt(prev) }) : '',
+        g.newlySurveyed ? tHtml('blitz.newOnMap', { count: g.newlySurveyed }) : '',
+      ].filter(Boolean).join(' '),
+      primary: `<button class="btn btn--primary" type="button" data-action="again">${icon.replay}${tHtml('blitz.again')}</button>`,
       backHref: '/flags/',
-      backLabel: 'Other modes',
+      backLabel: t('common.otherModes'),
     });
     body.querySelector('[data-action="again"]')?.addEventListener('click', () => {
       sfx.play('tap');

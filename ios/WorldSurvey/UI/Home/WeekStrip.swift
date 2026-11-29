@@ -23,6 +23,6 @@ struct WeekStrip: View {
         .padding(.vertical, 10)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.hair).frame(height: 1) }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(streak.current > 0 ? "Played \(streak.current) days in a row" : "No streak yet")
+        .accessibilityLabel(streak.current > 0 ? String(localized: "Played \(streak.current) days in a row") : String(localized: "No streak yet"))
     }
 }

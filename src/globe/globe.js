@@ -115,6 +115,7 @@ import { Highlights } from './highlights.js';
 import { Sprites, SHAPE } from './sprites.js';
 import { createFrame } from './frame.js';
 import { Labels, injectStyle } from './labels.js';
+import { translator } from '../i18n/translate.js';
 import { CountryLookup } from './rings.js';
 import { DetailElevation } from './detail.js';
 
@@ -159,7 +160,10 @@ export class Globe {
     container.appendChild(this.root);
     this.canvas = document.createElement('canvas');
     this.canvas.tabIndex = 0;
-    this.canvas.setAttribute('aria-label', 'Interactive globe. Drag to move, scroll or pinch to zoom, arrow keys to pan, Q and E or right-drag to turn the map.');
+    // Text the engine prints (the canvas label, ocean names) comes from the page's catalog through
+    // opts.text(key); opts.nameOf(country) names a country on a label. Both default to English.
+    this.text = typeof opts.text === 'function' ? opts.text : translator();
+    this.canvas.setAttribute('aria-label', this.text('globe.label'));
     this.root.appendChild(this.canvas);
 
     this.renderer = new WebGLRenderer({
@@ -232,7 +236,7 @@ export class Globe {
     this.frame = createFrame();
     this.scene.add(this.frame.mesh);
 
-    this.labels = new Labels(this.root);
+    this.labels = new Labels(this.root, { text: this.text, nameOf: typeof opts.nameOf === 'function' ? opts.nameOf : undefined });
     this.labels.setOceans(this.opts.oceanLabels);
 
     // ---- camera state ----

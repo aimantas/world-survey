@@ -9,11 +9,10 @@ import { esc, icon, markSvg, cardPlaceSize, isNarrow } from './dom.js';
 import { factsHtml } from './facts.js';
 import { startGame, countrySpanKm } from './play.js';
 import { go } from './nav.js';
+import { t, tHtml, tEsc, href, list as joinList, countryName, capitalName, regionName, subregionName } from '../i18n/index.js';
 
 const RAD = Math.PI / 180;
-const WORDS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
 const regionPath = (region) => `/learn/${regionSlug(region)}/`;
-const ofRegion = (r) => (r === 'Americas' ? 'the Americas' : r);
 
 export const nextLesson = (course) => course.lessons.find((l) => !progress.get().course[l.slug]) || null;
 export const lessonsDone = (course, region) =>
@@ -47,25 +46,26 @@ export function showCourse(app) {
     const lessons = course.byRegion(region);
     const n = lessonsDone(course, region);
     const groups = [...new Set(lessons.map((l) => l.group))];
-    return `<li><a class="index__row" href="${regionPath(region)}">
-      <span class="index__name">${esc(region)}</span>
+    return `<li><a class="index__row" href="${href(regionPath(region))}">
+      <span class="index__name">${esc(regionName(region))}</span>
       <span class="index__best">${n === lessons.length ? markSvg('perfect') : ''}${n} / ${lessons.length}${icon.chevron}</span>
-      <span class="index__blurb">${REGION_COUNT[region]} countries · ${esc(groups.join(', '))}</span>
+      <span class="index__blurb">${tHtml('learn.region.blurb', { count: REGION_COUNT[region], groups, region })}</span>
     </a></li>`;
   }).join('');
 
   panel.render({
-    left: 'Field course',
-    right: `${done} / ${course.total} lessons`,
+    left: tHtml('learn.left'),
+    right: tHtml('learn.right', { done, total: course.total }),
     back: '/',
+    heading: 'body',
     body: `
-      <h2 class="place" style="--place-size:${isNarrow() ? 26 : 32}px">Learn the world</h2>
-      <p class="hint">All 195 countries in ${course.total} short lessons. Study a few neighbours with their flags and capitals, then find and name them on the globe.</p>
+      <h1 class="place" style="--place-size:${isNarrow() ? 26 : 32}px">${tHtml('learn.h2')}</h1>
+      <p class="hint">${tHtml('learn.hint', { total: course.total })}</p>
       ${next
-        ? `<a class="btn btn--primary btn--wide next-up" href="${next.path}"><span><small>${done ? 'Continue' : 'Start'} · Lesson ${next.number}</small>${esc(next.name)}</span>${icon.next}</a>`
-        : '<p class="expedition__done">Course complete: every lesson done.</p>'}
+        ? `<a class="btn btn--primary btn--wide next-up" href="${href(next.path)}"><span><small>${tHtml(done ? 'learn.continue' : 'learn.start', { number: next.number })}</small>${esc(next.name)}</span>${icon.next}</a>`
+        : `<p class="expedition__done">${tHtml('learn.complete')}</p>`}
       <ul class="index index--presets">${rows}</ul>
-      ${due ? `<p class="small-print"><a href="/review/">Review ${due} ${due === 1 ? 'country' : 'countries'}</a> you have missed before the next lesson.</p>` : ''}`,
+      ${due ? `<p class="small-print">${tHtml('learn.review', { count: due, reviewUrl: href('/review/') })}</p>` : ''}`,
   });
   panel.body().addEventListener('click', (e) => { if (e.target.closest('a')) sfx.play('tap'); });
 }
@@ -84,27 +84,28 @@ export function showCourseRegion(app, region) {
   const next = lessons.find((l) => !st[l.slug]);
   const rows = lessons.map((l) => {
     const rec = st[l.slug];
-    const list = l.iso3.map((iso) => data.get(iso));
+    const members = l.iso3.map((iso) => data.get(iso));
     const status = rec
       ? `${markSvg(rec.right === rec.total ? 'perfect' : 'close')}${rec.right} / ${rec.total}`
-      : l === next ? '<span class="tag">Next</span>' : '';
-    return `<li><a class="index__row" href="${l.path}">
+      : l === next ? `<span class="tag">${tHtml('tag.next')}</span>` : '';
+    return `<li><a class="index__row" href="${href(l.path)}">
       <span class="index__name">${esc(l.name)}</span>
       <span class="index__best">${status}</span>
-      <span class="index__blurb">${esc(list.map((c) => c.name).join(', '))}</span>
-      <span class="index__strip">${flagStrip(list)}</span>
+      <span class="index__blurb">${esc(joinList(members.map(countryName)))}</span>
+      <span class="index__strip">${flagStrip(members)}</span>
     </a></li>`;
   }).join('');
 
   panel.render({
-    left: 'Field course',
-    right: `${lessons.filter((l) => st[l.slug]).length} / ${lessons.length} lessons`,
+    left: tHtml('learn.left'),
+    right: tHtml('learn.right', { done: lessons.filter((l) => st[l.slug]).length, total: lessons.length }),
     back: '/learn/',
+    heading: 'body',
     body: `
-      <h2 class="place" style="--place-size:${isNarrow() ? 26 : 32}px">${esc(region)}</h2>
-      <p class="hint">The ${REGION_COUNT[region]} countries of ${esc(ofRegion(region))} in ${lessons.length} lessons. Take them in order, or start anywhere.</p>
+      <h1 class="place" style="--place-size:${isNarrow() ? 26 : 32}px">${esc(regionName(region))}</h1>
+      <p class="hint">${tHtml('learn.region.hint', { region, regionName: regionName(region), count: REGION_COUNT[region], lessons: lessons.length })}</p>
       <ul class="index index--presets">${rows}</ul>
-      <p class="small-print">Know them already? Try the <a href="/play/find/${regionSlug(region)}/">${esc(region)} map quiz</a> or the <a href="/play/flagquiz/${regionSlug(region)}/">flag quiz</a>.</p>`,
+      <p class="small-print">${tHtml('learn.region.try', { region, regionName: regionName(region), findUrl: href(`/play/find/${regionSlug(region)}/`), flagquizUrl: href(`/play/flagquiz/${regionSlug(region)}/`) })}</p>`,
   });
   panel.body().addEventListener('click', (e) => { if (e.target.closest('a')) sfx.play('tap'); });
 }
@@ -141,23 +142,24 @@ export function startLesson(app, lesson) {
     step = -1;
     quiet(app);
     for (const c of list) globe.highlight(c.iso3, 'neighbour');
-    globe.showLabels(list.map((c) => ({ iso3: c.iso3, text: c.name })));
+    globe.showLabels(list.map((c) => ({ iso3: c.iso3, text: countryName(c) })));
     globe.flyTo(frame, { duration: 1100 });
     const rec = progress.get().course[lesson.slug];
     panel.render({
-      left: `Lesson ${lesson.number} of ${course.total}`,
-      right: lesson.region,
+      left: tHtml('lesson.left', { number: lesson.number, total: course.total }),
+      right: esc(regionName(lesson.region)),
       back,
+      heading: 'body',
       body: `
-        <h2 class="place" style="--place-size:${cardPlaceSize(lesson.name, 30)}px">${esc(lesson.name)}</h2>
-        <p class="hint">${WORDS[n] || n} countries, about two minutes. Study each one, then find and name them. A miss is asked again before the lesson ends.${rec ? ` Your best: ${rec.right} of ${rec.total} first time.` : ''}</p>
+        <h1 class="place" style="--place-size:${cardPlaceSize(lesson.name, 30)}px">${esc(lesson.name)}</h1>
+        <p class="hint">${tHtml('lesson.hint', { count: n })}${rec ? ` ${tHtml('lesson.best', { right: rec.right, total: rec.total })}` : ''}</p>
         <ul class="lesson-list">${list.map((c, i) => `<li><button type="button" data-step="${i}">
           <img src="${esc(c.flag)}" alt="" width="40" height="30">
-          <b>${esc(c.name)}</b><span>${esc(c.capital || '')}</span>
+          <b>${esc(countryName(c))}</b><span>${esc(capitalName(c) || '')}</span>
         </button></li>`).join('')}</ul>
         <div class="btn-row btn-row--sticky">
-          <button class="btn btn--primary" type="button" data-action="study">Start${icon.next}</button>
-          <button class="btn" type="button" data-action="quiz">Skip to the quiz</button>
+          <button class="btn btn--primary" type="button" data-action="study">${tHtml('common.start')}${icon.next}</button>
+          <button class="btn" type="button" data-action="quiz">${tHtml('lesson.skip')}</button>
         </div>`,
     });
     wire();
@@ -169,30 +171,30 @@ export function startLesson(app, lesson) {
     quiet(app);
     globe.highlight(c.iso3, 'focus');
     for (const nb of c.borders || []) globe.highlight(nb, 'neighbour');
-    const labels = [{ iso3: c.iso3, text: c.name, strong: true }];
-    for (const nb of (c.borders || []).slice(0, 8)) { const o = data.get(nb); if (o) labels.push({ iso3: o.iso3, text: o.name }); }
+    const labels = [{ iso3: c.iso3, text: countryName(c), strong: true }];
+    for (const nb of (c.borders || []).slice(0, 8)) { const o = data.get(nb); if (o) labels.push({ iso3: o.iso3, text: countryName(o) }); }
     globe.showLabels(labels);
     if (c.capitalLatLng) globe.dropPin(c.capitalLatLng, 'capital');
     sfx.play('whoosh', { intensity: 0.4 });
     globe.flyTo({ latLng: c.labelLatLng, distance: globe.distanceForSpan(Math.max(1500, countrySpanKm(c) * 2.3)) }, { duration: 1000 });
     const last = i === n - 1;
     panel.render({
-      left: lesson.name,
-      right: `Study ${i + 1} / ${n}`,
+      left: esc(lesson.name),
+      right: tHtml('lesson.study', { step: i + 1, total: n }),
       back,
       body: `
         <div class="reveal-head">
-          <div class="flag-frame flag-frame--card"><img src="${esc(c.flag)}" alt="Flag of ${esc(c.name)}" width="120" height="90"></div>
-          <div><h2 class="place" style="--place-size:${cardPlaceSize(c.name)}px">${esc(c.name)}</h2><p class="lede">${esc(c.subregion || c.region)}</p></div>
+          <div class="flag-frame flag-frame--card"><img src="${esc(c.flag)}" alt="${tEsc('common.flagOf', { country: countryName(c), iso3: c.iso3 })}" width="120" height="90"></div>
+          <div><h2 class="place" style="--place-size:${cardPlaceSize(countryName(c))}px">${esc(countryName(c))}</h2><p class="lede">${esc(whereOf(c))}</p></div>
         </div>
         <p class="verdict">${esc(whereLine(c, data))}</p>
         ${factsHtml(c, data)}
         <div class="btn-row btn-row--sticky">
-          <button class="btn btn--back" type="button" data-action="prev" aria-label="Back">${icon.back}</button>
-          <button class="btn btn--primary" type="button" data-action="${last ? 'quiz' : 'next'}">${last ? 'Start the quiz' : 'Next'}${icon.next}</button>
+          <button class="btn btn--back" type="button" data-action="prev" aria-label="${tEsc('lesson.back')}">${icon.back}</button>
+          <button class="btn btn--primary" type="button" data-action="${last ? 'quiz' : 'next'}">${tHtml(last ? 'lesson.startQuiz' : 'common.next')}${icon.next}</button>
         </div>`,
     });
-    app.announce?.(`${c.name}. Capital ${c.capital || 'unknown'}.`);
+    app.announce?.(t('lesson.announce', { country: countryName(c), capital: capitalName(c) || t('lesson.capitalUnknown'), iso3: c.iso3 }));
     wire();
   }
 
@@ -205,10 +207,10 @@ export function startLesson(app, lesson) {
     game = startGame(app, {
       mode: 'lesson', region: lesson.region, difficulty: 'normal',
       session: {
-        kind: 'lesson', lesson, title: lesson.name, sideLabel: 'Quiz', doneLabel: 'Lesson complete',
+        kind: 'lesson', lesson, title: lesson.name, sideLabel: t('lesson.quiz'), doneLabel: t('lesson.complete'),
         mixed: true, untimed: true, retry: true, script, frame, back,
-        next: after ? { href: after.path, label: 'Next lesson' } : { href: '/learn/', label: 'Course' },
-        backHref: back, backLabel: lesson.region,
+        next: after ? { href: after.path, label: t('lesson.nextLesson') } : { href: '/learn/', label: t('lesson.course') },
+        backHref: back, backLabel: regionName(lesson.region),
       },
     });
   }
@@ -255,15 +257,16 @@ export function startLesson(app, lesson) {
   };
 }
 
+// The part of the world a country is filed under: its subregion, or its region when it has none.
+const whereOf = (c) => (c.subregion ? subregionName(c.subregion) : regionName(c.region));
+
 // One plain sentence that places the country: its neighbours, or that it has none.
 function whereLine(c, data) {
-  const nb = (c.borders || []).map((iso) => data.get(iso)).filter((o) => o?.sovereign).map((o) => o.name);
-  const where = c.subregion || c.region;
-  if (!nb.length) return c.island ? `An island country in ${where}. Its capital is ${c.capital}.` : `A country in ${where} with no land borders. Its capital is ${c.capital}.`;
+  const nb = (c.borders || []).map((iso) => data.get(iso)).filter((o) => o?.sovereign);
+  const vars = { where: whereOf(c), whereId: c.subregion || c.region, capital: capitalName(c), country: countryName(c), iso3: c.iso3 };
+  if (!nb.length) return t(c.island ? 'lesson.where.island' : 'lesson.where.noBorders', vars);
   const shown = nb.slice(0, 4);
-  const names = shown.length === 1 ? shown[0] : `${shown.slice(0, -1).join(', ')} and ${shown[shown.length - 1]}`;
-  const more = nb.length - shown.length;
-  return `In ${where}, next to ${names}${more > 0 ? ` and ${more} more` : ''}. Its capital is ${c.capital}.`;
+  return t('lesson.where.next', { ...vars, neighbours: shown.map(countryName), neighbourIso3: shown.map((o) => o.iso3), more: nb.length - shown.length });
 }
 
 // ---------- /review/ : countries that are due again ----------
@@ -281,15 +284,15 @@ export function startReview(app) {
     globe.idle(true);
     const seen = Object.keys(progress.get().seen).length;
     panel.render({
-      left: 'Review',
-      right: 'Nothing due',
+      left: tHtml('review.left'),
+      right: tHtml('review.nothingDue'),
       back: '/',
       body: `
-        <h2 class="place" style="--place-size:${isNarrow() ? 26 : 32}px">All caught up</h2>
-        <p class="hint">${seen ? 'Nothing is due right now.' : 'Nothing to review yet.'} A country you miss comes back here at once, then after a day, three days and two weeks, until it sticks.</p>
+        <h2 class="place" style="--place-size:${isNarrow() ? 26 : 32}px">${tHtml('review.h2')}</h2>
+        <p class="hint">${tHtml(seen ? 'review.empty.due' : 'review.empty.none')} ${tHtml('review.empty.rule')}</p>
         <div class="btn-row">
-          ${next ? `<a class="btn btn--primary" href="${next.path}">Lesson ${next.number}${icon.next}</a>` : ''}
-          <a class="btn" href="/">Sheet index</a>
+          ${next ? `<a class="btn btn--primary" href="${href(next.path)}">${tHtml('lesson.number', { number: next.number })}${icon.next}</a>` : ''}
+          <a class="btn" href="${href('/')}">${tHtml('common.sheetIndex')}</a>
         </div>`,
     });
     return { stop() {} };
@@ -305,10 +308,10 @@ export function startReview(app) {
   return startGame(app, {
     mode: 'review', region: 'World', difficulty: 'normal',
     session: {
-      kind: 'review', title: 'Review', sideLabel: `${batch.length} due`, doneLabel: 'Reviewed',
+      kind: 'review', title: t('review.left'), sideLabel: t('review.side', { count: batch.length }), doneLabel: t('review.done'),
       mixed: true, untimed: true, script, back: '/',
-      next: due.length > batch.length ? { href: '/review/', label: `Review ${due.length - batch.length} more` } : next ? { href: next.path, label: `Lesson ${next.number}` } : null,
-      backHref: '/', backLabel: 'Sheet index',
+      next: due.length > batch.length ? { href: '/review/', label: t('review.more', { count: due.length - batch.length }) } : next ? { href: next.path, label: t('lesson.number', { number: next.number }) } : null,
+      backHref: '/', backLabel: t('common.sheetIndex'),
     },
   });
 }

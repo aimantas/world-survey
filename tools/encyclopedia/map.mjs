@@ -72,7 +72,18 @@ function splitName(name, max = 13) {
   return best[1];
 }
 
-export function createMapper(topo, countries, marine) {
+// `text` holds what a map prints in words, so a page in another language passes its own: upper (label
+// capitals), km (the scale bar), water (a sea's English name to its name in the language) and the two titles.
+// `countries` carry the names to print in `name`. The defaults are English.
+export function createMapper(topo, countries, marine, text = {}) {
+  const TEXT = {
+    upper: (s) => s.toUpperCase(),
+    km: (km) => `${int(km)} km`,
+    water: (name) => name,
+    countryTitle: (c) => `Locator map of ${c.name}`,
+    regionTitle: (region, n) => `Map of the ${n} countries of ${region}`,
+    ...text,
+  };
   const byIso = new Map(countries.map((c) => [c.iso3, c]));
   const pre = presimplify(topo, sphericalTriangleArea);
   const geoms = topo.objects.countries.geometries;
@@ -164,7 +175,7 @@ export function createMapper(topo, countries, marine) {
     let bars = '';
     for (let i = 0; i < 4; i += 2) bars += `<rect x="${(x + i * seg).toFixed(1)}" y="${y}" width="${seg.toFixed(1)}" height="7"/>`;
     return {
-      svg: `<g class="m-sb"><rect class="m-sb__o" x="${x}" y="${y}" width="${len.toFixed(1)}" height="7"/>${bars}<text x="${x}" y="${y - 8}">0</text><text x="${(x + len).toFixed(1)}" y="${y - 8}" text-anchor="end">${int(km)} km</text></g>`,
+      svg: `<g class="m-sb"><rect class="m-sb__o" x="${x}" y="${y}" width="${len.toFixed(1)}" height="7"/>${bars}<text x="${x}" y="${y - 8}">0</text><text x="${(x + len).toFixed(1)}" y="${y - 8}" text-anchor="end">${esc(TEXT.km(km))}</text></g>`,
       box: { x0: x - 6, x1: x + len + 8, y0: y - 30, y1: y + 14 },
     };
   }
@@ -276,7 +287,7 @@ export function createMapper(topo, countries, marine) {
 
     // Subject label.
     if (opts.label) {
-      const lines = splitName(opts.label.name.toUpperCase(), 14);
+      const lines = splitName(TEXT.upper(opts.label.name), 14);
       const [w, h] = labelDims(lines, 't');
       const f = opts.label.iso3 ? geo.feature(opts.label.iso3) : null;
       const v = f ? visible(lpath, f) : null;
@@ -329,7 +340,7 @@ export function createMapper(topo, countries, marine) {
       const island = k.kind === 'o' && opts.isolated && k.v.area < (W * H) / 60;
       if (island && (k.v.area < 6 || islandLabels >= 6)) continue;
       const kind = island ? 'i' : k.kind === 'o' ? 'o' : 'n';
-      const lines = splitName(k.c.name.toUpperCase());
+      const lines = splitName(TEXT.upper(k.c.name));
       const [w, h] = labelDims(lines, kind);
       if (kind === 'o' && k.v.area < Math.max((W * H) / 60, w * h * 1.2)) continue;
       const [x, y] = k.v.pt;
@@ -343,7 +354,7 @@ export function createMapper(topo, countries, marine) {
       if (at && island) islandLabels++;
     }
     for (const { c, p } of smallMembers) {
-      const lines = splitName(c.name.toUpperCase(), 12);
+      const lines = splitName(TEXT.upper(c.name), 12);
       const [w, h] = labelDims(lines, 'i');
       const [x, y] = p;
       const at = L.tryPlace([[x + 12 + w / 2, y], [x - 12 - w / 2, y], [x, y - 12 - h / 2], [x, y + 12 + h / 2]], w, h);
@@ -362,7 +373,7 @@ export function createMapper(topo, countries, marine) {
     let placedWater = 0;
     for (const wtr of wl) {
       if (placedWater >= 3) break;
-      const lines = splitName(wtr.name, 16);
+      const lines = splitName(TEXT.water(wtr.name), 16);
       const [w, h] = labelDims(lines, 'w', true);
       if (wtr.v.dist < h * 0.75) continue;
       const [x, y] = wtr.v.pt;
@@ -460,7 +471,7 @@ export function createMapper(topo, countries, marine) {
       rings: tinyHere ? [{ latLng: c.labelLatLng }] : [],
       isolated: c.borders.length === 0,
       label: { iso3: c.inMap ? c.iso3 : null, name: c.name, latLng: c.labelLatLng },
-      title: `Locator map of ${c.name}`,
+      title: TEXT.countryTitle(c),
     });
     return { ...r, centre };
   }
@@ -474,7 +485,7 @@ export function createMapper(topo, countries, marine) {
       centre,
       scale,
       group: members.map((c) => c.iso3),
-      title: `Map of the ${members.length} countries of ${region}`,
+      title: TEXT.regionTitle(region, members.length),
     });
     return { ...r, centre };
   }

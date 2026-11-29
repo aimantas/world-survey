@@ -2,6 +2,8 @@
 // the cache answers only when the network does not, which makes the game playable offline after one visit.
 const VERSION = '__VERSION__';
 const CORE = __CORE__;
+// Languages with a home shell of their own in CORE (/de/, /es/ ...). English is the unprefixed one.
+const LOCALES = __LOCALES__;
 const CACHE = `ws-${VERSION}`;
 // Zoom detail and the 8k relief are large and fetched on demand: they are never stored.
 const SKIP = /\/assets\/(elevation-18k-|relief-8k)/;
@@ -37,9 +39,11 @@ async function respond(request) {
   } catch (err) {
     const hit = await cache.match(request, { ignoreSearch: true });
     if (hit) return hit;
-    // Any game URL can boot from the home shell: the router reads the address.
+    // Any game URL can boot from a home shell: the router reads the address, and so does the language.
+    // An address under a language prefix starts from that language's shell, any other from the English one.
     if (navigation) {
-      const shell = await cache.match('/');
+      const prefix = new URL(request.url).pathname.split('/')[1];
+      const shell = (LOCALES.includes(prefix) && (await cache.match(`/${prefix}/`))) || (await cache.match('/'));
       if (shell) return shell;
     }
     throw err;

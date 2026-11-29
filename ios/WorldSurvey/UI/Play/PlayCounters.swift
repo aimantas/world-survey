@@ -6,14 +6,14 @@ struct PlayCounters: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            cell("Round", session.total.map { "\(session.roundNumber)/\($0)" } ?? "\(session.roundNumber)")
+            cell(String(localized: "Round"), session.total.map { "\(session.roundNumber)/\($0)" } ?? "\(session.roundNumber)")
             divider
             if session.config.mode == .higherLower {
-                cell("In a row", "\(session.streak)")
+                cell(String(localized: "In a row"), "\(session.streak)")
             } else {
-                cell("Score", session.score.formatted())
+                cell(String(localized: "Score"), session.score.formatted())
                 divider
-                cell(session.config.mode == .streak ? "Streak ×\(session.multiplier.formatted())" : "Streak", "\(session.streak)")
+                cell(session.config.mode == .streak ? String(localized: "Streak ×\(session.multiplier.formatted())") : String(localized: "Streak"), "\(session.streak)")
             }
             divider
             VStack(alignment: .leading, spacing: 2) {

@@ -30,12 +30,12 @@ struct ResultRow: View {
         .padding(.vertical, 7)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.hair).frame(height: 1) }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(result.round.country.name), \(result.correct ? "correct" : "missed"), \(result.points) points")
+        .accessibilityLabel(result.correct ? String(localized: "\(result.round.country.name), correct, \(result.points) points") : String(localized: "\(result.round.country.name), missed, \(result.points) points"))
     }
 
     private var detail: String {
         if let km = result.km, km > 0 { return units.format(km: km) }
-        if result.round.kind == .higherLower { return result.correct ? "right" : "wrong" }
-        return "\((result.ms / 1000).formatted(.number.precision(.fractionLength(1)))) s"
+        if result.round.kind == .higherLower { return result.correct ? String(localized: "right") : String(localized: "wrong") }
+        return String(localized: "\(Figures.decimal(result.ms / 1000)) s")
     }
 }

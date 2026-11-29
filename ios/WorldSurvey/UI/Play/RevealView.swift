@@ -28,7 +28,7 @@ struct RevealView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         PlaceName(country.name, style: .title3)
                         if let subregion = country.subregion {
-                            Text(subregion)
+                            Text(model.data.subregionName(subregion))
                                 .font(.note(.subheadline))
                                 .foregroundStyle(Theme.waterInk)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -71,7 +71,7 @@ struct RevealView: View {
                         .frame(minHeight: 44)
                 }
                 Button(action: next) {
-                    Label(session.isLastRound ? "Results" : "Next", systemImage: "arrow.right")
+                    Label(session.isLastRound ? String(localized: "Results") : String(localized: "Next"), systemImage: "arrow.right")
                         .labelStyle(TrailingIconLabelStyle())
                         .lineLimit(1)
                         .fixedSize()
@@ -88,42 +88,41 @@ struct RevealView: View {
     }
 
     private var stamp: (text: String, color: Color) {
-        if result.correct { return (result.newlySurveyed ? "Surveyed" : "Correct", Theme.surveyed) }
-        if result.grade == .close { return ("Close", Theme.amber) }
-        return ("Missed", Theme.overprint)
+        if result.correct { return (result.newlySurveyed ? String(localized: "Surveyed") : String(localized: "Correct"), Theme.surveyed) }
+        if result.grade == .close { return (String(localized: "stamp.close", defaultValue: "Close", comment: "Stamp on a near miss"), Theme.amber) }
+        return (String(localized: "Missed"), Theme.overprint)
     }
 
     private var verdict: AttributedString {
         let units = model.progress.units
-        let seconds = (result.ms / 1000).formatted(.number.precision(.fractionLength(1)))
+        let seconds = Figures.decimal(result.ms / 1000)
         var text: AttributedString
         switch result.round.kind {
         case .find, .flagHunt:
             if result.correct {
-                text = AttributedString(result.newlySurveyed ? "Found in \(seconds) s. It prints in colour from now on." : "Found in \(seconds) s.")
+                text = AttributedString(result.newlySurveyed ? String(localized: "Found in \(seconds) s. It prints in colour from now on.") : String(localized: "Found in \(seconds) s."))
             } else if let picked = result.picked, let km = result.km {
-                text = AttributedString("You picked ") + bold(picked.name) + AttributedString(", \(units.format(km: km)) off.")
+                text = Phrases.pickedOff(picked, distance: units.format(km: km))
             } else {
-                text = AttributedString("Not found.")
+                text = AttributedString(String(localized: "Not found."))
             }
         case .capitalPin:
-            let km = result.km ?? 0
-            text = AttributedString("Your pin landed ") + bold(units.format(km: km)) + AttributedString(" from \(country.capital ?? "the capital").")
+            text = Phrases.pinLanded(country, distance: units.format(km: result.km ?? 0))
         case .nameIt, .flagQuiz:
             if result.correct {
-                text = AttributedString("Right in \(seconds) s.")
+                text = AttributedString(String(localized: "Right in \(seconds) s."))
             } else if let picked = result.picked {
-                text = AttributedString("You picked ") + bold(picked.name) + AttributedString(".")
+                text = Phrases.picked(picked, answer: country)
             } else {
-                text = AttributedString("Missed.")
+                text = AttributedString(String(localized: "Missed."))
             }
         case .capitalQuiz:
             if result.correct {
-                text = bold(country.capital ?? "") + AttributedString(" is the capital.")
-            } else if let picked = result.picked, let capital = picked.capital {
-                text = AttributedString("You picked ") + bold(capital) + AttributedString(", the capital of \(picked.name). Here it is ") + bold(country.capital ?? "") + AttributedString(".")
+                text = Phrases.capitalRight(country)
+            } else if let picked = result.picked, picked.capital != nil {
+                text = Phrases.capitalWrong(picked: picked, answer: country)
             } else {
-                text = AttributedString("Missed.")
+                text = AttributedString(String(localized: "Missed."))
             }
         case .higherLower:
             text = AttributedString("")
@@ -131,21 +130,15 @@ struct RevealView: View {
         return text
     }
 
-    private func bold(_ string: String) -> AttributedString {
-        var part = AttributedString(string)
-        part.font = .subheadline.weight(.bold)
-        return part
-    }
-
     private var pointsNote: String {
         if result.correct {
             var parts: [String] = []
             if session.config.mode == .streak, session.streak > 1, Scoring.streakMultiplier(session.streak - 1) > 1 {
-                parts.append("×\(Scoring.streakMultiplier(session.streak - 1).formatted()) streak")
+                parts.append(String(localized: "×\(Scoring.streakMultiplier(session.streak - 1).formatted()) streak"))
             }
-            if result.timeBonus > 0 { parts.append("\(result.timeBonus) time bonus") }
-            return parts.isEmpty ? "points" : parts.joined(separator: " · ")
+            if result.timeBonus > 0 { parts.append(String(localized: "\(result.timeBonus.formatted()) time bonus")) }
+            return parts.isEmpty ? String(localized: "points") : parts.joined(separator: " · ")
         }
-        return result.points > 0 ? "near miss" : "no points"
+        return result.points > 0 ? String(localized: "near miss") : String(localized: "no points")
     }
 }

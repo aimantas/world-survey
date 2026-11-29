@@ -1,7 +1,20 @@
 // World Survey reference pages: progressive enhancement only. The full tables and the flag sheet are in the
 // HTML; this adds column sorting, a region filter and a name filter on top of them.
+//
+// The words it prints are English unless the page hands over its own: a page in another language puts them on
+// the enhanced element as JSON in data-words ({ all, region, name, country, capital, shown, regions }), written
+// by the page builders from the page catalog (tools/i18n). Rows keep the English region in data-region; `regions`
+// maps it to the name to show.
 (function () {
   'use strict';
+  var EN = { all: 'All', region: 'Filter by region', name: 'Filter by name', country: 'Filter by country', capital: 'Filter by country or capital', shown: '{shown} of {total} shown', regions: {} };
+  function words(node) {
+    var own = {};
+    try { own = JSON.parse(node.getAttribute('data-words') || '{}') || {}; } catch (e) { own = {}; }
+    var out = {};
+    for (var k in EN) out[k] = own[k] || EN[k];
+    return out;
+  }
   var fold = function (s) { return (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
   var el = function (tag, props) { var n = document.createElement(tag); for (var k in props) n[k] = props[k]; return n; };
 
@@ -19,7 +32,7 @@
         if (ok) shown++;
       });
       (opts.groups || []).forEach(function (g) { g.hidden = !g.querySelector(opts.itemSelector + ':not([hidden])'); });
-      out.textContent = shown === items.length ? '' : shown + ' of ' + items.length + ' shown';
+      out.textContent = shown === items.length ? '' : opts.words.shown.replace('{shown}', shown).replace('{total}', items.length);
     }
 
     var regions = [];
@@ -36,9 +49,9 @@
       regions.sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); });
       var seg = el('div', { className: 'seg' });
       seg.setAttribute('role', 'group');
-      seg.setAttribute('aria-label', 'Filter by region');
+      seg.setAttribute('aria-label', opts.words.region);
       [''].concat(regions).forEach(function (r) {
-        var b = el('button', { type: 'button', textContent: r || 'All' });
+        var b = el('button', { type: 'button', textContent: r ? opts.words.regions[r] || r : opts.words.all });
         b.setAttribute('aria-pressed', r === '' ? 'true' : 'false');
         b.addEventListener('click', function () {
           region = r;
@@ -49,8 +62,8 @@
       });
       bar.appendChild(seg);
     }
-    var input = el('input', { type: 'search', placeholder: opts.placeholder || 'Filter by name' });
-    input.setAttribute('aria-label', opts.placeholder || 'Filter by name');
+    var input = el('input', { type: 'search', placeholder: opts.placeholder || opts.words.name });
+    input.setAttribute('aria-label', opts.placeholder || opts.words.name);
     input.addEventListener('input', function () { query = fold(input.value.trim()); apply(); });
     bar.appendChild(input);
     bar.appendChild(out);
@@ -94,11 +107,13 @@
   }
 
   Array.prototype.forEach.call(document.querySelectorAll('[data-enhance]'), function (node) {
+    var t = words(node);
     if (node.tagName === 'TABLE') {
       sortable(node);
       tools(node.closest('.table-wrap') || node, Array.prototype.slice.call(node.tBodies[0].rows), {
         itemSelector: 'tr',
-        placeholder: node.querySelector('td.cp') ? 'Filter by country or capital' : 'Filter by country',
+        words: t,
+        placeholder: node.querySelector('td.cp') ? t.capital : t.country,
       });
     } else {
       var sel = node.getAttribute('data-items');
@@ -106,7 +121,8 @@
         inside: true,
         itemSelector: sel.split(' ').pop(),
         groups: Array.prototype.slice.call(document.querySelectorAll(node.getAttribute('data-groups'))),
-        placeholder: 'Filter by country',
+        words: t,
+        placeholder: t.country,
       });
     }
   });

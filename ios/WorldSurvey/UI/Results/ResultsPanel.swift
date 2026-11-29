@@ -9,19 +9,19 @@ struct ResultsPanel: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            PanelHeader(title: "Survey report", detail: summary.config.title) {
+            PanelHeader(title: String(localized: "Survey report"), detail: summary.config.title) {
                 model.goHome()
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .bottom) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(isCounted ? "In a row" : "Score").fieldLabelStyle()
+                            Text(isCounted ? String(localized: "In a row") : String(localized: "Score")).fieldLabelStyle()
                             Text(summary.score.formatted())
                                 .font(.measure(.largeTitle, weight: .bold))
                                 .foregroundStyle(Theme.ink)
                             if summary.isRecord {
-                                Text(summary.previousRecord > 0 ? "New record. Was \(summary.previousRecord.formatted())." : "First record on this sheet.")
+                                Text(summary.previousRecord > 0 ? String(localized: "New record. Was \(summary.previousRecord.formatted()).") : String(localized: "First record on this sheet."))
                                     .font(.note(.subheadline))
                                     .foregroundStyle(Theme.surveyed)
                             } else if summary.previousRecord > 0 {
@@ -38,12 +38,12 @@ struct ResultsPanel: View {
                         .padding(.vertical, 4)
                         .padding(.leading, 4)
 
-                    HStack(spacing: 0) {
-                        figure("Correct", "\(summary.correctCount)/\(summary.results.count)")
-                        figure("Best run", "\(summary.bestStreak)")
-                        figure("Avg time", "\(summary.averageSeconds.formatted(.number.precision(.fractionLength(1)))) s")
+                    HStack(alignment: .bottom, spacing: 8) {
+                        figure(String(localized: "Correct"), "\(summary.correctCount)/\(summary.results.count)")
+                        figure(String(localized: "Best run"), "\(summary.bestStreak)")
+                        figure(String(localized: "Avg time"), String(localized: "\(Figures.decimal(summary.averageSeconds)) s"))
                         if summary.newlySurveyed > 0 {
-                            figure("Surveyed", "+\(summary.newlySurveyed)")
+                            figure(String(localized: "Surveyed"), "+\(summary.newlySurveyed)")
                         }
                     }
                     .padding(.vertical, 8)
@@ -52,7 +52,7 @@ struct ResultsPanel: View {
                     .overlay(alignment: .bottom) { Rectangle().fill(Theme.hair).frame(height: 1) }
 
                     if summary.config.mode == .lesson {
-                        Text(summary.lessonFirstTime ? "Lesson complete. The next one is open in the field course." : "Lesson repeated. Your best result is kept.")
+                        Text(summary.lessonFirstTime ? String(localized: "Lesson complete. The next one is open in the field course.") : String(localized: "Lesson repeated. Your best result is kept."))
                             .font(.note(.subheadline))
                             .foregroundStyle(Theme.waterInk)
                     }
@@ -129,9 +129,9 @@ struct ResultsPanel: View {
 
     private var againTitle: String {
         switch summary.config.mode {
-        case .daily, .review, .practice: "Done"
-        case .lesson: model.nextLesson == nil ? "Done" : "Next lesson"
-        default: "Again"
+        case .daily, .review, .practice: String(localized: "Done")
+        case .lesson: model.nextLesson == nil ? String(localized: "Done") : String(localized: "Next lesson")
+        default: String(localized: "Again")
         }
     }
 
@@ -148,7 +148,8 @@ struct ResultsPanel: View {
 
     private func figure(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label).fieldLabelStyle().lineLimit(1)
+            // Two lines for long labels ("Meilleure série", "Längste Serie") instead of running into the next.
+            Text(label).fieldLabelStyle().lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
             Text(value)
                 .font(.measure(.callout))
                 .foregroundStyle(Theme.ink)

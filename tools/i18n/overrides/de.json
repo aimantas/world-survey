@@ -1,0 +1,139 @@
+{
+  "countries": {
+    "CIV": {
+      "name": "Elfenbeinküste"
+    },
+    "COD": {
+      "name": "Demokratische Republik Kongo"
+    },
+    "COG": {
+      "name": "Republik Kongo"
+    },
+    "PSE": {
+      "name": "Palästina"
+    },
+    "CPV": {
+      "name": "Kap Verde"
+    },
+    "TLS": {
+      "name": "Osttimor"
+    },
+    "BRN": {
+      "name": "Brunei"
+    },
+    "MDA": {
+      "name": "Moldau",
+      "capital": "Chișinău"
+    },
+    "USA": {
+      "name": "USA"
+    },
+    "KWT": {
+      "capital": "Kuwait-Stadt"
+    },
+    "MNG": {
+      "capital": "Ulan-Bator"
+    },
+    "NOR": {
+      "capital": "Oslo"
+    },
+    "NGA": {
+      "capital": "Abuja"
+    },
+    "YEM": {
+      "capital": "Sanaa"
+    },
+    "ATG": {
+      "capital": "Saint John’s"
+    },
+    "GNQ": {
+      "capital": "Malabo"
+    },
+    "SDN": {
+      "capital": "Khartum"
+    },
+    "TKM": {
+      "capital": "Aschgabat"
+    },
+    "HKG": {
+      "name": "Hongkong"
+    },
+    "MAC": {
+      "name": "Macau"
+    },
+    "CYN": {
+      "name": "Nordzypern"
+    },
+    "KAS": {
+      "name": "Siachen-Gletscher"
+    },
+    "ATC": {
+      "name": "Ashmore- und Cartierinseln"
+    },
+    "IOA": {
+      "name": "Australische Territorien im Indischen Ozean"
+    }
+  },
+  "subregions": {
+    "Central Europe": "Mitteleuropa",
+    "Southeast Europe": "Südosteuropa",
+    "Central America": "Zentralamerika",
+    "North America": "Nordamerika",
+    "Micronesia": "Mikronesien"
+  },
+  "languages": {
+    "Belizean Creole": "Belize-Kreolisch",
+    "Berber": "Berberisch",
+    "Carolinian": "Karolinisch",
+    "Chewa": "Chichewa",
+    "Comorian": "Komorisch",
+    "Fijian": "Fidschianisch",
+    "Hassaniya": "Hassania",
+    "Kikongo": "Kikongo",
+    "Kirundi": "Kirundi",
+    "Marshallese": "Marshallesisch",
+    "Mauritian Creole": "Mauritius-Kreolisch",
+    "Moldavian": "Moldauisch",
+    "Montenegrin": "Montenegrinisch",
+    "New Zealand Sign Language": "Neuseeländische Gebärdensprache",
+    "Niuean": "Niueanisch",
+    "Palauan": "Palauisch",
+    "Sami": "Samisch",
+    "Tok Pisin": "Tok Pisin",
+    "Tshiluba": "Tschiluba",
+    "Upper Guinea Creole": "Guineabissauisches Kreol",
+    "Zimbabwean Sign Language": "Simbabwische Gebärdensprache",
+    "Sotho": "Sesotho",
+    "Southern Sotho": "Süd-Sotho"
+  },
+  "currencies": {
+    "KID": "Kiribati-Dollar",
+    "TVD": "Tuvalu-Dollar",
+    "ZWB": "Simbabwe-Bond-Dollar",
+    "BAM": "Konvertible Mark",
+    "BYN": "Belarussischer Rubel",
+    "CVE": "Kap-Verde-Escudo",
+    "LSL": "Lesothischer Loti",
+    "SLL": "Sierra-leonischer Leone",
+    "ZMW": "Sambischer Kwacha"
+  },
+  "peaks": {
+    "Ismoil Somoni Peak": "Pik Ismoil Somoni",
+    "Jengish Chokusu": "Dschengisch Tschokusu",
+    "Jebel Jais": "Dschabal Dschais",
+    "Mont Nabemba": "Mont Nabemba",
+    "Mont Ngaoui": "Mont Ngaoui",
+    "Ojos del Salado": "Ojos del Salado",
+    "Mount Olympus": "Olymp",
+    "Halti": "Halti",
+    "Carrauntoohil": "Carrauntoohil",
+    "Mount Kenya": "Mount Kenya",
+    "Qurnat as Sawda'": "Qurnat as-Sauda",
+    "Jbel Toubkal": "Toubkal",
+    "Mulanje Massif": "Mulanje-Massiv",
+    "Brandberg": "Brandberg",
+    "Aoraki / Mount Cook": "Aoraki/Mount Cook",
+    "Mount Apo": "Mount Apo",
+    "Deriba Caldera": "Deriba-Caldera"
+  }
+}

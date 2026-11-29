@@ -29,6 +29,7 @@ final class AppModel {
     let progress: ProgressStore
     let globe: GlobeController
     let feedback = Feedback()
+    let gameCenter = GameCenter()
 
     var screen = Screen.home
     private(set) var tab = HomeTab.play
@@ -119,6 +120,10 @@ final class AppModel {
 
     func showResults() {
         screen = .results
+        if let summary = session?.summary {
+            gameCenter.gameFinished(mode: summary.config.mode, score: summary.score, run: summary.bestStreak,
+                                    surveyed: progress.state.surveyedCount, newMedals: summary.newMedals.map(\.id))
+        }
     }
 
     func openLesson(_ lesson: Lesson) {
@@ -159,6 +164,13 @@ final class AppModel {
         stageAtlas(country)
         if country.sovereign { progress.visit(country.iso3) }
         feedback.play(.tap)
+    }
+
+    /// Back from a survey card to the list of all countries.
+    func closeAtlasCard() {
+        atlasSelection = nil
+        globe.clear()
+        globe.zoomOut()
     }
 
     /// Sets the globe up for the current tab. On every tab a tap on a country opens it in the Atlas.

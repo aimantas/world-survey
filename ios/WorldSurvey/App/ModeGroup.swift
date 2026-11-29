@@ -21,12 +21,12 @@ enum ModeGroup: String, CaseIterable, Identifiable {
     /// Two short lines for a half-width tile.
     var tileBlurb: String {
         switch self {
-        case .find: "Tap the named country on the globe."
-        case .nameIt: "The globe marks a country. Name it."
-        case .capitals: "Pick the capital, or pin it on the map."
-        case .flags: "Name the flag, beat lookalikes, find its home."
-        case .higherLower: "Which has more people, land or money?"
-        case .streak: "Mixed rounds. One miss ends the run."
+        case .find: String(localized: "Tap the named country on the globe.")
+        case .nameIt: String(localized: "The globe marks a country. Name it.")
+        case .capitals: String(localized: "Pick the capital, or pin it on the map.")
+        case .flags: String(localized: "Name the flag, beat lookalikes, find its home.")
+        case .higherLower: String(localized: "Which has more people, land or money?")
+        case .streak: String(localized: "Mixed rounds. One miss ends the run.")
         }
     }
 
@@ -37,12 +37,12 @@ enum ModeGroup: String, CaseIterable, Identifiable {
 
     var name: String {
         switch self {
-        case .find: "Find it"
-        case .nameIt: "Name it"
-        case .capitals: "Capitals"
-        case .flags: "Flags"
-        case .higherLower: "Higher or lower"
-        case .streak: "Streak"
+        case .find: String(localized: "Find it")
+        case .nameIt: String(localized: "Name it")
+        case .capitals: String(localized: "Capitals")
+        case .flags: String(localized: "Flags")
+        case .higherLower: String(localized: "Higher or lower")
+        case .streak: String(localized: "Streak")
         }
     }
 
@@ -50,9 +50,9 @@ enum ModeGroup: String, CaseIterable, Identifiable {
         switch self {
         case .find: GameMode.find.blurb
         case .nameIt: GameMode.nameIt.blurb
-        case .capitals: "Pick the capital from four, or drop a pin on it."
-        case .flags: "Flag quiz, lookalikes, or find the flag on the globe."
-        case .higherLower: "Population, area, GDP, life expectancy, density or neighbours."
+        case .capitals: String(localized: "Pick the capital from four, or drop a pin on it.")
+        case .flags: String(localized: "Flag quiz, lookalikes, or find the flag on the globe.")
+        case .higherLower: String(localized: "Population, area, GDP, life expectancy, density or neighbours.")
         case .streak: GameMode.streak.blurb
         }
     }

@@ -32,6 +32,25 @@
   font-weight: 100 800;
   src: url(assets/fonts/jetbrains-mono-latin-wght-normal.woff2) format('woff2-variations');
 }
+/* The letters of Latin Extended-A in the italic and the figures face too (ą č ę ė į š ų ū ž): Lithuanian has
+   one in most words, and without these files each was drawn from the fallback font, inside the word. Declared
+   after the Latin file, so a letter of this range is taken from here; a page without one never asks for it. */
+@font-face {
+  font-family: 'Source Serif 4 Variable';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url(assets/fonts/source-serif-4-latin-ext-wght-italic.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'JetBrains Mono Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url(assets/fonts/jetbrains-mono-latin-ext-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
 
 :root {
   --paper: #f4f5f0;
@@ -260,6 +279,78 @@ img { display: block; max-width: 100%; }
 .icon-btn[aria-pressed='false'] .i-off { display: block; }
 .icon-btn:hover { border-color: var(--overprint); }
 
+/* ---------- Language picker: one more control in the masthead ---------- */
+
+/* A button with the current language's code that opens the five languages as a ruled list of links.
+   Built on <details>, so it opens from the keyboard and reads as a disclosure. */
+.lang, .lang__menu { position: relative; }
+.lang__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--ctl-sm);
+  padding: 0 9px 0 11px;
+  background: var(--card);
+  border: 1px solid var(--ink);
+  font: var(--label);
+  font-size: 13px;
+  font-stretch: 68%;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.lang__button::-webkit-details-marker { display: none; }
+.lang__caret { width: 10px; height: 10px; flex: none; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.25s var(--ease-out); }
+.lang__menu[open] .lang__caret { transform: rotate(180deg); }
+.lang__button:hover, .lang__menu[open] .lang__button { border-color: var(--overprint); }
+.lang__list {
+  position: absolute;
+  /* Below the masthead's double rule, not across it. */
+  top: calc(100% + (var(--head-h) - var(--ctl-sm)) / 2 + 9px);
+  right: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 164px;
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+}
+.lang__list li + li { border-top: 1px solid var(--hair); }
+.lang__list a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 16px 0 12px;
+  font-weight: 560;
+  font-size: 14.5px;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+}
+/* The benchmark triangle marks the rows; the language in use carries the overprint. */
+.lang__list a::before {
+  content: '';
+  width: 9px;
+  height: 8px;
+  flex: none;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  background: var(--hair);
+  transition: background 0.15s, transform 0.25s var(--ease-out);
+}
+.lang__list a:hover { background: var(--overprint-soft); color: var(--overprint-deep); }
+.lang__list a:hover::before { background: var(--overprint); transform: scale(1.3); }
+.lang__list a:focus-visible { outline-offset: -3px; }
+.lang__list a[aria-current='true'] { font-weight: 700; }
+.lang__list a[aria-current='true']::before { background: var(--overprint); }
+/* An open list lies over everything else on the sheet, the title block included. */
+.masthead.has-menu { z-index: 7; }
+
 /* ---------- Title block (the panel) ---------- */
 
 .titleblock {
@@ -297,6 +388,16 @@ img { display: block; max-width: 100%; }
   flex: none;
 }
 .tb-head__right { color: var(--ink-2); font-weight: 560; }
+/* The header label is the screen's <h1> (see src/ui/panel.js): it keeps the label's look. */
+.tb-head__title { display: flex; align-items: center; min-width: 0; margin: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; }
+/* The page's pre-rendered introduction, kept as a collapsed note at the foot of the title block. */
+.page-note { flex: none; border-top: 1px solid var(--hair); padding: 7px 16px 8px; color: var(--ink-2); }
+.page-note summary { cursor: pointer; list-style: none; font: var(--label); font-stretch: 76%; letter-spacing: 0.16em; text-transform: uppercase; }
+.page-note summary::-webkit-details-marker { display: none; }
+.page-note summary::after { content: ' +'; }
+.page-note[open] summary::after { content: ' \2212'; }
+.page-note[open] { max-height: 34vh; overflow-y: auto; overscroll-behavior: contain; }
+.page-note p { margin: 8px 0 0; max-width: 60ch; font-size: 14px; line-height: 1.45; }
 .tb-head__back {
   border: 0;
   background: none;
@@ -671,7 +772,7 @@ button.chip:hover { border-color: var(--overprint); color: var(--overprint-deep)
   padding-bottom: 16px;
   border-bottom: 1px solid var(--ink);
 }
-.expedition h1 {
+.expedition h1, .expedition .h1 {
   grid-column: 1 / -1;
   margin: 0;
   font-weight: 700;
@@ -1301,7 +1402,7 @@ ol.seo-shell__list, .seo-shell__list--lesson { grid-template-columns: 1fr; }
 .index__row .index__blurb { min-width: 0; }
 
 /* The home sheet holds the day, the course and six modes without scrolling on a laptop. */
-.expedition h1 { font-size: clamp(21px, 1.9vw, 27px); }
+.expedition h1, .expedition .h1 { font-size: clamp(21px, 1.9vw, 27px); }
 .index button { padding-top: 8px; padding-bottom: 8px; }
 .index button::before { top: 14px; }
 
@@ -1362,3 +1463,45 @@ button.marginalia__scales:hover .scalebar__labels, button.marginalia__scales:hov
 /* Install appears only where the browser offers it. */
 .install-link { display: none; color: var(--overprint-deep); }
 .can-install .install-link { display: inline; }
+
+/* ---------- The masthead with its language picker, at every width ---------- */
+
+/* Five controls share the strip with the wordmark and the nav. As the sheet narrows the strip tightens in
+   steps, so no control is ever pushed past the neatline: labels go first, then spacing, then the
+   wordmark's lettering. */
+@media (min-width: 761px) and (max-width: 1000px) {
+  .masthead { gap: var(--s4); padding: 0 var(--s3) 0 var(--s4); }
+  .wordmark { padding-right: var(--s4); }
+  .masthead__nav { gap: var(--s4); }
+  .meter__label { display: none; }
+  .meter { grid-template-columns: auto; }
+}
+@media (min-width: 761px) and (max-width: 860px) {
+  .masthead { gap: var(--s3); }
+  .wordmark { gap: 8px; padding-right: var(--s3); }
+  .wordmark__text { font-size: 13px; letter-spacing: 0.14em; }
+  .masthead__nav { gap: var(--s3); }
+  .masthead__nav a { font-size: 12.5px; }
+}
+@media (max-width: 760px) {
+  /* On phones the picker is a square like the buttons beside it: the code alone. */
+  .lang__button { width: var(--ctl-sm); padding: 0; justify-content: center; font-size: 12.5px; }
+  .lang__caret { display: none; }
+  .lang__list a { min-height: 44px; }
+}
+@media (max-width: 500px) {
+  .meter__label { display: none; }
+  .meter { grid-template-columns: auto; }
+}
+@media (max-width: 440px) {
+  .masthead { gap: 6px; padding-left: 8px; }
+  .masthead__tools { gap: 5px; }
+  .wordmark { gap: 8px; }
+  .wordmark__text { font-size: 11px; letter-spacing: 0.1em; }
+  .meter { padding: 0 5px; }
+  .meter__value { font-size: 11px; }
+}
+/* The narrowest phones keep the globe mark as the way home; its name stays for screen readers. */
+@media (max-width: 389px) {
+  .wordmark__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}

@@ -2,6 +2,32 @@
 
 Builds `data/world.json`, `data/countries.json`, `assets/flags/`, `assets/relief-*`, `assets/elevation-2k.png` and `assets/coast-sdf-2k.png` for the geography globe (contract: `PLAN.md` §4 and §4.1). This folder is never shipped.
 
+The static pages have their own data steps, each with a README: `encyclopedia/` (`data/encyclopedia.json`: six more World Bank figures and derived geography) and `facts/` (`data/facts.json`: 25 more World Bank figures, highest point and driving side from Wikidata, and the members of 14 international organisations, each checked before it is published). Neither file is shipped; the page generators read them.
+
+The pages themselves are written by three generators, in this order, each in every language of `src/i18n/locales.js`: `encyclopedia/` (country pages), `reference/` (lists, comparisons, hubs) and `seo/` (the shells of the game, the site map page, `sitemap.xml`, `robots.txt`, `llms.txt`). They hold layout and data only. Every word a page prints is in `i18n/`: A fourth step, `entitymap/`, then writes the site's EntityMap (`entitymap.json`, its shards and `entitymap.html`) from the English pages; it has its own README and verifier.
+
+| File in `tools/i18n/` | Role |
+| --- | --- |
+| `README.md` | The language contract: locales, URLs, what every page carries, rules for translators |
+| `en.mjs` | All English text of the static pages: named exports, strings and sentence functions. The English grammar helpers (articles, ordinals, plurals) are in it too and are not exported |
+| `de.mjs`, `es.mjs`, `pt.mjs`, `fr.mjs` | The same exports in each language. A missing export prints in English |
+| `format.mjs` | `formatters(locale)`: numbers, percentages, lists, dates and alphabetical order from `Intl` |
+| `load.mjs` | `loadLocale(locale)`: the page catalog over English, the game catalog over English, `data/names.json`, the formatters, and the name helpers (`countryName`, `capitalName`, `regionName`, `languageName`, `currencyName`) |
+| `data.mjs` | The country table in a language (`localizeCountries`) and what a sentence receives for a country or a place (`countryRef`, `placeOf`); `tiers` and `fit` for titles and descriptions |
+| `pages.mjs` | Where a language's files go, the language prefix on links (`finishPage`, the one place it is added), the hreflang set, the picker; `readLanguageLayer` for the verify scripts |
+| `spawn.mjs` | Runs a builder once per language, each in its own process |
+| `check.mjs`, `samples.mjs` | Compares the catalogs with English and checks `data/names.json` (195 countries per language) |
+| `baseline.mjs` | Compares the English pages of two builds after removing the language additions |
+| `names.mjs`, `overrides/` | Build `data/names.json`: place, language and currency names in the other languages |
+
+```sh
+node tools/i18n/names.mjs                       # data/names.json, after the overrides change
+node tools/i18n/check.mjs                       # the page catalogs against English; exit 1 on a broken export
+python3 build.py                                # every language; about a minute
+node tools/i18n/baseline.mjs <old-dist> dist    # did the English pages change? (build with WS_BASELINE=1 to leave out
+                                                # the currency corrections and the thin-hub rule, which change them on purpose)
+```
+
 ## Run
 
 ```sh

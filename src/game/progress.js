@@ -36,7 +36,8 @@ export function streakOf(days, now = new Date()) {
   for (let i = playedToday ? 0 : 1; days[at(i)]; i++) current++;
   const week = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (6 - i));
-    return { date: localDay(d), played: !!days[localDay(d)], today: i === 6, letter: 'SMTWTFS'[d.getDay()] };
+    // The letter of each day is the language's business: weekdayLetter(date) in src/i18n/index.js.
+    return { date: localDay(d), played: !!days[localDay(d)], today: i === 6 };
   });
   return { current, playedToday, week };
 }

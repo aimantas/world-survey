@@ -25,8 +25,8 @@ struct GlobeView: UIViewRepresentable {
         }
 
         view.isAccessibilityElement = true
-        view.accessibilityLabel = "Relief globe"
-        view.accessibilityHint = "Drag to turn, pinch to zoom, tap a country to answer"
+        view.accessibilityLabel = String(localized: "Relief globe")
+        view.accessibilityHint = String(localized: "Drag to turn, pinch to zoom, tap a country to answer")
         view.accessibilityTraits = .allowsDirectInteraction
         return view
     }

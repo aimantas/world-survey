@@ -1,11 +1,14 @@
 // The compass in the sheet margin. The rose turns with the map's heading; the needle has a little inertia,
 // swings when you drag the globe and settles north. In a hint it swings to the target instead and the
 // readout gives the distance and direction from the centre of the view.
-import { distanceKm, formatKm } from '../game/geo.js';
-import { reducedMotion } from './dom.js';
+import { distanceKm } from '../game/geo.js';
+import { esc, reducedMotion } from './dom.js';
+import { t, distance } from '../i18n/index.js';
 
 const RAD = Math.PI / 180;
-const WINDS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const WINDS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];
+// The letter of a compass point in the page's language.
+const wind = (id) => t(`compass.${id}`);
 
 function bearing(a, b) {
   const [la1, lo1, la2, lo2] = [a[0] * RAD, a[1] * RAD, b[0] * RAD, b[1] * RAD];
@@ -29,8 +32,8 @@ function roseSvg(mini) {
     </g>`;
   const star = [0, 90, 180, 270].map((a) => point(a, 30, 6)).join('') + [45, 135, 225, 315].map((a) => point(a, 19, 4.5)).join('');
   const letters = mini
-    ? `<text x="50" y="27" class="compass__n">N</text>`
-    : `<text x="50" y="25.5" class="compass__n">N</text><text x="76" y="53.6">E</text><text x="50" y="81">S</text><text x="24" y="53.6">W</text>`;
+    ? `<text x="50" y="27" class="compass__n">${esc(wind('n'))}</text>`
+    : `<text x="50" y="25.5" class="compass__n">${esc(wind('n'))}</text><text x="76" y="53.6">${esc(wind('e'))}</text><text x="50" y="81">${esc(wind('s'))}</text><text x="24" y="53.6">${esc(wind('w'))}</text>`;
   return `
     <svg viewBox="0 0 100 100" aria-hidden="true">
       <circle class="compass__glow" cx="50" cy="50" r="49" fill="none" stroke="#c3177b" stroke-width="2.4" stroke-dasharray="3 3"/>
@@ -105,7 +108,7 @@ export function createCompass(app) {
       r.hidden = !show;
       if (show) {
         const km = distanceKm(v.center, target);
-        r.textContent = km < 30 ? 'here' : `${formatKm(km)} ${WINDS[Math.round(bearing(v.center, target) / 45) % 8]}`;
+        r.textContent = km < 30 ? t('compass.here') : t('compass.readout', { distance: distance(km), direction: wind(WINDS[Math.round(bearing(v.center, target) / 45) % 8]) });
       }
     }
   }
@@ -141,7 +144,7 @@ export function createCompass(app) {
       target = latLng;
       els.forEach((el) => {
         el.classList.add('is-hinting');
-        el.setAttribute('aria-label', 'Compass pointing toward the answer');
+        el.setAttribute('aria-label', t('compass.hinting'));
       });
       sfx.play('select');
       readout();
@@ -152,7 +155,7 @@ export function createCompass(app) {
       target = null;
       els.forEach((el) => {
         el.classList.remove('is-hinting');
-        el.setAttribute('aria-label', 'Compass. Press to turn the map north up.');
+        el.setAttribute('aria-label', t('compass.label'));
       });
       readout();
       kick();

@@ -35,6 +35,10 @@ if __name__ == '__main__':
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     root = HERE / 'dist' if '--dist' in sys.argv else HERE
     port = int(args[0]) if args else int(os.environ.get('PORT', 4462))
-    server = ThreadingHTTPServer(('127.0.0.1', port), partial(Handler, directory=str(root)))
+    # The game asks for about sixty modules at once. With the default listen backlog of 5 the system resets
+    # some of those connections and the page stays blank until reloaded, so give the socket a longer queue.
+    class Server(ThreadingHTTPServer):
+        request_queue_size = 128
+    server = Server(('127.0.0.1', port), partial(Handler, directory=str(root)))
     print(f'World Survey on http://127.0.0.1:{port}/ ({root.name})', flush=True)
     server.serve_forever()

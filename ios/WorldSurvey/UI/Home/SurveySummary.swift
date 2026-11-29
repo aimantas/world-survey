@@ -45,7 +45,7 @@ struct SurveySummary: View {
                         let members = sovereign.filter { $0.region == region }
                         let count = state.surveyed(in: members)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(region)
+                            Text(WorldData.regionName(region))
                                 .font(.system(.caption2, weight: .semibold).width(.condensed))
                                 .textCase(.uppercase)
                                 .tracking(0.6)
@@ -64,9 +64,9 @@ struct SurveySummary: View {
                     }
                 }
                 figuresLayout {
-                    figure("flame.fill", "\(model.progress.streak.current)", model.progress.streak.current == 1 ? "day" : "days")
-                    figure("rosette", "\(state.medals.count)/\(Medal.all.count)", "medals")
-                    figure("book.closed.fill", "\(model.lessonsDone)/\(model.data.lessons.count)", "lessons")
+                    dayFigure(model.progress.streak.current)
+                    figure("rosette", "\(state.medals.count)/\(Medal.all.count)", String(localized: "medals"))
+                    figure("book.closed.fill", "\(model.lessonsDone)/\(model.data.lessons.count)", String(localized: "lessons"))
                     if !typeSize.isAccessibilitySize {
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right")
@@ -82,6 +82,16 @@ struct SurveySummary: View {
         .accessibilityLabel("\(done) of \(sovereign.count) countries surveyed. \(model.progress.streak.current) day streak, \(state.medals.count) medals, \(model.lessonsDone) lessons done.")
         .accessibilityHint("Opens the Progress tab")
         .accessibilityAddTraits(.isButton)
+    }
+
+    /// "3 days" from the catalog (its plural), with the number set like the other figures.
+    private func dayFigure(_ days: Int) -> some View {
+        let text = String(localized: "\(days) days")
+        let number = days.formatted()
+        if text.hasPrefix(number) {
+            return figure("flame.fill", number, text.dropFirst(number.count).trimmingCharacters(in: .whitespaces))
+        }
+        return figure("flame.fill", "", text)
     }
 
     private func figure(_ symbol: String, _ value: String, _ unit: String) -> some View {

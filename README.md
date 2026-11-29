@@ -8,7 +8,7 @@ A geography game you play on a 3D relief globe. Find countries, pin capitals, na
 
 ![World Survey on the web: a missed round, with the distance arc and the answer hatched in ink](docs/images/web-find-it-missed.webp)
 
-This repository is the whole thing: the web game, the native iPhone app that's in TestFlight now, the data pipeline that builds the country table, and the generator for the site's 600-odd static country, list and comparison pages. Take it apart and make your own map game. If you build something with it, I'd like to see it.
+This repository is the whole thing: the web game, the native iPhone app (submitted to the App Store), the data pipeline that builds the country table, and the generator for the site's static pages: about 1,140 country, atlas, list, comparison, language and currency pages in each of six languages. Take it apart and make your own map game. If you build something with it, I'd like to see it.
 
 ## What's inside
 
@@ -20,7 +20,10 @@ This repository is the whole thing: the web game, the native iPhone app that's i
 | iPhone app | `ios/` | SwiftUI and SceneKit, reusing the same data, course and scoring. See [ios/README.md](ios/README.md) |
 | Data | `data/` | 195 playable states and 47 territories with capitals, borders, population, GDP and more; 1:50m outlines |
 | Data tools | `tools/` | Node scripts that fetch the sources, build `data/` and the relief rasters, and check them. See [tools/README.md](tools/README.md) |
-| Static pages | `tools/encyclopedia/`, `tools/reference/`, `tools/seo/` | One page per country, ranked lists, neighbour comparisons, sitemap, llms.txt, share images |
+| Static pages | `tools/encyclopedia/`, `tools/reference/`, `tools/seo/` | One page per country, ranked lists, neighbour comparisons, sitemaps, llms.txt, share images |
+| Languages | `src/i18n/`, `tools/i18n/` | English, German, Spanish, Portuguese, French and Lithuanian, each at its own prefix with hreflang. The contract for translators is [tools/i18n/README.md](tools/i18n/README.md) |
+| Facts and corrections | `tools/facts/` | Collects World Bank and Wikidata figures with their year and source, and applies dated corrections to the upstream country data |
+| EntityMap | `tools/entitymap/` | Builds `entitymap.json`, a map of what the site knows for AI search, following the [EntityMap standard](https://entitymap.org/spec/v1.0) |
 
 ![World Survey for iPhone: Play, the field course, a missed round and Progress](docs/images/ios-overview.jpg)
 
@@ -64,7 +67,7 @@ The pieces are deliberately separate, so most new games change one layer and lea
 
 **A different look.** The art direction is written down in [docs/DESIGN.md](docs/DESIGN.md): the paper sheet, ink, magenta overprint, the stamps. Colours live in `styles.css` and the globe's shader in `src/globe/shaders.js` and `src/globe/surface.js`. The relief texture is `assets/relief-*.webp`.
 
-**Your own domain.** Search for `geography.aimantas.com` (about ten places: `index.html`, `src/routes.js`, `src/game/daily.js`, `build.py`, `tools/encyclopedia/lib.mjs`, `tools/reference/`, `tools/seo/`). Analytics is off until you fill in `assets/analytics.js`; the About screen's sentence about analytics lives in `src/ui/pages.js`.
+**Your own domain.** Search for `geography.aimantas.com` (about fifteen files: `index.html`, `src/routes.js`, `src/i18n/`, `build.py`, the generators under `tools/`, and the iPhone app's links in `ios/WorldSurvey/`). Analytics is off until you fill in `assets/analytics.js`; the About screen's sentence about analytics lives in `src/ui/pages.js`.
 
 Some games I'd like to see built from this: US states and capitals, rivers and mountain ranges, borders through history, "which country speaks it", a flag quiz for a classroom.
 
@@ -78,6 +81,6 @@ The code is MIT ([LICENSE](LICENSE)). The data and imagery come from open source
 
 ## Feedback
 
-The iPhone app is in TestFlight and I'm still deciding what goes into the first App Store version. Open an issue with what you'd change, what's missing, or what you built. Or find me on X at [@aimantasai](https://x.com/aimantasai).
+The iPhone app is submitted to the App Store. Open an issue with what you'd change, what's missing, or what you built. Or find me on X at [@aimantasai](https://x.com/aimantasai).
 
 More of what I build: https://aimantas.com

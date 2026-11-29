@@ -4,6 +4,8 @@ import SwiftUI
 struct FactsGrid: View {
     let country: Country
     var units = DistanceUnit.km
+    /// Language names in the app's language; English as they are in the table.
+    var languageName: (String) -> String = { $0 }
     /// The short list for the reveal card; the atlas shows everything.
     var compact = false
 
@@ -15,34 +17,27 @@ struct FactsGrid: View {
         var id: String { label }
     }
 
+    /// The site's fact list (src/ui/facts.js): capital, population, area and life expectancy, then GDP and
+    /// up to three languages where the table has them. A missing value is a dash, never zero.
     private var facts: [Fact] {
         var list: [Fact] = [
-            Fact(label: "Capital", value: country.capital ?? "—", numeric: false),
-            Fact(label: "Population", value: country.population.map(Stat.compact) ?? "—", note: worldBank(country.populationYear)),
-            Fact(label: "Area", value: area),
-            Fact(label: "Life expectancy", value: country.lifeExpectancy.map { "\($0.formatted(.number.precision(.fractionLength(1)))) years" } ?? "—", note: worldBank(country.lifeExpectancyYear)),
+            Fact(label: String(localized: "Capital"), value: country.capital ?? "—", numeric: false),
+            Fact(label: String(localized: "Population"), value: country.population.map(Figures.compact) ?? "—", note: worldBank(country.populationYear)),
+            Fact(label: String(localized: "Area"), value: country.area.map { Figures.area(km2: $0, units: units) } ?? "—"),
+            Fact(label: String(localized: "Life expectancy"), value: country.lifeExpectancy.map { String(localized: "\(Figures.decimal($0)) years") } ?? "—", note: worldBank(country.lifeExpectancyYear)),
         ]
         guard !compact else { return list }
         if let gdp = country.gdp {
-            list.append(Fact(label: "GDP", value: "$\(Stat.compact(gdp))", note: worldBank(country.gdpYear)))
+            list.append(Fact(label: String(localized: "GDP"), value: String(localized: "$\(Figures.compact(gdp))"), note: worldBank(country.gdpYear)))
         }
         if let languages = country.languages, !languages.isEmpty {
-            list.append(Fact(label: "Languages", value: languages.prefix(3).joined(separator: ", "), numeric: false))
-        }
-        if let currencies = country.currencies, !currencies.isEmpty {
-            list.append(Fact(label: "Currency", value: currencies.prefix(2).joined(separator: ", "), numeric: false))
+            list.append(Fact(label: String(localized: "Languages"), value: Figures.list(languages.prefix(3).map(languageName)), numeric: false))
         }
         return list
     }
 
-    private var area: String {
-        guard let km2 = country.area else { return "—" }
-        if units == .mi { return "\(Int((km2 / 2.589988).rounded()).formatted()) sq mi" }
-        return "\(Int(km2.rounded()).formatted()) km²"
-    }
-
     private func worldBank(_ year: Int?) -> String? {
-        year.map { "\($0.formatted(.number.grouping(.never))), World Bank" }
+        year.map(Figures.worldBank)
     }
 
     @Environment(\.dynamicTypeSize) private var typeSize

@@ -17,13 +17,13 @@ struct ModePicker: View {
                         .padding(.bottom, 4)
                     if group == .higherLower {
                         ForEach(HigherLowerPreset.allCases) { preset in
-                            row(preset.name, preset.blurb, best: model.best(for: .higherLower, preset: preset).map { "Best run \($0)" }) {
+                            row(preset.name, preset.blurb, best: model.best(for: .higherLower, preset: preset).map { String(localized: "Best run \($0)") }) {
                                 model.startMode(.higherLower, preset: preset)
                             }
                         }
                     } else {
                         ForEach(group.modes) { mode in
-                            row(mode.name, mode.blurb, best: model.best(for: mode).map { "Best \($0.formatted())" }) {
+                            row(mode.name, mode.blurb, best: model.best(for: mode).map { String(localized: "Best \($0.formatted())") }) {
                                 model.startMode(mode)
                             }
                         }
@@ -44,8 +44,8 @@ struct ModePicker: View {
     }
 
     private var context: String {
-        let level = "\(model.region) · \(model.difficulty.label)"
-        return group == .flags ? "\(level). Lookalike flags uses its own set of 25 groups." : "\(level). Change them on the Play tab."
+        let level = "\(WorldData.regionName(model.region)) · \(model.difficulty.label)"
+        return group == .flags ? String(localized: "\(level). Lookalike flags uses its own set of 25 groups.") : String(localized: "\(level). Change them on the Play tab.")
     }
 
     private func row(_ name: String, _ blurb: String, best: String?, start: @escaping () -> Void) -> some View {
@@ -61,7 +61,7 @@ struct ModePicker: View {
                         .font(.note(.subheadline))
                         .foregroundStyle(Theme.waterInk)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(best ?? "Not played yet")
+                    Text(best ?? String(localized: "Not played yet"))
                         .font(.measure(.caption))
                         .foregroundStyle(best == nil ? Theme.ink3 : Theme.surveyed)
                 }

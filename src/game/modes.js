@@ -1,84 +1,57 @@
 // Mode catalogue. `input` tells the session which answer surface to open.
-export const MODES = {
-  find: {
-    id: 'find', name: 'Find it', input: 'country', rounds: 10,
-    blurb: 'A country name. Find it on the globe.',
-  },
-  flags: {
-    id: 'flags', name: 'Flag hunt', input: 'country', rounds: 10, needs: ['flag'],
-    blurb: 'A flag. Put your finger on its country.',
-  },
-  capitals: {
-    id: 'capitals', name: 'Capital pin', input: 'point', rounds: 10, needs: ['capitalLatLng', 'capital'],
-    blurb: 'A capital city. Drop a pin as close as you can.',
-  },
-  capitalquiz: {
-    id: 'capitalquiz', name: 'Capital quiz', input: 'choice-capital', rounds: 10, needs: ['capital'],
-    blurb: 'A country and four capitals. Pick the right one.',
-  },
-  name: {
-    id: 'name', name: 'Name it', input: 'choice-name', rounds: 10,
-    blurb: 'The globe marks a country. Say which one.',
-  },
-  flagmatch: {
-    id: 'flagmatch', name: 'Flag match', input: 'choice-flag', rounds: 10, needs: ['flag'],
-    blurb: 'The globe marks a country. Pick its flag.',
-  },
-  flagquiz: {
-    id: 'flagquiz', name: 'Flag quiz', input: 'flag-name', rounds: 10, needs: ['flag'],
-    blurb: 'A flag and four names. Pick the right one.',
-  },
-  lookalikes: {
-    id: 'lookalikes', name: 'Lookalike flags', input: 'flag-name', rounds: 10, needs: ['flag'],
-    blurb: 'Every wrong answer is a flag that looks almost the same.',
-  },
-  flagblitz: {
-    id: 'flagblitz', name: 'Flag blitz', input: 'blitz', seconds: 60, needs: ['flag'],
-    blurb: 'Sixty seconds. As many flags as you can name.',
-  },
-  higherlower: {
-    id: 'higherlower', name: 'Higher or lower', input: 'hl', endless: true,
-    blurb: 'Two countries, one number. One wrong guess ends it.',
-  },
-  streak: {
-    id: 'streak', name: 'Streak', input: 'mixed', endless: true,
-    blurb: 'Mixed rounds, rising multiplier, one life.',
-  },
-  daily: {
-    id: 'daily', name: 'Daily expedition', input: 'mixed', rounds: 5,
-    blurb: 'Five rounds, the same for everyone today.',
-  },
+// Names and blurbs are text, so they live in the catalog (mode.<id>.name, mode.<id>.blurb, index.<id>.*,
+// hl.<id>.* in src/i18n/en.js). MODES, INDEX and HL_PRESETS below are English; buildModes(catalog) gives
+// the same three in that catalog's language. No DOM in here: Node imports this file.
+import { translator } from '../i18n/translate.js';
+
+const MODE_DEFS = [
+  { id: 'find', input: 'country', rounds: 10 },
+  { id: 'flags', input: 'country', rounds: 10, needs: ['flag'] },
+  { id: 'capitals', input: 'point', rounds: 10, needs: ['capitalLatLng', 'capital'] },
+  { id: 'capitalquiz', input: 'choice-capital', rounds: 10, needs: ['capital'] },
+  { id: 'name', input: 'choice-name', rounds: 10 },
+  { id: 'flagmatch', input: 'choice-flag', rounds: 10, needs: ['flag'] },
+  { id: 'flagquiz', input: 'flag-name', rounds: 10, needs: ['flag'] },
+  { id: 'lookalikes', input: 'flag-name', rounds: 10, needs: ['flag'] },
+  { id: 'flagblitz', input: 'blitz', seconds: 60, needs: ['flag'] },
+  { id: 'higherlower', input: 'hl', endless: true },
+  { id: 'streak', input: 'mixed', endless: true },
+  { id: 'daily', input: 'mixed', rounds: 5 },
   // Scripted sessions: the rounds are handed to the game, not drawn from a pool.
-  lesson: { id: 'lesson', name: 'Lesson', input: 'mixed', rounds: 10, blurb: 'Study a few neighbours, then find and name them.' },
-  review: { id: 'review', name: 'Review', input: 'mixed', rounds: 10, blurb: 'The countries you missed, spaced out so they stick.' },
-};
+  { id: 'lesson', input: 'mixed', rounds: 10 },
+  { id: 'review', input: 'mixed', rounds: 10 },
+];
 
 // Home index. Rows with `chooser` open a preset sheet instead of starting straight away.
-export const INDEX = [
+const INDEX_DEFS = [
   { id: 'find' },
   { id: 'name' },
-  { id: 'capsets', name: 'Capitals', blurb: 'Pick the capital from four, or drop a pin on it.', chooser: 'capitals' },
-  { id: 'flagsets', name: 'Flags', blurb: 'Flag quiz, lookalikes, a 60-second blitz, or find the flag on the globe.', chooser: 'flags' },
-  { id: 'hlsets', name: 'Higher or lower', blurb: 'Population, area, GDP, life expectancy, density or neighbours.', chooser: 'higherlower' },
+  { id: 'capsets', chooser: 'capitals' },
+  { id: 'flagsets', chooser: 'flags' },
+  { id: 'hlsets', chooser: 'higherlower' },
   { id: 'streak' },
 ];
+
+// Higher or lower measures. `neighbours` compares only countries that share a border.
+const HL_IDS = ['mixed', 'population', 'area', 'gdp', 'lifeExpectancy', 'density', 'neighbours'];
+
+// The three catalogues with one catalog's text; a key the catalog lacks is English.
+export function buildModes(catalog) {
+  const t = translator(catalog);
+  return {
+    MODES: Object.fromEntries(MODE_DEFS.map(({ id, ...def }) => [id, { id, name: t(`mode.${id}.name`), ...def, blurb: t(`mode.${id}.blurb`) }])),
+    INDEX: INDEX_DEFS.map(({ id, chooser }) => (chooser ? { id, name: t(`index.${id}.name`), blurb: t(`index.${id}.blurb`), chooser } : { id })),
+    HL_PRESETS: Object.fromEntries(HL_IDS.map((id) => [id, { name: t(`hl.${id}.name`), blurb: t(`hl.${id}.blurb`) }])),
+  };
+}
+
+export const { MODES, INDEX, HL_PRESETS } = buildModes();
 
 export const FLAG_PRESETS = ['flagquiz', 'lookalikes', 'flagblitz', 'flags', 'flagmatch'];
 export const CAPITAL_PRESETS = ['capitalquiz', 'capitals'];
 
 // Fixed-round modes whose rounds can be replayed from a link: the same countries, the same options.
 export const CHALLENGE_MODES = ['find', 'name', 'capitals', 'capitalquiz', 'flags', 'flagmatch', 'flagquiz'];
-
-// Higher or lower measures. `neighbours` compares only countries that share a border.
-export const HL_PRESETS = {
-  mixed: { name: 'Mixed', blurb: 'A different measure every round.' },
-  population: { name: 'Population', blurb: 'Who has more people?' },
-  area: { name: 'Area', blurb: 'Which is bigger on the ground?' },
-  gdp: { name: 'Economy', blurb: 'Which has the larger GDP, in US dollars?' },
-  lifeExpectancy: { name: 'Life expectancy', blurb: 'Where do people live longer?' },
-  density: { name: 'Density', blurb: 'Where are people packed in tighter?' },
-  neighbours: { name: 'Neighbours', blurb: 'Only countries that share a border, mixed measures.' },
-};
 
 export const recordKey = (mode, region, difficulty, preset) => {
   if (mode === 'daily') return 'daily';

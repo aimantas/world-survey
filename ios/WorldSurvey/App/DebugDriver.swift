@@ -4,6 +4,7 @@ import Foundation
 /// Debug builds only: puts the app into a named state from a launch argument, so each screen can be
 /// checked from the command line. Example: `xcrun simctl launch booted com.aimantas.WorldSurvey -wsDemo find-miss`.
 /// `-wsReset YES` clears saved progress first; `-wsAutoNext NO` (or YES) sets the auto-next setting.
+/// `-wsCountry LTU` picks the country `atlas-pick` opens (Kenya by default).
 enum DebugDriver {
     static func run(_ model: AppModel) {
         let defaults = UserDefaults.standard
@@ -161,8 +162,8 @@ enum DebugDriver {
             model.select(.play)
             await wait(1)
             // A tap on the globe from any tab opens the country in the Atlas.
-            if let kenya = model.data.country("KEN") {
-                model.globe.onPick?(GlobePick(point: kenya.label, country: kenya, nearbyTiny: []))
+            if let country = model.data.country(UserDefaults.standard.string(forKey: "wsCountry") ?? "KEN") {
+                model.globe.onPick?(GlobePick(point: country.label, country: country, nearbyTiny: []))
             }
         case "tab-learn", "course":
             model.select(.learn)

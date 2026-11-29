@@ -8,10 +8,10 @@ enum HomeTab: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .play: "Play"
-        case .learn: "Learn"
-        case .atlas: "Atlas"
-        case .progress: "Progress"
+        case .play: String(localized: "Play")
+        case .learn: String(localized: "Learn")
+        case .atlas: String(localized: "Atlas")
+        case .progress: String(localized: "Progress")
         }
     }
 

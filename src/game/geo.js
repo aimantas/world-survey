@@ -51,10 +51,4 @@ export const getUnits = () => unit;
 export const toUnit = (km) => (unit === 'mi' ? km / KM_PER_MI : km);
 export const fromUnit = (v) => (unit === 'mi' ? v * KM_PER_MI : v);
 
-// Kept as formatKm for its many callers: it takes km and prints km or miles.
-export function formatKm(km) {
-  const v = toUnit(km);
-  if (v < 1) return `< 1 ${unit}`;
-  if (v < 10) return `${v.toFixed(1)} ${unit}`;
-  return `${Math.round(v).toLocaleString('en-GB')} ${unit}`;
-}
+// Printing a distance with its unit is the language's business: distance() in src/i18n/index.js.

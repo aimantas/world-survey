@@ -1,9 +1,11 @@
 // Preset sheets: the flag modes, and Higher or lower by measure.
-import { MODES, FLAG_PRESETS, CAPITAL_PRESETS, HL_PRESETS, recordKey } from '../game/modes.js';
+import { FLAG_PRESETS, CAPITAL_PRESETS, recordKey } from '../game/modes.js';
 import { progress } from '../game/progress.js';
 import { LOOKALIKE_GROUPS } from '../game/lookalikes.js';
 import { esc, fmt } from './dom.js';
 import { hlPath, playPath } from '../routes.js';
+import { MODES, HL_PRESETS, difficultyLabel } from './text.js';
+import { tHtml, href, regionName } from '../i18n/index.js';
 
 // Small flag strips on each card show what the mode looks like, drawn from real flags.
 const SAMPLES = {
@@ -47,28 +49,27 @@ export function showChooser(app, which) {
     cards = FLAG_PRESETS.map((id) => {
       const key = recordKey(id, region, difficulty);
       const best = s.records[key];
-      const unit = id === 'flagblitz' ? ' flags' : '';
-      return card({ href: playPath(id, id === 'lookalikes' ? null : region), name: MODES[id].name, blurb: MODES[id].blurb, best: best ? `Best ${fmt(best)}${unit}` : '', strip: flagStrip(SAMPLES[id]), tag: tagFor(id) });
+      return card({ path: playPath(id, id === 'lookalikes' ? null : region), name: MODES[id].name, blurb: MODES[id].blurb, best: best ? tHtml(id === 'flagblitz' ? 'chooser.bestFlags' : 'common.best', { score: fmt(best) }) : '', strip: flagStrip(SAMPLES[id]), tag: tagFor(id) });
     });
   } else if (which === 'capitals') {
     cards = CAPITAL_PRESETS.map((id) => {
       const best = s.records[recordKey(id, region, difficulty)];
-      return card({ href: playPath(id, region), name: MODES[id].name, blurb: MODES[id].blurb, best: best ? `Best ${fmt(best)}` : '', strip: flagStrip(CAP_SAMPLES[id]), tag: id === 'capitals' ? '<span class="tag tag--globe">On the globe</span>' : '' });
+      return card({ path: playPath(id, region), name: MODES[id].name, blurb: MODES[id].blurb, best: best ? tHtml('common.best', { score: fmt(best) }) : '', strip: flagStrip(CAP_SAMPLES[id]), tag: id === 'capitals' ? `<span class="tag tag--globe">${tHtml('tag.globe')}</span>` : '' });
     });
   } else {
     cards = Object.entries(HL_PRESETS).map(([id, p]) => {
       const best = s.records[recordKey('higherlower', region, difficulty, id)];
-      return card({ href: hlPath(id), name: p.name, blurb: p.blurb, best: best ? `Best ${fmt(best)} in a row` : '', strip: flagStrip(HL_SAMPLES[id]), tag: '' });
+      return card({ path: hlPath(id), name: p.name, blurb: p.blurb, best: best ? tHtml('chooser.bestInARow', { score: fmt(best) }) : '', strip: flagStrip(HL_SAMPLES[id]), tag: '' });
     });
   }
 
   panel.render({
-    left: which === 'flags' ? 'Flags' : which === 'capitals' ? 'Capitals' : 'Higher or lower',
-    right: which === 'higherlower' ? 'One miss ends the run' : `${region} · ${difficulty[0].toUpperCase()}${difficulty.slice(1)}`,
+    left: tHtml(`chooser.${which === 'flags' || which === 'capitals' ? which : 'higherlower'}.left`),
+    right: which === 'higherlower' ? tHtml('chooser.higherlower.right') : `${esc(regionName(region))} · ${esc(difficultyLabel(difficulty))}`,
     back: '/',
     body: `
       <ul class="index index--presets">${cards.join('')}</ul>
-      <p class="small-print">${which === 'flags' ? 'Region and difficulty come from the sheet index. Lookalikes always uses the whole world.' : which === 'capitals' ? 'Region and difficulty come from the sheet index. New to them? The <a href="/learn/">field course</a> teaches every capital with its country.' : 'Figures are the latest the World Bank publishes, so years can differ between two countries; the year is shown under each value.'}</p>`,
+      <p class="small-print">${which === 'flags' ? tHtml('chooser.flags.note') : which === 'capitals' ? tHtml('chooser.capitals.note', { learnUrl: href('/learn/') }) : tHtml('chooser.higherlower.note')}</p>`,
   });
   panel.body().addEventListener('click', (e) => {
     if (e.target.closest('a')) sfx.play('tap');
@@ -76,14 +77,14 @@ export function showChooser(app, which) {
 }
 
 function tagFor(id) {
-  if (id === 'flagblitz') return '<span class="tag">60 s</span>';
-  if (id === 'lookalikes') return '<span class="tag">Tricky</span>';
-  if (id === 'flags' || id === 'flagmatch') return '<span class="tag tag--globe">On the globe</span>';
+  if (id === 'flagblitz') return `<span class="tag">${tHtml('tag.seconds')}</span>`;
+  if (id === 'lookalikes') return `<span class="tag">${tHtml('tag.tricky')}</span>`;
+  if (id === 'flags' || id === 'flagmatch') return `<span class="tag tag--globe">${tHtml('tag.globe')}</span>`;
   return '';
 }
 
-function card({ href, name, blurb, best, strip, tag }) {
-  return `<li><a class="index__row" href="${href}">
+function card({ path, name, blurb, best, strip, tag }) {
+  return `<li><a class="index__row" href="${href(path)}">
     <span class="index__name">${esc(name)}${tag}</span>
     <span class="index__best">${best}</span>
     <span class="index__blurb">${esc(blurb)}</span>

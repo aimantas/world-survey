@@ -7,6 +7,9 @@ struct RootView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var sheetHeight: CGFloat = 800
+    /// False until the first-launch steps are finished or skipped. Debug runs can pass
+    /// `-wsShowOnboarding YES` to see them again (a launch argument for this key itself would pin it).
+    @AppStorage("wsOnboarded") private var onboarded = false
 
     var body: some View {
         @Bindable var model = model
@@ -20,17 +23,48 @@ struct RootView: View {
                     .padding(.top, 4)
                     // Chrome stays compact at the largest text sizes; the panel below gets the room.
                     .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                    .opacity(onboarded ? 1 : 0)
+                    .allowsHitTesting(onboarded)
+                    .overlay {
+                        if !onboarded {
+                            HStack(spacing: 8) {
+                                GlobeMark().frame(width: 24, height: 24)
+                                Text("World Survey")
+                                    .font(.system(.headline, weight: .heavy).width(.expanded))
+                                    .textCase(.uppercase)
+                                    .tracking(2.6)
+                                    .foregroundStyle(Theme.ink)
+                            }
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 40)
+                            .background(Theme.paper.opacity(0.92))
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isHeader)
+                            .transition(.opacity)
+                        }
+                    }
                 // The gap between the masthead and the panel is the globe's own space.
                 Color.clear
                     .allowsHitTesting(false)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { band in
                         model.globe.setFreeBand(top: band.minY, bottom: band.maxY)
                     }
-                panel
-                    .padding(.horizontal, 8)
-                    .padding(.bottom, model.screen == .home ? 8 : 4)
-                    .frame(maxWidth: 560)
-                if model.screen == .home {
+                Group {
+                    if onboarded {
+                        panel
+                    } else {
+                        OnboardingPanel {
+                            model.feedback.play(.tap)
+                            onboarded = true
+                            model.select(.play)
+                        }
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+                .padding(.horizontal, 8)
+                .padding(.bottom, model.screen == .home ? 8 : 4)
+                .frame(maxWidth: 560)
+                if model.screen == .home, onboarded {
                     HomeTabBar()
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
@@ -40,6 +74,7 @@ struct RootView: View {
         .environment(\.panelBodyMaxHeight, max(220, sheetHeight * 0.52))
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy(duration: 0.38), value: model.screen)
         .animation(.easeInOut(duration: 0.2), value: model.tab)
+        .animation(.snappy(duration: 0.4), value: onboarded)
         .sheet(item: $model.sheet) { sheet in
             switch sheet {
             case .modes(let group): ModePicker(group: group)
@@ -53,6 +88,16 @@ struct RootView: View {
         .onChange(of: scenePhase) {
             if scenePhase != .active { model.session?.holdAutoNext() }
         }
+        // Game Center signs in quietly, and only after the intro so its sheet never covers it.
+        .task(id: onboarded) {
+            if onboarded { model.gameCenter.start(progress: model.progress) }
+        }
+        #if DEBUG
+        .task {
+            if UserDefaults.standard.bool(forKey: "wsShowOnboarding") { onboarded = false }
+            if UserDefaults.standard.bool(forKey: "wsSkipOnboarding") || UserDefaults.standard.string(forKey: "wsDemo") != nil { onboarded = true }
+        }
+        #endif
         .onChange(of: reduceMotion, initial: true) {
             model.globe.reduceMotion = reduceMotion
         }

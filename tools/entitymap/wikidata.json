@@ -1,0 +1,2005 @@
+{
+ "retrieved": "2026-11-24",
+ "source": "Wikidata (CC0 1.0), https://www.wikidata.org/",
+ "method": "Countries: the one item with the ISO 3166-1 alpha-3 code (P298) that is an instance of country (Q6256) or sovereign state (Q3624078), its English label checked against the names in data/. Other items: pinned by hand in tools/entitymap/fetch.mjs, their English label checked at retrieval.",
+ "countries": {
+  "AFG": {
+   "qid": "Q889",
+   "label": "Afghanistan",
+   "description": "country in Central and South Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "AGO": {
+   "qid": "Q916",
+   "label": "Angola",
+   "description": "country on the west coast of Southern Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "ALB": {
+   "qid": "Q222",
+   "label": "Albania",
+   "description": "country in southeastern Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "AND": {
+   "qid": "Q228",
+   "label": "Andorra",
+   "description": "sovereign microstate between France and Spain, in Western Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "ARE": {
+   "qid": "Q878",
+   "label": "United Arab Emirates",
+   "description": "country in Western Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "ARG": {
+   "qid": "Q414",
+   "label": "Argentina",
+   "description": "country in South America",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "ARM": {
+   "qid": "Q399",
+   "label": "Armenia",
+   "description": "sovereign state in the South Caucasus region of Eurasia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "ATG": {
+   "qid": "Q781",
+   "label": "Antigua and Barbuda",
+   "description": "island sovereign state in the Caribbean Sea",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "AUS": {
+   "qid": "Q408",
+   "label": "Australia",
+   "description": "country in Oceania",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "AUT": {
+   "qid": "Q40",
+   "label": "Austria",
+   "description": "country in Central Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "AZE": {
+   "qid": "Q227",
+   "label": "Azerbaijan",
+   "description": "country in the Caucasus in Eastern Europe and Western Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "BDI": {
+   "qid": "Q967",
+   "label": "Burundi",
+   "description": "sovereign state in Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "BEL": {
+   "qid": "Q31",
+   "label": "Belgium",
+   "description": "country in western Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "BEN": {
+   "qid": "Q962",
+   "label": "Benin",
+   "description": "sovereign state in West Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "BFA": {
+   "qid": "Q965",
+   "label": "Burkina Faso",
+   "description": "sovereign state in Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "BGD": {
+   "qid": "Q902",
+   "label": "Bangladesh",
+   "description": "country in South Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "BGR": {
+   "qid": "Q219",
+   "label": "Bulgaria",
+   "description": "country in southeast Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "BHR": {
+   "qid": "Q398",
+   "label": "Bahrain",
+   "description": "country in the Persian Gulf",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "BHS": {
+   "qid": "Q778",
+   "label": "The Bahamas",
+   "description": "island sovereign state in the West Indies",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "BIH": {
+   "qid": "Q225",
+   "label": "Bosnia and Herzegovina",
+   "description": "country in Southeast Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "BLR": {
+   "qid": "Q184",
+   "label": "Belarus",
+   "description": "country in Eastern Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "BLZ": {
+   "qid": "Q242",
+   "label": "Belize",
+   "description": "sovereign state in Central America",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "BOL": {
+   "qid": "Q750",
+   "label": "Bolivia",
+   "description": "sovereign state in South America",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "BRA": {
+   "qid": "Q155",
+   "label": "Brazil",
+   "description": "country in South America",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "BRB": {
+   "qid": "Q244",
+   "label": "Barbados",
+   "description": "island nation in the Caribbean",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "BRN": {
+   "qid": "Q921",
+   "label": "Brunei",
+   "description": "sovereign country and sultanate on the island of Borneo in south-east Asia, member of the Commonwealth of Nations",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "BTN": {
+   "qid": "Q917",
+   "label": "Bhutan",
+   "description": "sovereign state in South Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "BWA": {
+   "qid": "Q963",
+   "label": "Botswana",
+   "description": "sovereign state in Southern Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "CAF": {
+   "qid": "Q929",
+   "label": "Central African Republic",
+   "description": "country in Central Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "CAN": {
+   "qid": "Q16",
+   "label": "Canada",
+   "description": "country in North America",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "CHE": {
+   "qid": "Q39",
+   "label": "Switzerland",
+   "description": "country in Central Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "CHL": {
+   "qid": "Q298",
+   "label": "Chile",
+   "description": "country in South America",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "CHN": {
+   "qid": "Q148",
+   "label": "People's Republic of China",
+   "description": "country in East Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "CIV": {
+   "qid": "Q1008",
+   "label": "Ivory Coast",
+   "description": "sovereign state in West Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "CMR": {
+   "qid": "Q1009",
+   "label": "Cameroon",
+   "description": "sovereign state in West-Central Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "COD": {
+   "qid": "Q974",
+   "label": "Democratic Republic of the Congo",
+   "description": "country in Central Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "COG": {
+   "qid": "Q971",
+   "label": "Republic of the Congo",
+   "description": "country in Central Africa, capital Brazzaville",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "COL": {
+   "qid": "Q739",
+   "label": "Colombia",
+   "description": "country in South America",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "COM": {
+   "qid": "Q970",
+   "label": "Comoros",
+   "description": "sovereign state situated on an archipelago in the Indian Ocean off the eastern coast of Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "CPV": {
+   "qid": "Q1011",
+   "label": "Cape Verde",
+   "description": "sovereign state comprising ten islands off the Western coast of Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "CRI": {
+   "qid": "Q800",
+   "label": "Costa Rica",
+   "description": "country in Central America",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "CUB": {
+   "qid": "Q241",
+   "label": "Cuba",
+   "description": "sovereign state situated on an island in the Caribbean Sea",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "CYP": {
+   "qid": "Q229",
+   "label": "Cyprus",
+   "description": "country in the Mediterranean Sea",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "CZE": {
+   "qid": "Q213",
+   "label": "Czech Republic",
+   "description": "country in Central Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "DEU": {
+   "qid": "Q183",
+   "label": "Germany",
+   "description": "country in Central Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "DJI": {
+   "qid": "Q977",
+   "label": "Djibouti",
+   "description": "sovereign state in Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "DMA": {
+   "qid": "Q784",
+   "label": "Dominica",
+   "description": "island sovereign state in the Caribbean Sea",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "DNK": {
+   "qid": "Q35",
+   "label": "Denmark",
+   "description": "country in Northern Europe",
+   "instanceOf": [
+    "Q6256"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "DOM": {
+   "qid": "Q786",
+   "label": "Dominican Republic",
+   "description": "island sovereign state in the Caribbean Sea",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "DZA": {
+   "qid": "Q262",
+   "label": "Algeria",
+   "description": "country in North Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "ECU": {
+   "qid": "Q736",
+   "label": "Ecuador",
+   "description": "sovereign state in South America",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "EGY": {
+   "qid": "Q79",
+   "label": "Egypt",
+   "description": "country in Northeast Africa and Southwest Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "ERI": {
+   "qid": "Q986",
+   "label": "Eritrea",
+   "description": "country in the Horn of Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "ESP": {
+   "qid": "Q29",
+   "label": "Spain",
+   "description": "country in southwestern Europe with territories in Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "EST": {
+   "qid": "Q191",
+   "label": "Estonia",
+   "description": "country in Northern Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "ETH": {
+   "qid": "Q115",
+   "label": "Ethiopia",
+   "description": "country in the Horn of Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "FIN": {
+   "qid": "Q33",
+   "label": "Finland",
+   "description": "country in Northern Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "FJI": {
+   "qid": "Q712",
+   "label": "Fiji",
+   "description": "island sovereign state in Oceania",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "FRA": {
+   "qid": "Q142",
+   "label": "France",
+   "description": "country in Western Europe and other continents (through its overseas territories in America, Africa and Oceania)",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "FSM": {
+   "qid": "Q702",
+   "label": "Federated States of Micronesia",
+   "description": "island sovereign state in Oceania",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "GAB": {
+   "qid": "Q1000",
+   "label": "Gabon",
+   "description": "country on the Atlantic coast of Central Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "GBR": {
+   "qid": "Q145",
+   "label": "United Kingdom",
+   "description": "island country in north-west Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "GEO": {
+   "qid": "Q230",
+   "label": "Georgia",
+   "description": "country in the Caucasus region of Europe and Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "GHA": {
+   "qid": "Q117",
+   "label": "Ghana",
+   "description": "country in West Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "GIN": {
+   "qid": "Q1006",
+   "label": "Guinea",
+   "description": "sovereign state in West Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "GMB": {
+   "qid": "Q1005",
+   "label": "The Gambia",
+   "description": "sovereign state in West Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "GNB": {
+   "qid": "Q1007",
+   "label": "Guinea-Bissau",
+   "description": "sovereign state in Western Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "GNQ": {
+   "qid": "Q983",
+   "label": "Equatorial Guinea",
+   "description": "sovereign state in Central Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "GRC": {
+   "qid": "Q41",
+   "label": "Greece",
+   "description": "country in Southeast Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "GRD": {
+   "qid": "Q769",
+   "label": "Grenada",
+   "description": "island sovereign state in the Caribbean Sea",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "GTM": {
+   "qid": "Q774",
+   "label": "Guatemala",
+   "description": "sovereign state in Central America",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "GUY": {
+   "qid": "Q734",
+   "label": "Guyana",
+   "description": "country in South America",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "HND": {
+   "qid": "Q783",
+   "label": "Honduras",
+   "description": "sovereign state in Central America",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "HRV": {
+   "qid": "Q224",
+   "label": "Croatia",
+   "description": "country in Central Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "HTI": {
+   "qid": "Q790",
+   "label": "Haiti",
+   "description": "country in the Caribbean Sea",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "HUN": {
+   "qid": "Q28",
+   "label": "Hungary",
+   "description": "country in Central Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "IDN": {
+   "qid": "Q252",
+   "label": "Indonesia",
+   "description": "island country in Southeast Asia and Oceania",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "IND": {
+   "qid": "Q668",
+   "label": "India",
+   "description": "country in South Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "IRL": {
+   "qid": "Q27",
+   "label": "Ireland",
+   "description": "country in Northwestern Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "IRN": {
+   "qid": "Q794",
+   "label": "Iran",
+   "description": "country in Western Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "IRQ": {
+   "qid": "Q796",
+   "label": "Iraq",
+   "description": "sovereign state in Western Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "ISL": {
+   "qid": "Q189",
+   "label": "Iceland",
+   "description": "Nordic island country in the North Atlantic Ocean",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "ISR": {
+   "qid": "Q801",
+   "label": "Israel",
+   "description": "country in West Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "ITA": {
+   "qid": "Q38",
+   "label": "Italy",
+   "description": "country in southern Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "JAM": {
+   "qid": "Q766",
+   "label": "Jamaica",
+   "description": "island state in the Caribbean Sea",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "JOR": {
+   "qid": "Q810",
+   "label": "Jordan",
+   "description": "country in West Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "JPN": {
+   "qid": "Q17",
+   "label": "Japan",
+   "description": "island country in East Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "KAZ": {
+   "qid": "Q232",
+   "label": "Kazakhstan",
+   "description": "sovereign state in Eastern Europe and Central Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "KEN": {
+   "qid": "Q114",
+   "label": "Kenya",
+   "description": "country in Eastern Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "KGZ": {
+   "qid": "Q813",
+   "label": "Kyrgyzstan",
+   "description": "sovereign state in Central Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "KHM": {
+   "qid": "Q424",
+   "label": "Cambodia",
+   "description": "country in Southeast Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "KIR": {
+   "qid": "Q710",
+   "label": "Kiribati",
+   "description": "island sovereign state in the central Pacific Ocean",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "KNA": {
+   "qid": "Q763",
+   "label": "Saint Kitts and Nevis",
+   "description": "island sovereign state in the Caribbean Sea",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "KOR": {
+   "qid": "Q884",
+   "label": "South Korea",
+   "description": "country in East Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "KWT": {
+   "qid": "Q817",
+   "label": "Kuwait",
+   "description": "sovereign state in Western Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "LAO": {
+   "qid": "Q819",
+   "label": "Laos",
+   "description": "country in Southeast Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "LBN": {
+   "qid": "Q822",
+   "label": "Lebanon",
+   "description": "country in West Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "LBR": {
+   "qid": "Q1014",
+   "label": "Liberia",
+   "description": "sovereign state in West Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "LBY": {
+   "qid": "Q1016",
+   "label": "Libya",
+   "description": "sovereign state in North Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "LCA": {
+   "qid": "Q760",
+   "label": "Saint Lucia",
+   "description": "island sovereign state in the Caribbean Sea",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "LIE": {
+   "qid": "Q347",
+   "label": "Liechtenstein",
+   "description": "country in Central Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "LKA": {
+   "qid": "Q854",
+   "label": "Sri Lanka",
+   "description": "island country in South Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "LSO": {
+   "qid": "Q1013",
+   "label": "Lesotho",
+   "description": "sovereign state in southern Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "LTU": {
+   "qid": "Q37",
+   "label": "Lithuania",
+   "description": "country in northeastern Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "LUX": {
+   "qid": "Q32",
+   "label": "Luxembourg",
+   "description": "country in Western Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "LVA": {
+   "qid": "Q211",
+   "label": "Latvia",
+   "description": "sovereign state in northeastern Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "MAR": {
+   "qid": "Q1028",
+   "label": "Morocco",
+   "description": "sovereign state in North Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "MCO": {
+   "qid": "Q235",
+   "label": "Monaco",
+   "description": "microstate in Western Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "MDA": {
+   "qid": "Q217",
+   "label": "Moldova",
+   "description": "country in Eastern Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "MDG": {
+   "qid": "Q1019",
+   "label": "Madagascar",
+   "description": "island sovereign state off the coast of Southeast Africa, in the Indian Ocean",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "MDV": {
+   "qid": "Q826",
+   "label": "Maldives",
+   "description": "sovereign state in South Asia, situated on an archipelago in the Arabian Sea",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "MEX": {
+   "qid": "Q96",
+   "label": "Mexico",
+   "description": "country in North America",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "MHL": {
+   "qid": "Q709",
+   "label": "Marshall Islands",
+   "description": "country near the equator in the Pacific Ocean",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "MKD": {
+   "qid": "Q221",
+   "label": "North Macedonia",
+   "description": "country in southeastern Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "MLI": {
+   "qid": "Q912",
+   "label": "Mali",
+   "description": "country in West Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "MLT": {
+   "qid": "Q233",
+   "label": "Malta",
+   "description": "country in Southern Europe situated on an archipelago in the Mediterranean Sea",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "MMR": {
+   "qid": "Q836",
+   "label": "Myanmar",
+   "description": "country in Southeast Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "MNE": {
+   "qid": "Q236",
+   "label": "Montenegro",
+   "description": "country in southeastern Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "MNG": {
+   "qid": "Q711",
+   "label": "Mongolia",
+   "description": "country in East Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "MOZ": {
+   "qid": "Q1029",
+   "label": "Mozambique",
+   "description": "country in Southeastern Africa; the current form of Mozambique since 1975",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "MRT": {
+   "qid": "Q1025",
+   "label": "Mauritania",
+   "description": "sovereign state in West Africa and North Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "MUS": {
+   "qid": "Q1027",
+   "label": "Mauritius",
+   "description": "island sovereign state off of East Africa in the Indian Ocean",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "MWI": {
+   "qid": "Q1020",
+   "label": "Malawi",
+   "description": "sovereign state in Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "MYS": {
+   "qid": "Q833",
+   "label": "Malaysia",
+   "description": "country in Southeast Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "NAM": {
+   "qid": "Q1030",
+   "label": "Namibia",
+   "description": "country in Southern Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "NER": {
+   "qid": "Q1032",
+   "label": "Niger",
+   "description": "sovereign state in western Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "NGA": {
+   "qid": "Q1033",
+   "label": "Nigeria",
+   "description": "sovereign state in West Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "NIC": {
+   "qid": "Q811",
+   "label": "Nicaragua",
+   "description": "sovereign state in Central America",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "NLD": {
+   "qid": "Q29999",
+   "label": "Kingdom of the Netherlands",
+   "description": "transcontinental sovereign state and constitutional monarchy",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "NOR": {
+   "qid": "Q20",
+   "label": "Norway",
+   "description": "country in Northern Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "NPL": {
+   "qid": "Q837",
+   "label": "Nepal",
+   "description": "country in South Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "NRU": {
+   "qid": "Q697",
+   "label": "Nauru",
+   "description": "country in Oceania",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "NZL": {
+   "qid": "Q664",
+   "label": "New Zealand",
+   "description": "island country in the southwest Pacific Ocean",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "OMN": {
+   "qid": "Q842",
+   "label": "Oman",
+   "description": "sovereign state in western Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "PAK": {
+   "qid": "Q843",
+   "label": "Pakistan",
+   "description": "sovereign state in South Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "PAN": {
+   "qid": "Q804",
+   "label": "Panama",
+   "description": "sovereign state in Central America",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "PER": {
+   "qid": "Q419",
+   "label": "Peru",
+   "description": "sovereign state in South America",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "PHL": {
+   "qid": "Q928",
+   "label": "Philippines",
+   "description": "archipelagic country in Southeast Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "PLW": {
+   "qid": "Q695",
+   "label": "Palau",
+   "description": "island sovereign state in Oceania",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "PNG": {
+   "qid": "Q691",
+   "label": "Papua New Guinea",
+   "description": "country in Oceania",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "POL": {
+   "qid": "Q36",
+   "label": "Poland",
+   "description": "country in Central Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "PRK": {
+   "qid": "Q423",
+   "label": "North Korea",
+   "description": "sovereign state in East Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "PRT": {
+   "qid": "Q45",
+   "label": "Portugal",
+   "description": "country in Southwestern Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "PRY": {
+   "qid": "Q733",
+   "label": "Paraguay",
+   "description": "sovereign state in South America",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "PSE": {
+   "qid": "Q219060",
+   "label": "Palestine",
+   "description": "political entity that enjoys incomplete recognition as a state, located in West Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": [
+    "Q407199 Occupied Palestinian territory"
+   ]
+  },
+  "QAT": {
+   "qid": "Q846",
+   "label": "Qatar",
+   "description": "country in West Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "ROU": {
+   "qid": "Q218",
+   "label": "Romania",
+   "description": "country in Southeast Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "RUS": {
+   "qid": "Q159",
+   "label": "Russia",
+   "description": "country in Eastern Europe and Northern Asia, the largest in the world by area",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "RWA": {
+   "qid": "Q1037",
+   "label": "Rwanda",
+   "description": "country in East Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "SAU": {
+   "qid": "Q851",
+   "label": "Saudi Arabia",
+   "description": "country in West Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "SDN": {
+   "qid": "Q1049",
+   "label": "Sudan",
+   "description": "country in Northeast Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "SEN": {
+   "qid": "Q1041",
+   "label": "Senegal",
+   "description": "country on the coast of West Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "SGP": {
+   "qid": "Q334",
+   "label": "Singapore",
+   "description": "sovereign island country and city-state in maritime Southeast Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "SLB": {
+   "qid": "Q685",
+   "label": "Solomon Islands",
+   "description": "island sovereign state in Oceania",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "SLE": {
+   "qid": "Q1044",
+   "label": "Sierra Leone",
+   "description": "sovereign state in West Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "SLV": {
+   "qid": "Q792",
+   "label": "El Salvador",
+   "description": "sovereign state in Central America",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "SMR": {
+   "qid": "Q238",
+   "label": "San Marino",
+   "description": "sovereign state in southern Europe, enclaved within Italy",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "SOM": {
+   "qid": "Q1045",
+   "label": "Somalia",
+   "description": "sovereign state in Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "SRB": {
+   "qid": "Q403",
+   "label": "Serbia",
+   "description": "country in Southeast Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "SSD": {
+   "qid": "Q958",
+   "label": "South Sudan",
+   "description": "country in East Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "STP": {
+   "qid": "Q1039",
+   "label": "São Tomé and Príncipe",
+   "description": "island sovereign state in Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "SUR": {
+   "qid": "Q730",
+   "label": "Suriname",
+   "description": "country in South America",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "SVK": {
+   "qid": "Q214",
+   "label": "Slovakia",
+   "description": "country in Central Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "SVN": {
+   "qid": "Q215",
+   "label": "Slovenia",
+   "description": "country in Central Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "SWE": {
+   "qid": "Q34",
+   "label": "Sweden",
+   "description": "country in Northern Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "SWZ": {
+   "qid": "Q1050",
+   "label": "Eswatini",
+   "description": "sovereign state in southern Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "SYC": {
+   "qid": "Q1042",
+   "label": "Seychelles",
+   "description": "island sovereign state off the eastern coast of Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "SYR": {
+   "qid": "Q858",
+   "label": "Syria",
+   "description": "country in West Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "TCD": {
+   "qid": "Q657",
+   "label": "Chad",
+   "description": "sovereign state in central Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "TGO": {
+   "qid": "Q945",
+   "label": "Togo",
+   "description": "country in West Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "THA": {
+   "qid": "Q869",
+   "label": "Thailand",
+   "description": "country in Southeast Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "TJK": {
+   "qid": "Q863",
+   "label": "Tajikistan",
+   "description": "sovereign state in Central Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "TKM": {
+   "qid": "Q874",
+   "label": "Turkmenistan",
+   "description": "country in Central Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "TLS": {
+   "qid": "Q574",
+   "label": "Timor-Leste",
+   "description": "sovereign state situated on several islands in Southeast Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "TON": {
+   "qid": "Q678",
+   "label": "Tonga",
+   "description": "sovereign state in Oceania, situated on an archipelago",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "TTO": {
+   "qid": "Q754",
+   "label": "Trinidad and Tobago",
+   "description": "island sovereign state in the Caribbean",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "TUN": {
+   "qid": "Q948",
+   "label": "Tunisia",
+   "description": "country in North Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "TUR": {
+   "qid": "Q43",
+   "label": "Turkey",
+   "description": "country in West Asia and Southeast Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "TUV": {
+   "qid": "Q672",
+   "label": "Tuvalu",
+   "description": "country in Oceania",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "TZA": {
+   "qid": "Q924",
+   "label": "Tanzania",
+   "description": "country in East Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "UGA": {
+   "qid": "Q1036",
+   "label": "Uganda",
+   "description": "country in East Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "UKR": {
+   "qid": "Q212",
+   "label": "Ukraine",
+   "description": "country in Eastern Europe",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "URY": {
+   "qid": "Q77",
+   "label": "Uruguay",
+   "description": "sovereign state in South America",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "USA": {
+   "qid": "Q30",
+   "label": "United States",
+   "description": "country located primarily in North America",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "UZB": {
+   "qid": "Q265",
+   "label": "Uzbekistan",
+   "description": "sovereign state in Central Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "VAT": {
+   "qid": "Q237",
+   "label": "Vatican City",
+   "description": "Holy See's independent state, an enclave within Rome, Italy",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "VCT": {
+   "qid": "Q757",
+   "label": "Saint Vincent and the Grenadines",
+   "description": "island sovereign state in the Caribbean Sea",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "VEN": {
+   "qid": "Q717",
+   "label": "Venezuela",
+   "description": "country in South America",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "VNM": {
+   "qid": "Q881",
+   "label": "Vietnam",
+   "description": "country in Southeast Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "VUT": {
+   "qid": "Q686",
+   "label": "Vanuatu",
+   "description": "island country in Oceania",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "WSM": {
+   "qid": "Q683",
+   "label": "Samoa",
+   "description": "sovereign state made up of six islands in the Pacific Ocean",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "YEM": {
+   "qid": "Q805",
+   "label": "Yemen",
+   "description": "country in West Asia",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "ZAF": {
+   "qid": "Q258",
+   "label": "South Africa",
+   "description": "country in southern Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "ZMB": {
+   "qid": "Q953",
+   "label": "Zambia",
+   "description": "country at the crossroads of Central and Southern Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  },
+  "ZWE": {
+   "qid": "Q954",
+   "label": "Zimbabwe",
+   "description": "sovereign state in southern Africa",
+   "instanceOf": [
+    "Q6256",
+    "Q3624078"
+   ],
+   "otherItemsWithTheCode": []
+  }
+ },
+ "items": {
+  "europe": {
+   "qid": "Q46",
+   "label": "Europe",
+   "description": "terrestrial continent located in north-western Eurasia"
+  },
+  "asia": {
+   "qid": "Q48",
+   "label": "Asia",
+   "description": "part of terrestrial continent, mainly in the northeastern quadrant"
+  },
+  "africa": {
+   "qid": "Q15",
+   "label": "Africa",
+   "description": "continent"
+  },
+  "americas": {
+   "qid": "Q828",
+   "label": "Americas",
+   "description": "North America and South America taken together as a single continent or landmass"
+  },
+  "oceania": {
+   "qid": "Q55643",
+   "label": "Oceania",
+   "description": "geographic region comprising Australasia, Melanesia, Micronesia, and Polynesia"
+  },
+  "worldBank": {
+   "qid": "Q7164",
+   "label": "World Bank",
+   "description": "international financial institution"
+  },
+  "wikidata": {
+   "qid": "Q2013",
+   "label": "Wikidata",
+   "description": "free multilingual online knowledge graph"
+  },
+  "naturalEarth": {
+   "qid": "Q6980476",
+   "label": "Natural Earth",
+   "description": "public domain geographic data collection"
+  },
+  "spacedRepetition": {
+   "qid": "Q1095869",
+   "label": "spaced repetition",
+   "description": "evidence-based learning technique performed with flashcards"
+  }
+ }
+}

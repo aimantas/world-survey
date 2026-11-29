@@ -11,7 +11,7 @@ struct SelectionBar: View {
                 HStack(spacing: 6) {
                     ForEach(WorldData.regions, id: \.self) { region in
                         let count = region == "World" ? model.data.sovereign.count : model.data.sovereign.count { $0.region == region }
-                        chip(selected: model.region == region, label: region, detail: "\(count)") {
+                        chip(selected: model.region == region, label: WorldData.regionName(region), detail: count.formatted()) {
                             model.setRegion(region)
                         }
                     }

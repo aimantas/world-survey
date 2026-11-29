@@ -1,4 +1,6 @@
 // Game feel: score pops at the pin, streak banners over the globe.
+import { tHtml } from '../i18n/index.js';
+
 const sheet = () => document.getElementById('sheet');
 
 export function scorePop(globe, latLng, text, kind = 'good') {
@@ -22,14 +24,13 @@ export function scorePop(globe, latLng, text, kind = 'good') {
   setTimeout(() => el.remove(), 1500);
 }
 
-const WORDS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 const MILESTONES = new Set([3, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100]);
 
 export function streakBanner(streak) {
   if (!MILESTONES.has(streak)) return false;
   const el = document.createElement('div');
   el.className = 'streak-banner';
-  el.innerHTML = `<b>${streak <= 10 ? WORDS[streak] : streak}</b><span>in a row</span>`;
+  el.innerHTML = `<b>${tHtml('streak.banner', { count: streak })}</b><span>${tHtml('common.inARow')}</span>`;
   sheet().append(el);
   setTimeout(() => el.remove(), 1700);
   return true;

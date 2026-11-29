@@ -8,37 +8,37 @@ nonisolated enum GameMode: String, Codable, CaseIterable, Identifiable, Sendable
 
     var name: String {
         switch self {
-        case .find: "Find it"
-        case .nameIt: "Name it"
-        case .flagQuiz: "Flag quiz"
-        case .lookalikes: "Lookalike flags"
-        case .flagHunt: "Flag hunt"
-        case .capitalQuiz: "Capital quiz"
-        case .capitalPin: "Capital pin"
-        case .higherLower: "Higher or lower"
-        case .streak: "Streak"
-        case .daily: "Daily expedition"
-        case .lesson: "Lesson"
-        case .review: "Review"
-        case .practice: "Practice"
+        case .find: String(localized: "Find it")
+        case .nameIt: String(localized: "Name it")
+        case .flagQuiz: String(localized: "Flag quiz")
+        case .lookalikes: String(localized: "Lookalike flags")
+        case .flagHunt: String(localized: "Flag hunt")
+        case .capitalQuiz: String(localized: "Capital quiz")
+        case .capitalPin: String(localized: "Capital pin")
+        case .higherLower: String(localized: "Higher or lower")
+        case .streak: String(localized: "Streak")
+        case .daily: String(localized: "Daily expedition")
+        case .lesson: String(localized: "Lesson")
+        case .review: String(localized: "Review")
+        case .practice: String(localized: "Practice")
         }
     }
 
     var blurb: String {
         switch self {
-        case .find: "A country name. Find it on the globe."
-        case .nameIt: "The globe marks a country. Say which one."
-        case .flagQuiz: "A flag and four names. Pick the right one."
-        case .lookalikes: "Every wrong answer is a flag that looks almost the same."
-        case .flagHunt: "A flag. Put your finger on its country."
-        case .capitalQuiz: "A country and four capitals. Pick the right one."
-        case .capitalPin: "A capital city. Drop a pin as close as you can."
-        case .higherLower: "Two countries, one number. One wrong guess ends it."
-        case .streak: "Mixed rounds, rising multiplier, one life."
-        case .daily: "Five rounds, the same for everyone today."
-        case .lesson: "Study a few neighbours, then find and name them."
-        case .review: "The countries you missed, spaced out so they stick."
-        case .practice: "The countries you just missed, once more."
+        case .find: String(localized: "A country name. Find it on the globe.")
+        case .nameIt: String(localized: "The globe marks a country. Say which one.")
+        case .flagQuiz: String(localized: "A flag and four names. Pick the right one.")
+        case .lookalikes: String(localized: "Every wrong answer is a flag that looks almost the same.")
+        case .flagHunt: String(localized: "A flag. Put your finger on its country.")
+        case .capitalQuiz: String(localized: "A country and four capitals. Pick the right one.")
+        case .capitalPin: String(localized: "A capital city. Drop a pin as close as you can.")
+        case .higherLower: String(localized: "Two countries, one number. One wrong guess ends it.")
+        case .streak: String(localized: "Mixed rounds, rising multiplier, one life.")
+        case .daily: String(localized: "Five rounds, the same for everyone today.")
+        case .lesson: String(localized: "Study a few neighbours, then find and name them.")
+        case .review: String(localized: "The countries you missed, spaced out so they stick.")
+        case .practice: String(localized: "The countries you just missed, once more.")
         }
     }
 

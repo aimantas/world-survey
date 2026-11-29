@@ -16,8 +16,9 @@ import { readFile, writeFile, mkdir, readdir, rm, stat } from 'node:fs/promises'
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import sharp from 'sharp';
-import { ROOT, CACHE, slug, esc, people, latLngStr } from '../encyclopedia/lib.mjs';
-import { areaStr } from '../encyclopedia/prose.mjs';
+import { ROOT, CACHE, slug, esc } from '../encyclopedia/lib.mjs';
+// The share images are drawn once, with English lettering, and used by every language of the site.
+import { figPeople as people, figArea as areaStr, figLatLng as latLngStr } from '../i18n/en.mjs';
 import { createMapper } from '../encyclopedia/map.mjs';
 
 const W = 1200, H = 630;

@@ -1,0 +1,357 @@
+{
+ "countries": {
+  "ALA": {
+   "name": "Islas Åland"
+  },
+  "ARE": {
+   "capital": "Abu Dabi"
+  },
+  "ATC": {
+   "name": "Islas Ashmore y Cartier"
+  },
+  "ATF": {
+   "official": "Tierras Australes y Antárticas Francesas"
+  },
+  "AUS": {
+   "capital": "Camberra"
+  },
+  "BEN": {
+   "official": "República de Benín"
+  },
+  "BGD": {
+   "official": "República Popular de Bangladés"
+  },
+  "BHR": {
+   "official": "Reino de Baréin"
+  },
+  "BHS": {
+   "official": "Mancomunidad de las Bahamas"
+  },
+  "BLM": {
+   "official": "Colectividad de San Bartolomé"
+  },
+  "BLR": {
+   "official": "República de Bielorrusia"
+  },
+  "BMU": {
+   "official": "Bermudas"
+  },
+  "BRN": {
+   "official": "Brunéi Darusalam"
+  },
+  "BWA": {
+   "official": "República de Botsuana"
+  },
+  "CHL": {
+   "capital": "Santiago"
+  },
+  "CHN": {
+   "official": "República Popular China"
+  },
+  "CIV": {
+   "name": "Costa de Marfil",
+   "official": "República de Costa de Marfil"
+  },
+  "CYN": {
+   "name": "Chipre del Norte"
+  },
+  "DJI": {
+   "capital": "Yibuti",
+   "official": "República de Yibuti"
+  },
+  "FJI": {
+   "official": "República de Fiyi"
+  },
+  "FLK": {
+   "official": "Islas Malvinas",
+   "capital": "Stanley"
+  },
+  "FRA": {
+   "official": "República Francesa"
+  },
+  "GNB": {
+   "official": "República de Guinea-Bisáu"
+  },
+  "GNQ": {
+   "capital": "Malabo"
+  },
+  "HKG": {
+   "name": "Hong Kong",
+   "capital": "Victoria"
+  },
+  "IOA": {
+   "name": "Territorios Australianos del Océano Índico"
+  },
+  "KAS": {
+   "name": "Glaciar de Siachen"
+  },
+  "KAZ": {
+   "official": "República de Kazajistán"
+  },
+  "KEN": {
+   "official": "República de Kenia"
+  },
+  "KIR": {
+   "official": "República de Kiribati"
+  },
+  "KNA": {
+   "official": "Federación de San Cristóbal y Nieves"
+  },
+  "LSO": {
+   "official": "Reino de Lesoto"
+  },
+  "MAC": {
+   "name": "Macao"
+  },
+  "MAF": {
+   "official": "Colectividad de San Martín"
+  },
+  "MDA": {
+   "official": "República de Moldavia"
+  },
+  "MLI": {
+   "official": "República de Mali"
+  },
+  "MMR": {
+   "name": "Birmania"
+  },
+  "MWI": {
+   "official": "República de Malaui"
+  },
+  "NCL": {
+   "official": "Nueva Caledonia"
+  },
+  "NLD": {
+   "official": "Reino de los Países Bajos"
+  },
+  "NOR": {
+   "capital": "Oslo"
+  },
+  "NZL": {
+   "official": "Nueva Zelanda"
+  },
+  "PER": {
+   "official": "República del Perú"
+  },
+  "PHL": {
+   "official": "República de Filipinas"
+  },
+  "PLW": {
+   "official": "República de Palaos"
+  },
+  "PNG": {
+   "capital": "Port Moresby"
+  },
+  "PRI": {
+   "official": "Estado Libre Asociado de Puerto Rico"
+  },
+  "PRY": {
+   "official": "República del Paraguay"
+  },
+  "PSE": {
+   "name": "Palestina"
+  },
+  "PYF": {
+   "official": "Polinesia Francesa"
+  },
+  "QAT": {
+   "official": "Estado de Catar"
+  },
+  "ROU": {
+   "official": "Rumanía"
+  },
+  "RWA": {
+   "official": "República de Ruanda"
+  },
+  "SAU": {
+   "name": "Arabia Saudita"
+  },
+  "SLB": {
+   "official": "Islas Salomón"
+  },
+  "SOL": {
+   "name": "Somalilandia"
+  },
+  "SUR": {
+   "official": "República de Surinam"
+  },
+  "SWZ": {
+   "official": "Reino de Esuatini"
+  },
+  "TLS": {
+   "name": "Timor Oriental",
+   "official": "República Democrática de Timor Oriental"
+  },
+  "TWN": {
+   "official": "República de China"
+  },
+  "VAT": {
+   "official": "Estado de la Ciudad del Vaticano"
+  },
+  "VIR": {
+   "name": "Islas Vírgenes de los Estados Unidos"
+  },
+  "YEM": {
+   "capital": "Saná"
+  }
+ },
+ "subregions": {
+  "Central Europe": "Europa central",
+  "Southeast Europe": "Europa sudoriental",
+  "Micronesia": "Micronesia",
+  "South-Eastern Asia": "Sudeste Asiático",
+  "Northern Europe": "Europa del Norte",
+  "Southern Europe": "Europa del Sur",
+  "Northern Africa": "África del Norte",
+  "Southern Africa": "África austral",
+  "Southern Asia": "Asia del Sur"
+ },
+ "languages": {
+  "Austro-Bavarian German": "austrobávaro",
+  "Belizean Creole": "criollo beliceño",
+  "Berber": "bereber",
+  "Carolinian": "carolinio",
+  "Chewa": "chichewa",
+  "Chibarwe": "chibarwe",
+  "Comorian": "comorense",
+  "Fiji Hindi": "hindi fiyiano",
+  "Guernésiais": "guerneseyés",
+  "Hassaniya": "hasanía",
+  "Jamaican Patois": "criollo jamaicano",
+  "Jèrriais": "jerseyés",
+  "Kalanga": "kalanga",
+  "Khoekhoe": "khoekhoe",
+  "Khoisan": "lenguas joisanas",
+  "Kikongo": "kikongo",
+  "Kwangali": "kwangali",
+  "Moldavian": "moldavo",
+  "Montenegrin": "montenegrino",
+  "Ndau": "ndau",
+  "New Zealand Sign Language": "lengua de señas de Nueva Zelanda",
+  "Norfuk": "norfuk",
+  "Norwegian Bokmål": "noruego bokmål",
+  "Sami": "sami",
+  "Sotho": "sesoto",
+  "Southern Sotho": "sotho meridional",
+  "Tonga": "tonga",
+  "Tshiluba": "chiluba",
+  "Upper Guinea Creole": "criollo de Guinea-Bisáu",
+  "Zimbabwean Sign Language": "lengua de señas de Zimbabue"
+ },
+ "currencies": {
+  "KID": "dólar de Kiribati",
+  "TVD": "dólar tuvaluano",
+  "ZWB": "bono de Zimbabue",
+  "CNY": "yuan chino",
+  "CVE": "escudo caboverdiano",
+  "MMK": "kiat birmano",
+  "NIO": "córdoba nicaragüense",
+  "SLL": "leona sierraleonesa"
+ },
+ "peaks": {
+  "Aoraki / Mount Cook": "Aoraki / monte Cook",
+  "Aukštojas Hill": "colina Aukštojas",
+  "Aýrybaba": "monte Aýrybaba",
+  "Baekdu Mountain": "monte Paektu",
+  "Bălănești Hill": "colina Bălănești",
+  "Blue Mountain Peak": "pico Blue Mountain",
+  "Brandberg": "Brandberg",
+  "Carrauntoohil": "Carrauntoohil",
+  "Cerro Catedral": "cerro Catedral",
+  "Cerro Chirripó": "cerro Chirripó",
+  "Cerro El Pital": "cerro El Pital",
+  "Cerro Las Minas": "cerro Las Minas",
+  "Cerro Mogotón": "cerro Mogotón",
+  "Cerro Tres Kandú": "cerro Tres Kandú",
+  "Chimborazo": "volcán Chimborazo",
+  "Citlaltepetl": "pico de Orizaba (Citlaltépetl)",
+  "Deriba Caldera": "caldera de Deriba",
+  "Dufourspitze": "pico Dufour",
+  "Dziaržynkaja hara": "monte Dzerzhínskaya",
+  "El Cerro del Aripo": "El Cerro del Aripo",
+  "Emlembe": "monte Emlembe",
+  "Gaiziņkalns": "Gaiziņkalns",
+  "Halti": "monte Halti",
+  "Hüiten Peak": "pico Khüiten",
+  "Hvannadalshnúkur": "Hvannadalshnúkur",
+  "Ismoil Somoni Peak": "pico Ismail Samani",
+  "Jbel Toubkal": "monte Toubkal",
+  "Jengish Chokusu": "Jengish Chokusu",
+  "Kediet ej Jill": "Kediet ej Jill",
+  "Korab": "monte Korab",
+  "Likiep Atoll": "atolón Likiep",
+  "Maglić": "monte Maglić",
+  "Mawson Peak": "pico Mawson",
+  "Meron": "monte Merón",
+  "Moldoveanu Peak": "pico Moldoveanu",
+  "Mont Bengoué": "monte Bengoué",
+  "Mont Idoukal-n-Taghès": "monte Idoukal-n-Taghès",
+  "Mont Nabemba": "monte Nabemba",
+  "Mont Ngaoui": "monte Ngaoui",
+  "Mont Sokbaro": "monte Sokbaro",
+  "Monte Binga": "monte Binga",
+  "Monte Torin": "monte Torin",
+  "Morne Seychellois": "Morne Seychellois",
+  "Mount Afadja": "monte Afadjato",
+  "Mount Agou": "monte Agou",
+  "Mount Alvernia": "monte Alvernia",
+  "Mount Apo": "monte Apo",
+  "Mount Aragats": "monte Aragats",
+  "Mount Ararat": "monte Ararat",
+  "Mount Bintumani": "monte Bintumani",
+  "Mount Cameroon": "monte Camerún",
+  "Mount Elbrus": "monte Elbrús",
+  "Mount Everest": "monte Everest",
+  "Mount Fuji": "monte Fuji",
+  "Mount Gimie": "monte Gimie",
+  "Mount Heha": "monte Heha",
+  "Mount Hermon": "monte Hermón",
+  "Mount Hillaby": "monte Hillaby",
+  "Mount Hombori": "monte Hombori",
+  "Mount Karisimbi": "monte Karisimbi",
+  "Mount Karthala": "monte Karthala",
+  "Mount Kenya": "monte Kenia",
+  "Mount Kibo": "Kibo (Kilimanjaro)",
+  "Mount Kinabalu": "monte Kinabalu",
+  "Mount Liamuiga": "monte Liamuiga",
+  "Mount Logan": "monte Logan",
+  "Mount Moco": "monte Moco",
+  "Mount Nabi Yunis": "monte Nabi Yunis",
+  "Mount Ngerchelchuus": "monte Ngerchelchuus",
+  "Mount Nyangani": "monte Nyangani",
+  "Mount Obama": "monte Obama",
+  "Mount Olympus": "monte Olimpo",
+  "Mount Pico": "montaña del Pico",
+  "Mount Popomanaseu": "monte Popomanaseu",
+  "Mount Richard-Molard": "monte Nimba",
+  "Mount Roraima": "monte Roraima",
+  "Mount Saint Catherine": "monte Saint Catherine",
+  "Mount Scenery": "monte Scenery",
+  "Mount Stanley": "monte Stanley",
+  "Mount Tabwemasana": "monte Tabwemasana",
+  "Mount Tenakourou": "monte Tenakourou",
+  "Mount Tomanivi": "monte Tomanivi",
+  "Mount Wilhelm": "monte Wilhelm",
+  "Mount Wuteve": "monte Wuteve",
+  "Mulanje Massif": "monte Mulanje",
+  "Mutla Ridge": "cresta de Mutla",
+  "Népin Cliff": "acantilado de Népin",
+  "Nevado Sajama": "nevado Sajama",
+  "Noshaq": "Noshaq",
+  "Otse Hill": "cerro Otse",
+  "Peak la Selle": "pico La Selle",
+  "Pico Basilé": "pico Basilé",
+  "Pico Bolívar": "pico Bolívar",
+  "Pico Cristóbal Colón": "pico Cristóbal Colón",
+  "Pico Duarte": "pico Duarte",
+  "Pico Turquino": "pico Turquino",
+  "Puncak Jaya": "Puncak Jaya",
+  "Ras Dashen": "Ras Dashen",
+  "Silisili": "monte Silisili",
+  "Ta' Dmejrek": "Ta' Dmejrek",
+  "Vatican Hill": "colina Vaticana",
+  "Villingili": "isla Villingili",
+  "Volcan Baru": "volcán Barú",
+  "Volcán Tajumulco": "volcán Tajumulco"
+ }
+}

@@ -8,25 +8,25 @@ nonisolated enum HigherLowerPreset: String, CaseIterable, Codable, Identifiable,
 
     var name: String {
         switch self {
-        case .mixed: "Mixed"
-        case .population: "Population"
-        case .area: "Area"
-        case .gdp: "Economy"
-        case .lifeExpectancy: "Life expectancy"
-        case .density: "Density"
-        case .neighbours: "Neighbours"
+        case .mixed: String(localized: "Mixed")
+        case .population: String(localized: "Population")
+        case .area: String(localized: "Area")
+        case .gdp: String(localized: "Economy")
+        case .lifeExpectancy: String(localized: "Life expectancy")
+        case .density: String(localized: "Density")
+        case .neighbours: String(localized: "Neighbours")
         }
     }
 
     var blurb: String {
         switch self {
-        case .mixed: "A different measure every round."
-        case .population: "Who has more people?"
-        case .area: "Which is bigger on the ground?"
-        case .gdp: "Which has the larger GDP, in US dollars?"
-        case .lifeExpectancy: "Where do people live longer?"
-        case .density: "Where are people packed in tighter?"
-        case .neighbours: "Only countries that share a border, mixed measures."
+        case .mixed: String(localized: "A different measure every round.")
+        case .population: String(localized: "Who has more people?")
+        case .area: String(localized: "Which is bigger on the ground?")
+        case .gdp: String(localized: "Which has the larger GDP, in US dollars?")
+        case .lifeExpectancy: String(localized: "Where do people live longer?")
+        case .density: String(localized: "Where are people packed in tighter?")
+        case .neighbours: String(localized: "Only countries that share a border, mixed measures.")
         }
     }
 

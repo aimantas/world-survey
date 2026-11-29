@@ -34,8 +34,9 @@ nonisolated struct GameConfig: Sendable {
     }
 
     var subtitle: String {
-        if mode.usesRegion, mode.usesDifficulty { return "\(region) · \(difficulty.label)" }
-        if mode.usesRegion { return region }
+        let place = WorldData.regionName(region)
+        if mode.usesRegion, mode.usesDifficulty { return "\(place) · \(difficulty.label)" }
+        if mode.usesRegion { return place }
         return ""
     }
 }

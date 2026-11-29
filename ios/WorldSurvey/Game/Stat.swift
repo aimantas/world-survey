@@ -4,23 +4,14 @@ import Foundation
 nonisolated enum Stat: String, CaseIterable, Codable, Sendable {
     case population, area, gdp, lifeExpectancy, density
 
+    /// The measure's name, as the site's `stat.<id>.label`.
     var label: String {
         switch self {
-        case .population: "Population"
-        case .area: "Area"
-        case .gdp: "GDP"
-        case .lifeExpectancy: "Life expectancy"
-        case .density: "People per km²"
-        }
-    }
-
-    var question: String {
-        switch self {
-        case .population: "more or fewer people"
-        case .area: "more or less land"
-        case .gdp: "a larger or smaller economy"
-        case .lifeExpectancy: "a longer or shorter life expectancy"
-        case .density: "more or fewer people per km²"
+        case .population: String(localized: "Population")
+        case .area: String(localized: "Area")
+        case .gdp: String(localized: "GDP")
+        case .lifeExpectancy: String(localized: "Life expectancy")
+        case .density: String(localized: "People per km²")
         }
     }
 
@@ -46,25 +37,12 @@ nonisolated enum Stat: String, CaseIterable, Codable, Sendable {
 
     func format(_ v: Double) -> String {
         switch self {
-        case .population: Stat.compact(v)
-        case .area: "\(Stat.compact(v)) km²"
-        case .gdp: "$\(Stat.compact(v))"
-        case .lifeExpectancy: "\(v.formatted(.number.precision(.fractionLength(1)))) years"
+        case .population: Figures.compact(v)
+        case .area: String(localized: "\(Figures.compact(v)) km²")
+        case .gdp: String(localized: "$\(Figures.compact(v))")
+        case .lifeExpectancy: String(localized: "\(Figures.decimal(v)) years")
         case .density:
-            v < 10 ? "\(v.formatted(.number.precision(.fractionLength(1)))) per km²" : "\(Int(v.rounded()).formatted()) per km²"
+            String(localized: "\(v < 10 ? Figures.decimal(v) : Int(v.rounded()).formatted()) per km²")
         }
-    }
-
-    /// "57.5 million", "1.43 billion", "65,300".
-    static func compact(_ v: Double) -> String {
-        let a = abs(v)
-        func scaled(_ unit: Double, _ name: String) -> String {
-            let digits = a >= unit * 10 ? 1 : 2
-            return "\((v / unit).formatted(.number.precision(.fractionLength(digits)))) \(name)"
-        }
-        if a >= 1e12 { return scaled(1e12, "trillion") }
-        if a >= 1e9 { return scaled(1e9, "billion") }
-        if a >= 1e6 { return scaled(1e6, "million") }
-        return Int(v.rounded()).formatted()
     }
 }

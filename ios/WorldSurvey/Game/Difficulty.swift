@@ -7,17 +7,17 @@ nonisolated enum Difficulty: String, Codable, CaseIterable, Identifiable, Sendab
 
     var label: String {
         switch self {
-        case .easy: "Easy"
-        case .normal: "Normal"
-        case .hard: "Hard"
+        case .easy: String(localized: "Easy")
+        case .normal: String(localized: "Normal")
+        case .hard: String(localized: "Hard")
         }
     }
 
     var note: String {
         switch self {
-        case .easy: "Well-known countries"
-        case .normal: "Adds the middle tier"
-        case .hard: "All 195"
+        case .easy: String(localized: "Well-known countries")
+        case .normal: String(localized: "Adds the middle tier")
+        case .hard: String(localized: "All 195")
         }
     }
 

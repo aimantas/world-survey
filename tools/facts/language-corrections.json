@@ -1,0 +1,34 @@
+{
+ "reviewed": "2026-11-22",
+ "base": "world-countries 5.1.0 (mledoze/countries), as held in data/countries.json and data/encyclopedia.json",
+ "method": "Each country's official languages were compared with Wikidata's current \"official language\" (P37) statements (not deprecated, no end date) by tools/facts/language-check.mjs on 2026-11-22. A correction is entered only where the two sources disagree and the reason can be stated with the law and its date. `was` is what the base data must still hold for the correction to apply; `languages` replaces the whole list, in the order the pages print it, each with its ISO 639-3 code; `rename` gives the new label of a native name that was filed under the old language.",
+ "corrections": [
+  {
+   "iso3": "AUT",
+   "date": "1920-10-01",
+   "was": ["Austro-Bavarian German"],
+   "languages": [{ "name": "German", "code": "deu" }],
+   "rename": { "Austro-Bavarian German": "German" },
+   "reason": "Article 8 of the Federal Constitutional Law (Bundes-Verfassungsgesetz) of 1 October 1920 names German as the official language of the Republic. world-countries files Austria under the Bavarian dialect group (ISO 639-3 bar), which is spoken there but is not the language of the state.",
+   "wikidata": "German (deu)"
+  },
+  {
+   "iso3": "CHE",
+   "date": "1999-04-18",
+   "was": ["French", "Swiss German", "Italian", "Romansh"],
+   "languages": [{ "name": "German", "code": "deu" }, { "name": "French", "code": "fra" }, { "name": "Italian", "code": "ita" }, { "name": "Romansh", "code": "roh" }],
+   "rename": { "Swiss German": "German" },
+   "reason": "Article 4 of the Federal Constitution of the Swiss Confederation of 18 April 1999 names German, French, Italian and Romansh as the national languages; Article 70 makes German, French and Italian the official languages of the Confederation, and Romansh too in dealings with those who speak it. world-countries files the German entry under the Swiss German dialects (ISO 639-3 gsw).",
+   "wikidata": "German (deu), French (fra), Italian (ita), Romansh (roh)"
+  },
+  {
+   "iso3": "MDA",
+   "date": "2023-03-16",
+   "was": ["Moldavian"],
+   "languages": [{ "name": "Romanian", "code": "ron" }],
+   "rename": { "Moldavian": "Romanian" },
+   "reason": "The Parliament of Moldova adopted a law on 16 March 2023, promulgated on 22 March 2023, that replaces \"Moldovan language\" with \"Romanian language\" in all legislation, the Constitution included. It carries out the Constitutional Court's ruling of 5 December 2013 that the Declaration of Independence, which names Romanian, prevails over the wording of Article 13.",
+   "wikidata": "Romanian (ron)"
+  }
+ ]
+}

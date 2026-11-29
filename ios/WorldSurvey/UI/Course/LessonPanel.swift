@@ -12,7 +12,7 @@ struct LessonPanel: View {
     var body: some View {
         let list = countries
         VStack(spacing: 0) {
-            PanelHeader(title: "Lesson \(lesson.number) · \(lesson.name)", detail: step == 0 ? lesson.region : "\(step) / \(list.count)") {
+            PanelHeader(title: String(localized: "Lesson \(lesson.number) · \(lesson.name)"), detail: step == 0 ? WorldData.regionName(lesson.region) : "\(step) / \(list.count)") {
                 if step > 0 { step -= 1 } else { model.goHome() }
             }
             PanelBody {
@@ -39,7 +39,7 @@ struct LessonPanel: View {
                 Button {
                     if step < list.count { step += 1 } else { model.startLessonQuiz(lesson) }
                 } label: {
-                    Label(step == 0 ? "Study" : step < list.count ? "Next" : "Start quiz", systemImage: "arrow.right")
+                    Label(step == 0 ? String(localized: "Study") : step < list.count ? String(localized: "Next") : String(localized: "Start quiz"), systemImage: "arrow.right")
                         .labelStyle(TrailingIconLabelStyle())
                         .frame(maxWidth: .infinity)
                 }
@@ -87,7 +87,7 @@ struct LessonPanel: View {
                 VStack(alignment: .leading, spacing: 2) {
                     PlaceName(country.name, style: .title3)
                     if let subregion = country.subregion {
-                        Text(subregion)
+                        Text(model.data.subregionName(subregion))
                             .font(.note(.subheadline))
                             .foregroundStyle(Theme.waterInk)
                     }

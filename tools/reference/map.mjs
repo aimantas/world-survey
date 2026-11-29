@@ -81,7 +81,15 @@ function bboxSamples([w, s, e, n]) {
   return pts;
 }
 
-export function createPairMapper(topo, countries) {
+// `text` holds what a map prints in words (see tools/encyclopedia/map.mjs): upper, km and the title of a pair
+// map. `countries` carry the names to print in `name` and `capital`. The defaults are English.
+export function createPairMapper(topo, countries, text = {}) {
+  const TEXT = {
+    upper: (s) => s.toUpperCase(),
+    km: (km) => `${int(km)} km`,
+    pairTitle: (a, b) => `Locator map of ${a.name} and ${b.name}`,
+    ...text,
+  };
   const byIso = new Map(countries.map((c) => [c.iso3, c]));
   const pre = presimplify(topo, sphericalTriangleArea);
   const geoms = topo.objects.countries.geometries;
@@ -192,7 +200,7 @@ export function createPairMapper(topo, countries) {
     let bars = '';
     for (let i = 0; i < 4; i += 2) bars += `<rect x="${(x + i * seg).toFixed(1)}" y="${y}" width="${seg.toFixed(1)}" height="7"/>`;
     return {
-      svg: `<g class="m-sb"><rect class="m-sb__o" x="${x}" y="${y}" width="${len.toFixed(1)}" height="7"/>${bars}<text x="${x}" y="${y - 8}">0</text><text x="${(x + len).toFixed(1)}" y="${y - 8}" text-anchor="end">${int(km)} km</text></g>`,
+      svg: `<g class="m-sb"><rect class="m-sb__o" x="${x}" y="${y}" width="${len.toFixed(1)}" height="7"/>${bars}<text x="${x}" y="${y - 8}">0</text><text x="${(x + len).toFixed(1)}" y="${y - 8}" text-anchor="end">${esc(TEXT.km(km))}</text></g>`,
       box: { x0: x - 6, x1: x + len + 8, y0: y - 30, y1: y + 14 },
     };
   }
@@ -298,7 +306,7 @@ export function createPairMapper(topo, countries) {
 
     // The two names: inside the country where there is room, beside it otherwise.
     pair.forEach((c) => {
-      const lines = splitName(c.name.toUpperCase(), 14);
+      const lines = splitName(TEXT.upper(c.name), 14);
       const [w, h] = dims(lines, 'p');
       const f = c.inMap && hasGeom.has(c.iso3) && !c.tiny ? geo.feature(c.iso3) : null;
       const v = f ? visible(lpath, f) : null;
@@ -341,7 +349,7 @@ export function createPairMapper(topo, countries) {
     }
     others.sort((p, q) => (p.kind === q.kind ? q.v.area - p.v.area : p.kind === 'n' ? -1 : 1));
     for (const k of others) {
-      const lines = splitName(k.c.name.toUpperCase());
+      const lines = splitName(TEXT.upper(k.c.name));
       const [w, h] = dims(lines, k.kind);
       if (k.kind === 'o' && k.v.area < Math.max((W * H) / 60, w * h * 1.2)) continue;
       const [x, y] = k.v.pt;
@@ -357,7 +365,7 @@ export function createPairMapper(topo, countries) {
       centre,
       full,
       svg:
-        `<svg class="map map--pair" viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="${id}-t"><title id="${id}-t">Locator map of ${esc(a.name)} and ${esc(b.name)}</title>` +
+        `<svg class="map map--pair" viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="${id}-t"><title id="${id}-t">${esc(TEXT.pairTitle(a, b))}</title>` +
         `<defs>${hatch('a', 45)}${hatch('b', -45)}<path id="${id}-S" d="${sphere}"/><path id="${id}-L" d="${land}"/><clipPath id="${id}-c"><use href="#${id}-S"/></clipPath></defs>` +
         `<use class="m-sea" href="#${id}-S"/><path class="m-grat" d="${grat}"/>` +
         `<g clip-path="url(#${id}-c)"><use class="m-wl m-wl--2" href="#${id}-L"/><use class="m-wl m-wl--2b" href="#${id}-L"/><use class="m-wl m-wl--1" href="#${id}-L"/><use class="m-wl m-wl--1b" href="#${id}-L"/></g>` +

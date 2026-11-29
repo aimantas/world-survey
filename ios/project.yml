@@ -9,7 +9,7 @@ settings:
   base:
     DEVELOPMENT_TEAM: ""  # your Apple team ID, needed only to run on a device
     MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    CURRENT_PROJECT_VERSION: "6"
     SWIFT_VERSION: "6.0"
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
     SWIFT_APPROACHABLE_CONCURRENCY: YES
@@ -21,6 +21,10 @@ targets:
     platform: iOS
     sources:
       - path: WorldSurvey
+    entitlements:
+      path: WorldSurvey/WorldSurvey.entitlements
+      properties:
+        com.apple.developer.game-center: true
     info:
       path: WorldSurvey/Info.plist
       properties:

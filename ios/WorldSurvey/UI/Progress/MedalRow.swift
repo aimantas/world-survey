@@ -28,6 +28,6 @@ struct MedalRow: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(medal.name). \(medal.text) \(earned == nil ? "Not earned yet." : "Earned.")")
+        .accessibilityLabel("\(medal.name). \(medal.text) \(earned == nil ? String(localized: "Not earned yet.") : String(localized: "Earned."))")
     }
 }

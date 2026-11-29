@@ -1,36 +1,73 @@
 // Static encyclopedia pages for World Survey: /countries/<slug>/ for the 195 countries, /countries/ (index),
-// /countries/<region>/ for the five regions, sitemap.xml and robots-sitemap.txt.
+// /countries/<region>/ for the five regions, in every language of src/i18n/locales.js; and for English also
+// sitemap.xml and robots-sitemap.txt.
 //
-//   node tools/encyclopedia/build.mjs <outDir>                 # write pages into <outDir> (build.py: dist)
+//   node tools/encyclopedia/build.mjs <outDir>                 # every language (build.py: dist), one process each
+//   node tools/encyclopedia/build.mjs <outDir> --locale=de     # one language: <outDir>/de/countries/…
 //   node tools/encyclopedia/build.mjs <outDir> --with-assets   # also copy fonts, flags, icon, og.png (local preview)
 //
-// Inputs: data/countries.json, data/world.json, data/encyclopedia.json (from fetch.mjs) and the cached Natural
+// Inputs: data/countries.json, data/world.json, data/encyclopedia.json (from fetch.mjs), data/facts.json
+// (tools/facts/collect.mjs), tools/facts/currency-corrections.json, data/names.json and the cached Natural
 // Earth marine polygons (water names on the maps). No network, no JavaScript in the output (the one inline
 // block is Speculation Rules, which is data), no external requests: every asset URL is root-absolute on the
 // same origin.
+//
+// This file is layout and data. Every word a page prints comes from the page catalog (tools/i18n/<code>.mjs
+// over en.mjs), names from data/names.json, figures from Intl; pages are written with unprefixed addresses and
+// finishPage() adds the language prefix, the hreflang set and the picker.
 //
 // Links out of these pages are made from the same sources as their targets: game routes from src/routes.js,
 // lessons from src/game/course.js, list and comparison pages from tools/reference/urls.mjs.
 import { readFile, writeFile, mkdir, copyFile, readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { ROOT, CACHE, SITE, REGIONS, MIN_RANK_YEAR, slug, esc, int, fixed, ordinal, nth, people, usd, latStr, lngStr, latLngStr, listAnd } from './lib.mjs';
+import { ROOT, CACHE, SITE, REGIONS, MIN_RANK_YEAR, slug, esc } from './lib.mjs';
 import { createMapper } from './map.mjs';
-import { makeProse, makeQuestions, placePhrase, areaStr, otherAreasSentence, fromBottom, theName } from './prose.mjs';
-import { speculationTag } from './speculation.mjs';
-import { ROUTES, ROUTE_BY_PATH, regionSlug as routeRegionSlug } from '../../src/routes.js';
+import { makeProse, makeQuestions, fromBottom, isSarPair } from './prose.mjs';
+import { speculationTagFor } from './speculation.mjs';
+import { buildRoutes, regionSlug as routeRegionSlug } from '../../src/routes.js';
 import { buildCourse } from '../../src/game/course.js';
-import { LISTS, LISTS_INDEX, COMPARE_INDEX, SITE_MAP, listPath, comparePath } from '../reference/urls.mjs';
+import { LISTS, LISTS_INDEX, COMPARE_INDEX, LANGUAGES_INDEX, CURRENCIES_INDEX, ORGANISATIONS_INDEX, ORGANISATIONS, footNav, listLabel, listPath, comparePath, languagePath, currencyPath, listOfFact, listOfMeasure, referencePaths } from '../reference/urls.mjs';
+import { FIELDS, GROUPS } from '../facts/registry.mjs';
+import { applyCorrections } from '../facts/corrections.mjs';
+import { loadLocale, localesFromArgs, LOCALES, DEFAULT_LOCALE } from '../i18n/load.mjs';
+import { localizeCountries, countryRef, placeOf, regionPlace, tiers, fit } from '../i18n/data.mjs';
+import { finishPage, outDir, PICKER_SLOT, stylesheetHref } from '../i18n/pages.mjs';
+import { runPerLocale } from '../i18n/spawn.mjs';
+import { HEAD_LINK as ENTITY_MAP_LINK } from '../entitymap/lib.mjs';
 
 const argv = process.argv.slice(2);
 const outArg = argv.find((a) => !a.startsWith('--'));
 if (!outArg) {
-  console.error('usage: node tools/encyclopedia/build.mjs <outDir> [--with-assets]');
+  console.error('usage: node tools/encyclopedia/build.mjs <outDir> [--locale=<code>] [--with-assets]');
   process.exit(2);
 }
 const OUT = path.resolve(process.cwd(), outArg);
 const WITH_ASSETS = argv.includes('--with-assets');
 // Development only: --only=PER,LIE renders just those country pages (sitemap still lists every page).
 const ONLY = new Set((argv.find((a) => a.startsWith('--only='))?.slice(7) ?? '').split(',').filter(Boolean));
+
+// Without --locale (or with several): one process per language, all at once.
+const asked = localesFromArgs(argv);
+if (!asked || asked.length !== 1) {
+  const t0 = Date.now();
+  try {
+    const results = await runPerLocale(import.meta.url, argv, asked ?? LOCALES);
+    for (const r of results) {
+      if (r.stderr.trim()) console.error(r.stderr.trim().split('\n').map((l) => `[${r.locale}] ${l}`).join('\n'));
+      console.log(r.stdout.trim());
+    }
+    console.log(`encyclopedia: ${results.length} languages (${results.map((r) => r.locale).join(', ')}), ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    process.exit(0);
+  } catch (err) {
+    console.error(`encyclopedia build failed:\n${err.message}`);
+    process.exit(1);
+  }
+}
+const LOCALE = asked[0];
+const L = await loadLocale(LOCALE);
+const { T, F } = L;
+const IS_DEFAULT = LOCALE === DEFAULT_LOCALE;
+const OUT_L = outDir(OUT, LOCALE);
 
 const readJson = async (p) => JSON.parse(await readFile(p, 'utf8'));
 const exists = async (p) => { try { await stat(p); return true; } catch { return false; } };
@@ -39,32 +76,57 @@ const exists = async (p) => { try { await stat(p); return true; } catch { return
 const cj = await readJson(path.join(ROOT, 'data/countries.json'));
 const topo = await readJson(path.join(ROOT, 'data/world.json'));
 const encDoc = await readJson(path.join(ROOT, 'data/encyclopedia.json'));
+const factsDoc = await readJson(path.join(ROOT, 'data/facts.json'));
+applyCorrections(cj, encDoc);
 const marinePath = path.join(CACHE, 'ne/ne_50m_geography_marine_polys.geojson');
 let marine = { type: 'FeatureCollection', features: [] };
 if (await exists(marinePath)) marine = await readJson(marinePath);
 else console.error('warning: marine polygons not cached (run fetch.mjs); maps will have no water names');
 
 const enc = encDoc.countries;
-const all = new Map(cj.countries.map((c) => [c.iso3, c]));
-const sov = cj.countries.filter((c) => c.sovereign).sort((a, b) => a.name.localeCompare(b.name, 'en'));
+// The country table as this language prints it: `name` and `capital` are display names, `en` the English name.
+const countries = localizeCountries(cj.countries, L);
+const all = new Map(countries.map((c) => [c.iso3, c]));
+const sov = countries.filter((c) => c.sovereign).sort((a, b) => F.compare(a.name, b.name));
 if (sov.length !== 195) throw new Error(`expected 195 countries, got ${sov.length}`);
 for (const c of sov) if (!enc[c.iso3]) throw new Error(`data/encyclopedia.json has no ${c.iso3}; rerun fetch.mjs`);
-const GENERATED = encDoc.generated;
-const RETRIEVED = '3 November 2026';
+for (const c of sov) if (!factsDoc.countries[c.iso3]) throw new Error(`data/facts.json has no ${c.iso3}; rerun tools/facts/collect.mjs`);
+// The pages carry the date of the newest data on them.
+const GENERATED = [encDoc.generated, factsDoc.generated].sort().pop();
+const RETRIEVED = '2026-11-03';
 
 const regionSlug = (r) => slug(r);
-const theRegion = (r) => (r === 'Americas' ? 'the Americas' : r);
-const cap = (t) => t[0].toUpperCase() + t.slice(1);
-const countryUrl = (c) => `/countries/${slug(c.name)}/`;
+const countryUrl = (c) => c.url;
 const regionUrl = (r) => `/countries/${regionSlug(r)}/`;
 const reserved = new Set(REGIONS.map(regionSlug));
-for (const c of sov) if (reserved.has(slug(c.name))) throw new Error(`country slug ${slug(c.name)} collides with a region page`);
+for (const c of sov) if (reserved.has(c.slug)) throw new Error(`country slug ${c.slug} collides with a region page`);
 
+// Where the names of this language come from, for the Sources list: the CLDR version and the date of the
+// Wikidata labels as data/names.json records them; `peaks` says whether the highest points are Wikidata labels
+// (true) or named by the language's own rule (false).
+const NAME_SOURCES = {
+  cldr: (L.nameSources ?? []).map((x) => /CLDR (\S+)/.exec(x.name)?.[1]).find(Boolean) ?? '',
+  date: (L.nameSources ?? []).find((x) => /Capital/.test(x.what))?.retrieved ?? null,
+  peaks: typeof L.grammar?.peakName !== 'function',
+};
 const wikidataCapitals = new Set(
   (cj.sources.find((s) => /fallback/.test(s.what))?.what.split(':')[1] ?? '').split(',').map((s) => s.trim()).filter(Boolean),
 );
 
+// ---------- What the sentences of the catalog receive ----------
+// ref(iso3): a country by code, as a sentence gets it. An area the table does not hold is named as given.
+const ref = (iso3, fallback) => {
+  const c = all.get(iso3);
+  return c ? countryRef(c) : countryRef({ iso3: iso3 ?? null, en: fallback ?? iso3, name: fallback ?? iso3, sovereign: false });
+};
+const place = (c) => placeOf(c, L);
+const water = (name) => T.waterName({ en: name });
+const point = (latLng, digits = 1) => T.figLatLng(latLng, digits);
+const and = (items) => F.list(items);
+
 // ---------- Links into the game, the course and the reference pages ----------
+const ROUTES = buildRoutes(L.app);
+const ROUTE_BY_PATH = new Map(ROUTES.map((r) => [r.path, r]));
 const routeH1 = (p) => {
   const r = ROUTE_BY_PATH.get(p);
   if (!r) throw new Error(`src/routes.js has no ${p}`);
@@ -83,11 +145,13 @@ const quizLinks = (region) => [
 ];
 for (const p of ['/learn/', '/atlas/', '/about/', ...REGIONS.map((r) => `/learn/${regionSlug(r)}/`)]) routeH1(p);
 
-const course = buildCourse(cj.countries);
+// The course is built from the English table, so a lesson has the same countries and address in every
+// language; the catalog only names it.
+const course = buildCourse(cj.countries, L.app);
 const lessonOf = new Map();
 for (const l of course.lessons) for (const iso of l.iso3) lessonOf.set(iso, l);
 for (const c of sov) if (!lessonOf.has(c.iso3)) throw new Error(`no lesson in src/game/course.js teaches ${c.iso3}`);
-const lessonNames = (l) => listAnd(l.iso3.map((iso) => esc(all.get(iso).name)));
+const lessonNames = (l) => and(l.iso3.map((iso) => esc(all.get(iso).name)));
 
 // The list pages a country appears on. A ranking list links only when this country has a rank in it, and the
 // link carries that rank; the others follow the flag the list is built from. "Smallest countries" is a short
@@ -96,18 +160,18 @@ const lessonNames = (l) => listAnd(l.iso3.map((iso) => esc(all.get(iso).name)));
 // from the reference builder fails there.
 const RANK_KEY = { neighbours: 'neighbourCount' };
 const SMALLEST_LINKED = 30;
-const smallestFirst = [...sov].sort((a, b) => a.area - b.area || a.name.localeCompare(b.name, 'en')).slice(0, SMALLEST_LINKED);
+const smallestFirst = [...sov].sort((a, b) => a.area - b.area || F.compare(a.name, b.name)).slice(0, SMALLEST_LINKED);
 const LIST_RULES = {
-  'smallest-countries': (c) => (smallestFirst.includes(c) ? { note: nth(fromBottom(sov, (o) => o.area, c.area), 'smallest') } : null),
+  'smallest-countries': (c) => (smallestFirst.includes(c) ? { note: T.rankSmallest({ fromBottom: fromBottom(sov, (o) => o.area, c.area) }) } : null),
   'landlocked-countries': (c) => (c.landlocked ? {} : null),
   'island-countries': (c) => (c.island ? {} : null),
   'capital-cities': (c) => (c.capital ? {} : null),
   'flags-of-the-world': (c) => (c.flag ? {} : null),
 };
-for (const l of LISTS) if (!LIST_RULES[l.slug] && !l.measure) console.error(`warning: no membership rule for /lists/${l.slug}/; country pages will not link to it`);
+for (const l of LISTS) if (!LIST_RULES[l.slug] && !l.measure && !l.fact) console.error(`warning: no membership rule for /lists/${l.slug}/; country pages will not link to it`);
 function listsFor(c, e) {
   const out = [];
-  for (const l of LISTS) {
+  for (const l of LISTS.filter((x) => x.group === 'core')) {
     const rule = LIST_RULES[l.slug];
     if (rule) {
       const hit = rule(c, e);
@@ -127,20 +191,21 @@ const link = (iso3, label) => {
   return c?.sovereign ? `<a href="${countryUrl(c)}">${text}</a>` : text;
 };
 
-// Per-country share images: assets/og/<slug>.png, drawn once by tools/seo/og.mjs. A page names its own image
-// only when the file is there; otherwise it keeps the site image.
+// Per-country share images: assets/og/<slug>.png, drawn once by tools/seo/og.mjs with English lettering and
+// used by every language. A page names its own image only when the file is there; otherwise it keeps the
+// site image.
 const OG_W = 1200, OG_H = 630;
 const ogDir = path.join(ROOT, 'assets', 'og');
 const ogImages = new Set((await exists(ogDir)) ? (await readdir(ogDir)).filter((f) => f.endsWith('.png')).map((f) => f.slice(0, -4)) : []);
-const ogAlt = (c) => `${c.name} on a World Survey sheet: its flag, a locator map${c.capital ? `, the capital ${c.capital}` : ''}${c.population != null ? ', population' : ''} and area`;
 
 // ---------- Shared chrome ----------
-const WORDMARK = `<a class="wordmark" href="/" aria-label="World Survey, play the game"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12.5"/><path d="M3.5 16h25M16 3.5c-4 3.6-6 7.8-6 12.5s2 8.9 6 12.5M16 3.5c4 3.6 6 7.8 6 12.5s-2 8.9-6 12.5"/><path class="tri" d="M16 11.5l3.6 6.3h-7.2z"/></svg><span>World Survey</span></a>`;
+const WORDMARK = `<a class="wordmark" href="/" aria-label="${esc(T.wordmarkLabel)}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12.5"/><path d="M3.5 16h25M16 3.5c-4 3.6-6 7.8-6 12.5s2 8.9 6 12.5M16 3.5c4 3.6 6 7.8 6 12.5s-2 8.9-6 12.5"/><path class="tri" d="M16 11.5l3.6 6.3h-7.2z"/></svg><span>${esc(T.siteName)}</span></a>`;
 const ICON = {
   globe: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-2.8 2.4-4.2 5.2-4.2 8.5s1.4 6.1 4.2 8.5M12 3.5c2.8 2.4 4.2 5.2 4.2 8.5s-1.4 6.1-4.2 8.5"/></svg>',
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5l11 6.5-11 6.5z"/></svg>',
   flag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 21V4M5.5 4.5h12l-2.5 4 2.5 4h-12"/></svg>',
 };
+const speculationTag = speculationTagFor(LOCALE);
 
 function head({ title, desc, url, jsonld, type = 'website', image = null }) {
   const ld = JSON.stringify(jsonld).replace(/</g, '\\u003c');
@@ -156,7 +221,7 @@ function head({ title, desc, url, jsonld, type = 'website', image = null }) {
 <meta name="twitter:image:alt" content="${esc(image.alt)}">`
     : `<meta name="twitter:image" content="${SITE}/assets/og.png">`;
   return `<!doctype html>
-<html lang="en">
+<html lang="${LOCALE}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -166,7 +231,8 @@ function head({ title, desc, url, jsonld, type = 'website', image = null }) {
 <meta name="theme-color" content="#f4f5f0">
 <meta name="color-scheme" content="light">
 <meta property="og:type" content="${type}">
-<meta property="og:site_name" content="World Survey">
+<meta property="og:locale" content="${L.ogLocale}">
+<meta property="og:site_name" content="${esc(T.siteName)}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${SITE}${url}">
@@ -176,8 +242,9 @@ ${og}
 <meta name="twitter:description" content="${esc(desc)}">
 ${tw}
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+${ENTITY_MAP_LINK}
 <link rel="preload" href="/assets/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/encyclopedia.css">
+<link rel="stylesheet" href="${stylesheetHref()}">
 <script type="application/ld+json">${ld}</script>
 ${speculationTag}
 <script src="/assets/analytics.js" defer></script>
@@ -187,29 +254,29 @@ ${speculationTag}
 }
 
 function mast(current) {
-  const nav = [['Countries', '/countries/'], ...REGIONS.map((r) => [r, regionUrl(r)])]
-    .map(([t, u]) => `<a href="${u}"${current === u ? ' aria-current="page"' : ''}>${t}</a>`).join('');
-  return `<header class="mast">${WORDMARK}<nav aria-label="Atlas">${nav}</nav><a class="btn play" href="/">${ICON.play}Play</a></header>`;
+  const nav = [[T.navCountries, '/countries/'], ...REGIONS.map((r) => [L.regionName(r), regionUrl(r)])]
+    .map(([t, u]) => `<a href="${u}"${current === u ? ' aria-current="page"' : ''}>${esc(t)}</a>`).join('');
+  return `<header class="mast">${WORDMARK}<nav aria-label="${esc(T.mastLabel)}">${nav}</nav>${PICKER_SLOT}<a class="btn play" href="/">${ICON.play}${esc(T.navPlay)}</a></header>`;
 }
 
-// The footer is the same on every static page (the reference pages copy it), so it marks no link as current.
-const FOOT_NAV = [['Countries', '/countries/'], ['Lists', LISTS_INDEX], ['Compare', COMPARE_INDEX], ['Learn', '/learn/'], ['Atlas', '/atlas/'], ['Play', '/'], ['About', '/about/'], ['Site map', SITE_MAP]];
-const colophon = `<footer class="colophon"><nav class="foot" aria-label="World Survey">${FOOT_NAV.map(([t, u]) => `<a href="${u}">${t}</a>`).join('')}</nav><p>World Survey, a geography game on a 3D globe. Made by <a href="https://aimantas.com/">Aimantas</a>.</p></footer>
+// The footer is the same on every static page (footNav in tools/reference/urls.mjs), so it marks no link as current.
+const colophon = `<footer class="colophon"><nav class="foot" aria-label="${esc(T.siteName)}">${footNav(T).map(([t, u]) => `<a href="${u}">${esc(t)}</a>`).join('')}</nav><p>${T.footNote({ maker: '<a href="https://aimantas.com/">Aimantas</a>' })}</p></footer>
 </body>
 </html>
 `;
 
 function crumbs(items) {
   const li = items.map(([name, url], i) => (i === items.length - 1 ? `<li aria-current="page">${esc(name)}</li>` : `<li><a href="${url}">${esc(name)}</a></li>`)).join('');
-  return `<nav class="crumbs" aria-label="Breadcrumb"><ol>${li}</ol></nav>`;
+  return `<nav class="crumbs" aria-label="${esc(T.crumbsLabel)}"><ol>${li}</ol></nav>`;
 }
 const breadcrumbLd = (items) => ({
   '@type': 'BreadcrumbList',
   itemListElement: items.map(([name, url], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + url })),
 });
+const webSite = { '@type': 'WebSite', name: T.siteName, url: `${SITE}/` };
 
 const regionLinks = (current) =>
-  `<ul class="regions">${REGIONS.map((r) => `<li><a href="${regionUrl(r)}"${current === r ? ' aria-current="page"' : ''}>${r} <span class="num">${sov.filter((c) => c.region === r).length}</span></a></li>`).join('')}</ul>`;
+  `<ul class="regions">${REGIONS.map((r) => `<li><a href="${regionUrl(r)}"${current === r ? ' aria-current="page"' : ''}>${esc(L.regionName(r))} <span class="num">${sov.filter((c) => c.region === r).length}</span></a></li>`).join('')}</ul>`;
 
 // ---------- Text helpers ----------
 // Long single words get a narrower H1 on small screens so map lettering never breaks mid-word.
@@ -218,58 +285,122 @@ const h1Class = (name) => {
   return longest >= 11 ? ' class="l"' : longest >= 9 ? ' class="m"' : '';
 };
 const yr = (y) => (y ? ` <span class="yr">${y}</span>` : '');
-const rankCell = (r, key) => (r?.[key] ? `<span class="rank">${ordinal(r[key])} <small>of ${r[key === 'world' ? 'worldOf' : 'regionOf']}</small></span>` : '<span class="rank">—</span>');
+const rankCell = (r, key) => (r?.[key] ? `<span class="rank">${T.rankHtml({ rank: r[key], of: r[key === 'world' ? 'worldOf' : 'regionOf'] })}</span>` : '<span class="rank">—</span>');
 const flagUrl = (c) => (c.flag ? `/${c.flag}` : null);
-const capitalSrc = (c) => (wikidataCapitals.has(c.iso3) ? 'Wikidata (CC0 1.0)' : 'Natural Earth 1:10m populated places (public domain)');
+const areaNum = (a) => (a < 10 ? F.fixed(a, 2) : F.int(a));
 
-function titleFor(c) {
-  const tails = [': map, capital, flag and facts', ': map, capital and facts', ': map and facts', ' facts'];
-  for (const t of tails) {
-    const s = `${c.name}${t} · World Survey`;
-    if (s.length <= 60) return s;
-  }
-  return `${c.name} · World Survey`;
-}
+const titleFor = (c) => fit(60, tiers(T.countryTitle, { c: countryRef(c) }));
 
 function descFor(c, e) {
-  const facts = [];
-  if (c.capital) facts.push(`capital ${c.capital}`);
-  if (c.population != null) facts.push(`${people(c.population)} people (${c.populationYear})`);
-  facts.push(`${areaStr(c.area)}`);
-  const lead = `${c.name}: ${facts.join(', ')}.`;
   const n = e.sovereignNeighbourCount;
-  const shape = c.island ? `An island country in ${placePhrase(c)}.`
-    : c.landlocked ? `Landlocked, with ${n} land ${n === 1 ? 'neighbour' : 'neighbours'}.`
-    : n ? `Borders ${n === 1 ? e.neighbours.find((x) => x.sovereign).name : `${n} countries`}.` : '';
+  const only = n === 1 ? e.neighbours.find((x) => x.sovereign) : null;
   // Promise World Bank figures only when the page has some.
-  const hasWB = c.population != null || c.gdp != null || c.lifeExpectancy != null || Object.values(e.stats).some(Boolean);
-  const tails = hasWB
-    ? [' Locator map, flag, rankings and World Bank figures, then find it on a 3D globe.', ' Map, flag, rankings and facts, then find it on a 3D globe.', ' Map, flag and rankings.']
-    : [' Locator map, flag, neighbours and facts, then find it on a 3D globe.', ' Map, flag and facts, then find it on a 3D globe.', ' Map, flag and facts.'];
-  for (const withShape of [true, false]) {
-    for (const t of tails) {
-      const s = `${lead}${withShape && shape ? ' ' + shape : ''}${t}`;
-      if (s.length <= 160) return s;
-    }
+  const hasWorldBank = c.population != null || c.gdp != null || c.lifeExpectancy != null || Object.values(e.stats).some(Boolean);
+  const cands = tiers(T.countryDesc, {
+    c: countryRef(c), population: c.population, year: c.populationYear, area: c.area, island: c.island, landlocked: c.landlocked,
+    neighbours: n, neighbour: only ? ref(only.iso3, only.name) : null, place: place(c), hasWorldBank,
+  });
+  // The last tier is the lead alone, cut if even that is too long.
+  return cands.slice(0, -1).find((s) => s.length <= 160) ?? cands.at(-1).slice(0, 160);
+}
+
+// ---------- Facts and figures (data/facts.json) ----------
+// The facts the collector published, by group, and for each ranked one the order of its list page (rank, then
+// value, then name) so a country can name the countries just above and below it.
+const FACT_FIELDS = FIELDS.filter((f) => factsDoc.fields[f.id]);
+for (const f of FACT_FIELDS) if (!T[`factRow_${f.id}`]) throw new Error(`the page catalog has no factRow_${f.id}`);
+const factOf = (c, id) => factsDoc.countries[c.iso3].facts[id] ?? null;
+const factRank = (c, id) => factsDoc.countries[c.iso3].ranks[id] ?? null;
+const factOrder = new Map(FACT_FIELDS.filter((f) => f.rank).map((f) => [f.id, sov.filter((c) => factRank(c, f.id)).sort((a, b) => factRank(a, f.id).world - factRank(b, f.id).world || factOf(b, f.id).value - factOf(a, f.id).value || F.compare(a.name, b.name))]));
+const hubPaths = new Set(referencePaths(cj.countries));
+const hubLink = (href, label) => {
+  if (!hubPaths.has(href)) throw new Error(`${href} is not a page in tools/reference/urls.mjs`);
+  return `<a href="${href}">${esc(label)}</a>`;
+};
+const orgById = new Map(ORGANISATIONS.map((o) => [o.id, o]));
+for (const o of ORGANISATIONS) if (!T[`orgName_${o.id}`]) throw new Error(`the page catalog has no orgName_${o.id}`);
+const orgName = (o) => T[`orgName_${o.id}`];
+const leftCount = sov.filter((c) => factOf(c, 'drivingSide')?.value === 'left').length;
+// A world rank as a link to the list that ranks it.
+const rankLink = (r, listSlug) => `<span class="rank">${listSlug ? `<a href="${listPath(listSlug)}">` : ''}${T.rankHtml({ rank: r.world, of: r.worldOf })}${listSlug ? '</a>' : ''}</span>`;
+// The list page that ranks one of the measures in "How it compares", if there is one.
+const listOfKey = (key) => (listOfMeasure.get(key === 'neighbourCount' ? 'neighbours' : key) ?? listOfFact.get(key))?.slug ?? null;
+
+function factRow(c, f) {
+  const row = T[`factRow_${f.id}`], d = factOf(c, f.id), label = T.factsColRank;
+  if (!d) return `<tr><th scope="row">${esc(row)}</th><td><span class="num">—</span><span class="src">${T.noData}</span></td><td class="r none" data-label="${label}">—</td></tr>`;
+  const source = T[`srcShort_${d.source}`];
+  const list = listOfFact.get(f.id);
+  if (f.id === 'drivingSide') {
+    // Only a country on the list links to it: a link to a list is a claim to be on it (tools/seo/verify.mjs).
+    const side = list && d.value === 'left' ? `<span class="src"><a href="${listPath(list.slug)}">${esc(T.factsLeftOf({ n: leftCount }))}</a></span>` : '—';
+    return `<tr><th scope="row">${esc(row)}</th><td>${esc(T[`drivingSide_${d.value}`])}<span class="src">${esc(T.factsUndated({ source }))}</span></td><td class="r${side === '—' ? ' none' : ''}" data-label="${label}">${side}</td></tr>`;
   }
-  return lead.slice(0, 160);
+  const fig = `<span class="num">${esc(T[`factFig_${f.id}`](d.value))}</span>`;
+  const stale = d.year != null && d.year < MIN_RANK_YEAR;
+  const notRanked = T[`factsNotRanked_${f.id}`];
+  const src = `${d.year != null ? T.factsDated({ year: d.year, source, unitNote: T[`factUnitNote_${f.id}`] }) : T.factsUndated({ source })}${f.rank && stale ? T.factsStale({ minYear: MIN_RANK_YEAR }) : !f.rank && notRanked ? `${T.noteSeparator}${notRanked}` : ''}`;
+  const r = f.rank ? factRank(c, f.id) : null;
+  let rank = '—';
+  if (r && list) {
+    // The countries next to this one in the list: the nearest with a better rank and the nearest with a worse
+    // one. Countries that share its rank are passed over, so "1st" is never "after" anyone.
+    const order = factOrder.get(f.id), at = order.indexOf(c);
+    const above = order.slice(0, at).reverse().find((o) => factRank(o, f.id).world < r.world), below = order.slice(at + 1).find((o) => factRank(o, f.id).world > r.world);
+    const near = T.factsBetween({ above: above ? ref(above.iso3) : null, below: below ? ref(below.iso3) : null });
+    rank = `${rankLink(r, list.slug)}${near ? `<span class="src">${near}</span>` : ''}`;
+  }
+  return `<tr><th scope="row">${esc(row)}</th><td>${f.id === 'highestPoint' ? L.peakIn(T.factsPeak({ name: esc(d.name), fig }), d.name) : fig}<span class="src">${esc(src)}</span></td><td class="r${rank === '—' ? ' none' : ''}" data-label="${label}">${rank}</td></tr>`;
+}
+
+function factsSection(c) {
+  const groups = GROUPS.map((g) => [g, FACT_FIELDS.filter((f) => f.group === g)]).filter(([, fs]) => fs.length);
+  if (!groups.length) return '';
+  // A group with no figure at all for this country (Vatican City) says so once instead of row by row.
+  const body = groups.map(([g, fs]) => `<tr class="grp"><th scope="colgroup" colspan="3">${esc(T[`group_${g}`])}</th></tr>${fs.some((f) => factOf(c, f.id)) ? fs.map((f) => factRow(c, f)).join('') : `<tr><td colspan="3"><span class="src">${esc(T.factsGroupEmpty)}</span></td></tr>`}`).join('');
+  const mine = factsDoc.countries[c.iso3].organisations.map((id) => orgById.get(id)).filter(Boolean).sort((a, b) => F.compare(orgName(a), orgName(b)));
+  const orgs = ORGANISATIONS.length ? `<div class="more"><div><h3>${esc(T.factsOrgsHeading)}</h3><p>${T.factsOrgsLead({ c: countryRef(c), k: mine.length, total: ORGANISATIONS.length })}</p>${mine.length ? `<ul class="regions">${mine.map((o) => `<li>${hubLink(o.path, orgName(o))}</li>`).join('')}</ul>` : ''}<p class="note">${esc(T.factsOrgsSource({ date: factsDoc.generated }))}. ${hubLink(ORGANISATIONS_INDEX, T.navAllOrganisations)}</p></div></div>` : '';
+  const hasGov = groups.some(([g]) => g === 'governance');
+  return `<section class="section measure" id="facts"><h2>${esc(T.factsHeading)} <small>${esc(T.factsSub)}</small></h2>
+<div class="table-wrap"><table class="ruled figs"><thead><tr><th scope="col">${T.colMeasure}</th><th scope="col">${T.colFigure}</th><th scope="col" class="r">${T.factsColRank}</th></tr></thead><tbody>${body}</tbody>
+<caption>${esc(T.factsCaption)}</caption></table></div>${hasGov ? `\n<p class="note">${esc(T.factsGovernanceNote)}</p>` : ''}
+${orgs}
+</section>`;
+}
+
+// The sources of the facts on one country page: only what the page shows.
+function factSources(c) {
+  const out = [];
+  const shown = FACT_FIELDS.map((f) => [f, factOf(c, f.id)]).filter(([, d]) => d);
+  const cc = '<span>(<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)</span>';
+  const span = (list) => { const ys = list.map(([, d]) => d.year).filter(Boolean); return ys.length ? (Math.min(...ys) === Math.max(...ys) ? `${Math.min(...ys)}` : `${Math.min(...ys)}–${Math.max(...ys)}`) : null; };
+  const wdi = shown.filter(([, d]) => d.source === 'wdi'), wgi = shown.filter(([, d]) => d.source === 'wgi'), wd = shown.filter(([, d]) => d.source === 'wikidata');
+  const S = factsDoc.sources;
+  if (wdi.length) out.push(T.factsSourceWb({ years: span(wdi), date: S.wdi.retrieved, updated: S.wdi.apiLastUpdated ?? null, link: `<a href="${S.wdi.url}">${esc(L.sourceName(S.wdi.name))}</a>`, licence: cc }));
+  if (wgi.length) out.push(T.factsSourceWgi({ year: span(wgi), date: S.wgi.retrieved, link: `<a href="${S.wgi.url}">${esc(L.sourceName(S.wgi.name))}</a>`, licence: cc }));
+  const hasOrgs = ORGANISATIONS.length > 0;
+  if (wd.length || hasOrgs) out.push(T.factsSourceWikidata({ date: S.wikidata.retrieved, link: `<a href="${S.wikidata.url}">${esc(S.wikidata.name)}</a>`, licence: `<span>(<a href="${S.wikidata.licenceUrl}">${esc(S.wikidata.licence)}</a>)</span>`, peak: wd.some(([f]) => f.id === 'highestPoint'), side: wd.some(([f]) => f.id === 'drivingSide'), orgs: hasOrgs }));
+  return out;
 }
 
 // ---------- Country page ----------
 function countryPage(c, i, mapper) {
   const e = enc[c.iso3];
+  const me = countryRef(c), where = place(c);
   const url = countryUrl(c);
   const title = titleFor(c);
   const desc = descFor(c, e);
   const prev = sov[(i - 1 + sov.length) % sov.length], next = sov[(i + 1) % sov.length];
   const R = e.ranks;
   const map = mapper.countryMap(c);
-  const paras = makeProse(c, e, { link, all, enc });
-  const crumbItems = [['World Survey', '/'], ['Countries', '/countries/'], [c.region, regionUrl(c.region)], [c.name, url]];
-  const questions = makeQuestions(c, e, { all });
-  const image = ogImages.has(slug(c.name)) ? { src: `/assets/og/${slug(c.name)}.png`, width: OG_W, height: OG_H, alt: ogAlt(c) } : null;
+  const X = { T, ref, place: where, all, enc, sov, water, compare: F.compare, languageName: L.languageName, currencyName: L.currencyName, point };
+  const paras = makeProse(c, e, X);
+  const crumbItems = [[T.siteName, '/'], [T.navCountries, '/countries/'], [c.regionName, regionUrl(c.region)], [c.name, url]];
+  const questions = makeQuestions(c, e, X);
+  const image = ogImages.has(c.slug) ? { src: `/assets/og/${c.slug}.png`, width: OG_W, height: OG_H, alt: T.countryShareAlt({ c: me, hasPopulation: c.population != null }) } : null;
+  const official = L.officialName(c, e.official);
 
-  const alternate = [...new Set([e.official, ...e.nativeNames.map((n) => n.official), ...e.altSpellings])].filter((s) => s && s !== c.name);
+  const alternate = [...new Set([e.official, ...e.nativeNames.map((n) => n.official), ...e.altSpellings, ...(IS_DEFAULT ? [] : [official, c.en])])].filter((s) => s && s !== c.name);
   const jsonld = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -281,17 +412,17 @@ function countryPage(c, i, mapper) {
         url: SITE + url,
         ...(flagUrl(c) ? { image: SITE + flagUrl(c) } : {}),
         geo: { '@type': 'GeoCoordinates', latitude: c.labelLatLng[0], longitude: c.labelLatLng[1] },
-        containedInPlace: { '@type': 'Place', name: c.subregion || c.region, ...(c.subregion ? { containedInPlace: { '@type': 'Place', name: c.region } } : {}) },
+        containedInPlace: { '@type': 'Place', name: c.subregionName || c.regionName, ...(c.subregion ? { containedInPlace: { '@type': 'Place', name: c.regionName } } : {}) },
         ...(c.capital && c.capitalLatLng ? { containsPlace: { '@type': 'City', name: c.capital, geo: { '@type': 'GeoCoordinates', latitude: c.capitalLatLng[0], longitude: c.capitalLatLng[1] } } } : {}),
       },
       breadcrumbLd(crumbItems),
-      { '@type': 'WebPage', '@id': SITE + url, url: SITE + url, name: title, description: desc, inLanguage: 'en', dateModified: GENERATED, about: { '@id': `${SITE}${url}#country` }, isPartOf: { '@type': 'WebSite', name: 'World Survey', url: `${SITE}/` }, ...(image ? { primaryImageOfPage: { '@type': 'ImageObject', url: SITE + image.src, width: image.width, height: image.height } } : {}) },
+      { '@type': 'WebPage', '@id': SITE + url, url: SITE + url, name: title, description: desc, inLanguage: LOCALE, dateModified: GENERATED, about: { '@id': `${SITE}${url}#country` }, isPartOf: webSite, ...(image ? { primaryImageOfPage: { '@type': 'ImageObject', url: SITE + image.src, width: image.width, height: image.height } } : {}) },
       // The Questions section, word for word.
       {
         '@type': 'FAQPage',
         '@id': `${SITE}${url}#questions`,
-        name: `Questions about ${theName(c.name)}`,
-        inLanguage: 'en',
+        name: T.faqName({ c: me }),
+        inLanguage: LOCALE,
         isPartOf: { '@id': SITE + url },
         about: { '@id': `${SITE}${url}#country` },
         mainEntity: questions.map(([name, text]) => ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } })),
@@ -301,112 +432,117 @@ function countryPage(c, i, mapper) {
 
   // Questions, then the ways on from this sheet: a neighbour to compare with, the lists it is on, its lesson, the quizzes.
   const faqHtml = `<div class="faq">${questions.map(([qn, an]) => `<div><h3>${esc(qn)}</h3><p>${esc(an)}</p></div>`).join('')}</div>`;
-  const compareNbs = c.borders.map((iso) => all.get(iso)).filter((o) => o?.sovereign).sort((a, b) => a.name.localeCompare(b.name, 'en'));
+  const compareNbs = c.borders.map((iso) => all.get(iso)).filter((o) => o?.sovereign).sort((a, b) => F.compare(a.name, b.name));
   const lists = listsFor(c, e);
   const lesson = lessonOf.get(c.iso3);
-  const classmates = lesson.iso3.filter((iso) => iso !== c.iso3).map((iso) => link(iso));
+  const classmates = lesson.iso3.filter((iso) => iso !== c.iso3).map((iso) => ref(iso));
   const more = [
-    compareNbs.length ? `<div><h3>Compare with a neighbour</h3><ul class="regions">${compareNbs.map((o) => `<li><a href="${comparePath(c, o)}">${esc(c.name)} and ${esc(o.name)}</a></li>`).join('')}</ul></div>` : '',
-    lists.length ? `<div><h3>See it in the lists</h3><ul class="ranked">${lists.map((l) => `<li><a href="${listPath(l.slug)}">${esc(l.label)}</a>${l.rank ? `<span class="rank">${ordinal(l.rank.world)} <small>of ${l.rank.worldOf}</small></span>` : l.note ? `<span class="rank">${esc(l.note)}</span>` : ''}</li>`).join('')}</ul></div>` : '',
-    `<div><h3>Learn it</h3><p><a href="${lesson.path}">Lesson ${lesson.number} of ${course.total}: ${esc(lesson.name)}</a> in the field course teaches ${esc(theName(c.name))}${classmates.length ? ` with ${listAnd(classmates)}` : ''}: where each one is, its flag and its capital.</p></div>`,
-    `<div><h3>Quiz yourself</h3><ul class="regions">${quizLinks(c.region).map(([u, t]) => `<li><a href="${u}">${esc(t)}</a></li>`).join('')}</ul></div>`,
+    compareNbs.length ? `<div><h3>${esc(T.moreCompare)}</h3><ul class="regions">${compareNbs.map((o) => `<li><a href="${comparePath(c, o)}">${esc(T.pairAnd({ a: me, b: countryRef(o) }))}</a></li>`).join('')}</ul></div>` : '',
+    lists.length ? `<div><h3>${esc(T.moreLists)}</h3><ul class="ranked">${lists.map((l) => `<li><a href="${listPath(l.slug)}">${esc(listLabel(T, l))}</a>${l.rank ? `<span class="rank">${T.rankHtml({ rank: l.rank.world, of: l.rank.worldOf })}</span>` : l.note ? `<span class="rank">${esc(l.note)}</span>` : ''}</li>`).join('')}</ul></div>` : '',
+    `<div><h3>${esc(T.moreLearn)}</h3><p>${T.moreLearnText({ c: me, href: lesson.path, number: lesson.number, total: course.total, lesson: esc(lesson.name), classmates })}</p></div>`,
+    `<div><h3>${esc(T.moreQuiz)}</h3><ul class="regions">${quizLinks(c.region).map(([u, t]) => `<li><a href="${u}">${esc(t)}</a></li>`).join('')}</ul></div>`,
   ].filter(Boolean).join('');
 
   // Quick facts
-  const cur = e.currencies.length ? e.currencies.map((x) => `${esc(x.name)} <span class="num">(${esc(x.code)}${x.symbol ? `, ${esc(x.symbol)}` : ''})</span>`).join('<br>') : '—';
-  const dem = e.demonym ? (e.demonym.m === e.demonym.f ? esc(e.demonym.m) : `${esc(e.demonym.m)} / ${esc(e.demonym.f)}`) : '—';
+  const cur = e.currencies.length ? e.currencies.map((x) => `${hubLink(currencyPath(x.name), L.currencyName(x))} <span class="num">(${esc(x.code)}${x.symbol ? `, ${esc(x.symbol)}` : ''})</span>`).join('<br>') : '—';
+  const dem = e.demonym ? esc(T.demonym({ iso3: c.iso3, m: e.demonym.m, f: e.demonym.f })) : '—';
   const facts = [
-    ['Capital', c.capital ? esc(c.capital) : '—'],
-    ['Population', c.population != null ? `<span class="num">${int(c.population)}</span>${yr(c.populationYear)}` : '—'],
-    ['Area', `<span class="num">${areaStr(c.area)}</span><br><span class="yr">${ordinal(R.area.world)} of 195</span>`],
-    ['Region', `${esc(c.region)}<br><span class="yr">${esc(c.subregion || '')}</span>`],
-    ['Languages', c.languages.length ? esc(c.languages.join(', ')) : '—', c.languages.length > 3],
-    ['Currency', cur, e.currencies.length > 2],
-    ['Demonym', dem],
-    ['Calling code', e.callingCodes ? `<span class="num">${e.callingCodes.map(esc).join(', ')}</span>` : '—'],
-    ['Internet domain', e.tld.length ? `<span class="num">${e.tld.map(esc).join(' ')}</span>` : '—'],
-    ['ISO codes', `<span class="num">${esc(c.iso2 ?? '—')} · ${esc(c.iso3)}${c.ccn3 ? ` · ${esc(c.ccn3)}` : ''}</span>`],
+    [T.labelCapital, c.capital ? esc(c.capital) : '—'],
+    [T.labelPopulation, c.population != null ? `<span class="num">${F.int(c.population)}</span>${yr(c.populationYear)}` : '—'],
+    [T.labelArea, `<span class="num">${T.figArea(c.area)}</span><br><span class="yr">${T.rankText({ rank: R.area.world, of: 195 })}</span>`],
+    [T.labelRegion, `${esc(c.regionName)}<br><span class="yr">${esc(c.subregionName || '')}</span>`],
+    [T.labelLanguages, c.languages.length ? F.plainList(c.languages.map((l) => hubLink(languagePath(l), L.languageName(l)))) : '—', c.languages.length > 3],
+    [T.labelCurrency, cur, e.currencies.length > 2],
+    ...(e.demonym && !dem ? [] : [[T.labelDemonym, dem]]),
+    [T.labelCallingCode, e.callingCodes ? `<span class="num">${e.callingCodes.map(esc).join(', ')}</span>` : '—'],
+    [T.labelDomain, e.tld.length ? `<span class="num">${e.tld.map(esc).join(' ')}</span>` : '—'],
+    [T.labelIsoCodes, `<span class="num">${esc(c.iso2 ?? '—')} · ${esc(c.iso3)}${c.ccn3 ? ` · ${esc(c.ccn3)}` : ''}</span>`],
   ];
-  if (e.nativeNames.length) facts.push(['Official name in local languages', e.nativeNames.map((n) => `${esc(n.official)} <span class="yr">${esc(n.language)}</span>`).join('<br>'), true]);
+  if (e.nativeNames.length) facts.push([T.labelNativeNames, e.nativeNames.map((n) => `${esc(n.official)} <span class="yr">${esc(L.languageName(n.language))}</span>`).join('<br>'), true]);
   const factsHtml = facts.map(([k, val, wide]) => `<div${wide ? ' class="wide"' : ''}><dt>${k}</dt><dd>${val}</dd></div>`).join('');
 
   // How it compares
   const s = e.stats;
   const sovNbs = e.neighbours.filter((x) => x.sovereign), others = e.neighbours.filter((x) => !x.sovereign);
+  const otherRefs = others.map((x) => ref(x.iso3, x.name));
   const stale = (year) => year != null && year < MIN_RANK_YEAR;
-  const wbRow = (label, val, year, key, unitNote = '') => [label, val, year ? `${year}, World Bank${unitNote}${stale(year) ? `; older than ${MIN_RANK_YEAR}, not ranked` : ''}` : null, stale(year) ? null : R[key]];
+  const wbRow = (key, val, year, usd = false) => [T[`measure_${key}`], val, year ? T.srcWorldBank({ year, usd, stale: stale(year), minYear: MIN_RANK_YEAR }) : null, stale(year) ? null : R[key], listOfKey(key)];
   const rows = [
-    wbRow('Population', c.population != null ? `<span class="num">${int(c.population)}</span>` : null, c.populationYear, 'population'),
-    ['Area', `<span class="num">${areaStr(c.area)}</span>`, 'world-countries', R.area],
-    wbRow('GDP', c.gdp != null ? `<span class="num">${usd(c.gdp)}</span>` : null, c.gdpYear, 'gdp', ', current US$'),
-    wbRow('GDP per capita', s.gdpPerCapita ? `<span class="num">${usd(s.gdpPerCapita.value)}</span>` : null, s.gdpPerCapita?.year, 'gdpPerCapita', ', current US$'),
-    ['Population density', e.density ? `<span class="num">${e.density.value >= 10 ? int(e.density.value) : fixed(e.density.value, 1)} per km²</span>` : null, e.density ? `population ${e.density.populationYear}, World Bank; area, world-countries` : null, R.density],
-    wbRow('Life expectancy', c.lifeExpectancy != null ? `<span class="num">${fixed(c.lifeExpectancy, 1)} years</span>` : null, c.lifeExpectancyYear, 'lifeExpectancy'),
-    wbRow('Urban population', s.urbanPct ? `<span class="num">${fixed(s.urbanPct.value, 1)}%</span>` : null, s.urbanPct?.year, 'urbanPct'),
-    wbRow('Forest area', s.forestPct ? `<span class="num">${fixed(s.forestPct.value, 1)}% of land</span>` : null, s.forestPct?.year, 'forestPct'),
-    wbRow('Population growth', s.popGrowthPct ? `<span class="num">${s.popGrowthPct.value > 0 ? '+' : ''}${fixed(s.popGrowthPct.value, 2)}% a year</span>` : null, s.popGrowthPct?.year, 'popGrowthPct'),
-    wbRow('Internet users', s.internetPct ? `<span class="num">${fixed(s.internetPct.value, 1)}%</span>` : null, s.internetPct?.year, 'internetPct'),
-    wbRow('Fertility rate', s.fertility ? `<span class="num">${fixed(s.fertility.value, 2)} births per woman</span>` : null, s.fertility?.year, 'fertility'),
-    ['Land neighbours', `<span class="num">${e.sovereignNeighbourCount}</span>`, `world-countries; among the 195${others.length ? `; also borders ${others.map((x) => x.name).join(', ')}` : ''}`, R.neighbourCount],
+    wbRow('population', c.population != null ? `<span class="num">${F.int(c.population)}</span>` : null, c.populationYear),
+    [T.measure_area, `<span class="num">${T.figArea(c.area)}</span>`, T.srcWc, R.area, listOfKey('area')],
+    wbRow('gdp', c.gdp != null ? `<span class="num">${T.figUsd(c.gdp)}</span>` : null, c.gdpYear, true),
+    wbRow('gdpPerCapita', s.gdpPerCapita ? `<span class="num">${T.figUsd(s.gdpPerCapita.value)}</span>` : null, s.gdpPerCapita?.year, true),
+    [T.measure_density, e.density ? `<span class="num">${T.figDensity(e.density.value)}</span>` : null, e.density ? T.srcDensity({ year: e.density.populationYear }) : null, R.density, listOfKey('density')],
+    wbRow('lifeExpectancy', c.lifeExpectancy != null ? `<span class="num">${T.figYears(c.lifeExpectancy)}</span>` : null, c.lifeExpectancyYear),
+    wbRow('urbanPct', s.urbanPct ? `<span class="num">${T.figPct(s.urbanPct.value)}</span>` : null, s.urbanPct?.year),
+    wbRow('forestPct', s.forestPct ? `<span class="num">${T.factFig_forestPct(s.forestPct.value)}</span>` : null, s.forestPct?.year),
+    wbRow('popGrowthPct', s.popGrowthPct ? `<span class="num">${T.factFig_popGrowthPct(s.popGrowthPct.value)}</span>` : null, s.popGrowthPct?.year),
+    wbRow('internetPct', s.internetPct ? `<span class="num">${T.figPct(s.internetPct.value)}</span>` : null, s.internetPct?.year),
+    wbRow('fertility', s.fertility ? `<span class="num">${T.factFig_fertility(s.fertility.value)}</span>` : null, s.fertility?.year),
+    [T.measure_neighbours, `<span class="num">${e.sovereignNeighbourCount}</span>`, T.srcNeighbours({ others: otherRefs }), R.neighbourCount, listOfKey('neighbourCount')],
   ];
-  const tableRows = rows.map(([label, val, src, r]) =>
-    `<tr><th scope="row">${label}</th><td>${val ?? '<span class="num">—</span>'}${val && src ? `<span class="src">${esc(src)}</span>` : !val ? '<span class="src">No data</span>' : ''}</td><td class="r" data-label="World">${val ? rankCell(r, 'world') : '—'}</td><td class="r" data-label="${esc(c.region)}">${val ? rankCell(r, 'region') : '—'}</td></tr>`).join('');
-  const nearList = (list) => listAnd(list.map((iso3) => link(iso3)));
+  // The world rank opens the list that ranks the measure; the region rank has no list of its own.
+  const worldCell = (r, listSlug) => (r?.world ? rankLink(r, listSlug) : rankCell(r, 'world'));
+  const tableRows = rows.map(([label, val, src, r, listSlug]) =>
+    `<tr><th scope="row">${label}</th><td>${val ?? '<span class="num">—</span>'}${val && src ? `<span class="src">${esc(src)}</span>` : !val ? `<span class="src">${T.noData}</span>` : ''}</td><td class="r" data-label="${T.colWorld}">${val ? worldCell(r, listSlug) : '—'}</td><td class="r" data-label="${esc(c.regionName)}">${val ? rankCell(r, 'region') : '—'}</td></tr>`).join('');
+  const nearList = (list) => and(list.map((iso3) => link(iso3)));
 
   // Neighbours
   let nbHtml;
   if (e.neighbours.length) {
     nbHtml = `<ul class="nbs">${[...sovNbs, ...others].map((n) => {
       const nc = all.get(n.iso3);
+      const them = ref(n.iso3, n.name);
       const notes = [];
-      if (c.capital && n.capital) notes.push(`${esc(c.capital)} to ${esc(n.capital)}${n.capitalKm != null ? ', capital to capital' : ''}`);
-      if (!n.sovereign) notes.push('no separate sheet: not one of the 195 countries in this atlas');
-      if (!n.inGeometry) notes.push('border too short to draw at the 1:50m scale of this map');
-      if (n.viaOutlyingSelf) notes.push(`the border is away from ${esc(c.name)}'s main landmass`);
-      if (n.viaOutlyingOther) notes.push(`the border is with an outlying part of ${esc(nc?.name ?? n.name)}`);
-      return `<li><div class="row"><span class="name">${link(n.iso3, n.name)}</span>${n.capitalKm != null ? `<span class="km">${int(n.capitalKm)} km</span>` : ''}</div>${notes.length ? `<div class="sub">${notes.join('; ')}</div>` : ''}</li>`;
-    }).join('')}</ul>${others.length ? `<p class="note">${otherAreasSentence(c, others, esc(c.name))} ${others.length === 1 ? 'It is' : 'They are'} listed here but not counted or ranked as neighbours.</p>` : ''}`;
+      if (c.capital && n.capital) notes.push(T.nbCapitals({ from: esc(c.capital), to: esc(nc?.capital ?? n.capital), measured: n.capitalKm != null }));
+      if (!n.sovereign) notes.push(T.nbNoSheet);
+      if (!n.inGeometry) notes.push(T.nbTooShort);
+      if (n.viaOutlyingSelf) notes.push(T.nbOutlyingSelf({ c: me }));
+      if (n.viaOutlyingOther) notes.push(T.nbOutlyingOther({ c: them }));
+      return `<li><div class="row"><span class="name">${link(n.iso3, them.name)}</span>${n.capitalKm != null ? `<span class="km">${T.figKm(n.capitalKm)}</span>` : ''}</div>${notes.length ? `<div class="sub">${notes.join(T.noteSeparator)}</div>` : ''}</li>`;
+    }).join('')}</ul>${others.length ? `<p class="note">${T.nbOthersNote({ c: me, others: otherRefs, sar: isSarPair(c, others) })}</p>` : ''}`;
   } else {
-    nbHtml = `<p class="note">No land borders. The nearest capitals:</p><ul class="nbs">${e.nearestCapitals.map((n) => {
+    nbHtml = `<p class="note">${T.nbNone}</p><ul class="nbs">${e.nearestCapitals.map((n) => {
       const nc = all.get(n.iso3);
-      return `<li><div class="row"><span class="name">${link(n.iso3)}</span><span class="km">${int(n.km)} km</span></div><div class="sub">${esc(c.capital)} to ${esc(nc.capital)}</div></li>`;
+      return `<li><div class="row"><span class="name">${link(n.iso3)}</span><span class="km">${T.figKm(n.km)}</span></div><div class="sub">${T.nbCapitals({ from: esc(c.capital), to: esc(nc.capital), measured: false })}</div></li>`;
     }).join('')}</ul>`;
   }
 
   // Where on Earth
   const h = e.hemispheres, x = e.extremes, a = e.antipode;
-  const hemiTxt = `${listAnd(h.main)}${h.all.length > h.main.length ? `<br><span class="yr">outlying territory also: ${listAnd(h.all.filter((k) => !h.main.includes(k)))}</span>` : ''}`;
+  const hemiTxt = T.whereHemisphereList({ main: h.main, extra: h.all.length > h.main.length ? h.all.filter((k) => !h.main.includes(k)) : [] });
   let antiTxt = '—';
   if (a) {
-    antiTxt = `<span class="num">${latLngStr(a.latLng, 2)}</span><br>`;
+    antiTxt = `<span class="num">${point(a.latLng, 2)}</span><br>`;
     antiTxt += a.kind === 'land'
-      ? `on land, in ${a.sovereign ? link(a.iso3) : esc(a.name)}`
-      : `in ${a.name ? `the ${esc(a.name)}` : 'open ocean'}, about <span class="num">${int(a.nearestLand.km)} km</span> from the nearest land (${a.nearestLand.sovereign ? link(a.nearestLand.iso3) : esc(a.nearestLand.name)})`;
+      ? T.whereAntipodeLand({ land: ref(a.iso3, a.name) })
+      : T.whereAntipodeWater({ water: a.name ? water(a.name) : null, km: a.nearestLand.km, land: ref(a.nearestLand.iso3, a.nearestLand.name) });
   }
-  const where = [
-    ['Hemispheres', hemiTxt],
-    ['Capital', c.capitalLatLng ? `${esc(c.capital)}<br><span class="num">${latLngStr(c.capitalLatLng, 2)}</span>` : '—'],
-    ['Northernmost latitude', x ? `<span class="num">${latStr(x.north, 2)}</span>` : '—'],
-    ['Southernmost latitude', x ? `<span class="num">${latStr(x.south, 2)}</span>` : '—'],
-    ['Westernmost longitude', x ? `<span class="num">${lngStr(x.west, 2)}</span>` : '—'],
-    ['Easternmost longitude', x ? `<span class="num">${lngStr(x.east, 2)}</span>` : '—'],
-    ['North to south', x ? `about <span class="num">${int(x.spanNorthSouthKm)} km</span>` : '—'],
-    [`Antipode of ${c.capital ? esc(c.capital) : 'the capital'}`, antiTxt],
+  const whereRows = [
+    [T.whereHemispheres, hemiTxt],
+    [T.labelCapital, c.capitalLatLng ? `${esc(c.capital)}<br><span class="num">${point(c.capitalLatLng, 2)}</span>` : '—'],
+    [T.whereNorth, x ? `<span class="num">${T.figLat(x.north, 2)}</span>` : '—'],
+    [T.whereSouth, x ? `<span class="num">${T.figLat(x.south, 2)}</span>` : '—'],
+    [T.whereWest, x ? `<span class="num">${T.figLng(x.west, 2)}</span>` : '—'],
+    [T.whereEast, x ? `<span class="num">${T.figLng(x.east, 2)}</span>` : '—'],
+    [T.whereSpan, x ? T.whereAbout({ km: x.spanNorthSouthKm }) : '—'],
+    [T.whereAntipode({ c: me }), antiTxt],
   ];
-  const whereHtml = where.map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join('');
+  const whereHtml = whereRows.map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join('');
 
   // Sources: only the World Bank years this page shows.
   const years = [c.populationYear, c.gdpYear, c.lifeExpectancyYear, ...Object.values(s).map((v) => v?.year)].filter(Boolean);
   const yrRange = years.length ? (Math.min(...years) === Math.max(...years) ? `${Math.min(...years)}` : `${Math.min(...years)}–${Math.max(...years)}`) : null;
   const sources = [
-    `Boundaries and map: <a href="https://www.naturalearthdata.com/">Natural Earth</a> 1:50m Admin 0 Countries via world-atlas 2.0.2 <span>(public domain; packaging ISC)</span>; sea and ocean names: Natural Earth 1:50m marine areas <span>(public domain)</span>.`,
-    `Names, official name, languages, currencies, calling code, domain, demonym, area and land borders: <a href="https://github.com/mledoze/countries">world-countries 5.1.0 (mledoze/countries)</a> <span>(<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>)</span>.`,
-    `Capital position: ${capitalSrc(c)}.`,
-    yrRange
-      ? `Population, GDP, GDP per capita, life expectancy, urban population, forest area, population growth, internet users and fertility: <a href="https://data.worldbank.org/">World Bank World Development Indicators</a>, latest value per indicator (${yrRange}) <span>(<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)</span>.`
-      : `World Bank World Development Indicators: no values for ${esc(c.name)} <span>(CC BY 4.0)</span>.`,
-    `Flag: <a href="https://github.com/lipis/flag-icons">flag-icons 7.6.0</a> <span>(MIT)</span>.`,
-    `Retrieved ${RETRIEVED}. Ranks, density, distances, hemispheres, extremes and the antipode are computed by World Survey from these sources; ranks compare each country's latest value, so years can differ.`,
+    T.countrySrcBoundaries,
+    // In another language the names are not world-countries' English ones: the catalog says where they come
+    // from (data/names.json, `sources`). A language that has no such line yet keeps the general one.
+    !IS_DEFAULT && L.has('countrySrcNamesLocal') ? T.countrySrcNamesLocal(NAME_SOURCES) : T.countrySrcNames,
+    T.countrySrcCapital({ wikidata: wikidataCapitals.has(c.iso3) }),
+    yrRange ? T.countrySrcWorldBank({ years: yrRange }) : T.countrySrcWorldBankNone({ c: me }),
+    T.countrySrcFlag,
+    T.countrySrcRetrieved({ date: RETRIEVED }),
+    ...factSources(c),
   ];
 
   const body = `
@@ -414,32 +550,33 @@ ${mast(regionUrl(c.region))}
 <main class="page">
 ${crumbs(crumbItems)}
 <header class="block title">
-<div class="tb-head"><span>Sheet ${i + 1} of 195 · ${esc(c.region)}</span><span>${esc(c.iso3)} · ${latLngStr(c.labelLatLng)}</span></div>
-<div class="tb-body"><h1${h1Class(c.name)}>${esc(c.name)}</h1><p class="deck">${esc(e.official)}${e.nativeNames.length === 1 ? ` <span>· ${esc(e.nativeNames[0].official)}</span>` : ''}</p></div>
-<dl class="tb-cells"><div><dt>Capital</dt><dd>${c.capital ? esc(c.capital) : '—'}</dd></div><div><dt>Population</dt><dd>${c.population != null ? `${people(c.population)} <small>${c.populationYear}</small>` : '—'}</dd></div><div><dt>Area</dt><dd>${areaStr(c.area)}</dd></div><div><dt>Neighbours</dt><dd>${e.sovereignNeighbourCount}</dd></div></dl>
+<div class="tb-head"><span>${esc(T.countrySheet({ n: i + 1, total: 195, place: where }))}</span><span>${esc(c.iso3)} · ${point(c.labelLatLng)}</span></div>
+<div class="tb-body"><h1${h1Class(c.name)}>${esc(c.name)}</h1><p class="deck">${esc(official)}${e.nativeNames.length === 1 && e.nativeNames[0].official !== official ? ` <span>· ${esc(e.nativeNames[0].official)}</span>` : ''}</p></div>
+<dl class="tb-cells"><div><dt>${T.labelCapital}</dt><dd>${c.capital ? esc(c.capital) : '—'}</dd></div><div><dt>${T.labelPopulation}</dt><dd>${c.population != null ? `${T.figPeople(c.population)} <small>${c.populationYear}</small>` : '—'}</dd></div><div><dt>${T.labelArea}</dt><dd>${T.figArea(c.area)}</dd></div><div><dt>${T.labelNeighbours}</dt><dd>${e.sovereignNeighbourCount}</dd></div></dl>
 </header>
 <div class="grid">
-<figure class="figure" id="map"><div class="frame">${map.svg}</div><figcaption>${esc(c.name)} ${c.inMap ? 'hatched' : 'ringed (too small for this map’s 1:50m outlines)'}${c.inMap && c.tiny ? ' and ringed' : ''}${c.capital ? `, ${esc(c.capital)} marked with a triangle` : ''}${c.borders.length ? ', land neighbours shaded' : ''}. Orthographic projection centred on <b>${latLngStr([map.centre[1], map.centre[0]])}</b>; the scale bar is true at the centre.</figcaption></figure>
-<section class="prose measure" aria-label="About ${esc(c.name)}">${paras.map((p, k) => `<p${k === 0 ? ' class="lead"' : ''}>${p}</p>`).join('')}</section>
-<aside class="side block" aria-label="Quick facts">
-<div class="tb-head"><span>Quick facts</span><span>${esc(c.iso3)}</span></div>
+<figure class="figure" id="map"><div class="frame">${map.svg}</div><figcaption>${T.countryMapCaption({ c: me, inMap: c.inMap, tiny: c.tiny, hasNeighbours: c.borders.length > 0, centre: point([map.centre[1], map.centre[0]]) })}</figcaption></figure>
+<section class="prose measure" aria-label="${esc(T.aboutLabel({ c: me }))}">${paras.map((p, k) => `<p${k === 0 ? ' class="lead"' : ''}>${p}</p>`).join('')}</section>
+<aside class="side block" aria-label="${esc(T.quickFacts)}">
+<div class="tb-head"><span>${esc(T.quickFacts)}</span><span>${esc(c.iso3)}</span></div>
 <div class="tb-body">
-${flagUrl(c) ? `<figure class="flag"><img src="${flagUrl(c)}" width="300" height="225" alt="Flag of ${esc(c.name)}"><figcaption>Flag of ${esc(c.name)}</figcaption></figure>` : ''}
-<div class="actions"><a class="btn btn--go" href="/atlas/${slug(c.name)}/">${ICON.globe}Find ${esc(c.name)} on the globe</a><div class="btn-pair"><a class="btn" href="${quizUrl('find', c.region)}">${ICON.play}${esc(routeH1(quizUrl('find', c.region)))}</a><a class="btn" href="${quizUrl('flagquiz', c.region)}">${ICON.flag}${esc(routeH1(quizUrl('flagquiz', c.region)))}</a></div></div>
+${flagUrl(c) ? `<figure class="flag"><img src="${flagUrl(c)}" width="300" height="225" alt="${esc(T.flagOf({ c: me }))}"><figcaption>${esc(T.flagOf({ c: me }))}</figcaption></figure>` : ''}
+<div class="actions"><a class="btn btn--go" href="/atlas/${c.slug}/">${ICON.globe}${esc(T.findOnGlobe({ c: me }))}</a><div class="btn-pair"><a class="btn" href="${quizUrl('find', c.region)}">${ICON.play}${esc(routeH1(quizUrl('find', c.region)))}</a><a class="btn" href="${quizUrl('flagquiz', c.region)}">${ICON.flag}${esc(routeH1(quizUrl('flagquiz', c.region)))}</a></div></div>
 <dl class="facts">${factsHtml}</dl>
 </div>
 </aside>
-<section class="section measure" id="compare"><h2>How it compares <small>${esc(c.region)}: ${R.area.regionOf} countries</small></h2>
-<div class="table-wrap"><table class="ruled cmp"><thead><tr><th scope="col">Measure</th><th scope="col">Figure</th><th scope="col" class="r">World</th><th scope="col" class="r">${esc(c.region)}</th></tr></thead><tbody>${tableRows}</tbody>
-<caption>Ranks run from the largest value (1st) among the countries with data; equal values share a rank.</caption></table></div>
-<div class="near"><p><b>Closest in area</b>${nearList(e.closestInArea)}</p>${e.closestInPopulation.length ? `<p><b>Closest in population</b>${nearList(e.closestInPopulation)}</p>` : ''}</div>
+<section class="section measure" id="compare"><h2>${esc(T.compareHeading)} <small>${esc(T.compareSub({ place: where, n: R.area.regionOf }))}</small></h2>
+<div class="table-wrap"><table class="ruled cmp"><thead><tr><th scope="col">${T.colMeasure}</th><th scope="col">${T.colFigure}</th><th scope="col" class="r">${T.colWorld}</th><th scope="col" class="r">${esc(c.regionName)}</th></tr></thead><tbody>${tableRows}</tbody>
+<caption>${esc(T.compareCaption)}</caption></table></div>
+<div class="near"><p><b>${esc(T.closestArea)}</b>${nearList(e.closestInArea)}</p>${e.closestInPopulation.length ? `<p><b>${esc(T.closestPopulation)}</b>${nearList(e.closestInPopulation)}</p>` : ''}</div>
 </section>
-<section class="section measure" id="neighbours"><h2>Neighbours <small>${sovNbs.length ? `${sovNbs.length} ${sovNbs.length === 1 ? 'country' : 'countries'} by land${others.length ? ` and ${others.length} other ${others.length === 1 ? 'area' : 'areas'}` : ''}, nearest capital first` : others.length ? `${others.length} other ${others.length === 1 ? 'area' : 'areas'} by land` : 'none by land'}</small></h2>${nbHtml}</section>
-<section class="section measure" id="where"><h2>Where on Earth <small>main landmass</small></h2><dl class="where">${whereHtml}</dl></section>
-<section class="section measure" id="questions"><h2>Questions <small>answered from the figures on this sheet</small></h2>${faqHtml}</section>
-<section class="section measure" id="more"><h2>More on ${esc(theName(c.name))} <small>compare, rank, learn, play</small></h2><div class="more">${more}</div></section>
-<nav class="measure" aria-label="More countries"><div class="pager"><a href="${countryUrl(prev)}" rel="prev"><small>Previous sheet</small><span>${esc(prev.name)}</span></a><a href="${countryUrl(next)}" rel="next"><small>Next sheet</small><span>${esc(next.name)}</span></a></div>${regionLinks(c.region)}</nav>
-<footer class="sources measure"><h2 class="h2">Sources</h2><ul>${sources.map((x) => `<li>${x}</li>`).join('')}</ul></footer>
+${factsSection(c)}
+<section class="section measure" id="neighbours"><h2>${esc(T.neighboursHeading)} <small>${esc(T.neighboursSub({ n: sovNbs.length, others: others.length }))}</small></h2>${nbHtml}</section>
+<section class="section measure" id="where"><h2>${esc(T.whereHeading)} <small>${esc(T.whereSub)}</small></h2><dl class="where">${whereHtml}</dl></section>
+<section class="section measure" id="questions"><h2>${esc(T.faqHeading)} <small>${esc(T.faqSub)}</small></h2>${faqHtml}</section>
+<section class="section measure" id="more"><h2>${esc(T.moreHeading({ c: me }))} <small>${esc(T.moreSub)}</small></h2><div class="more">${more}</div></section>
+<nav class="measure" aria-label="${esc(T.pagerLabel)}"><div class="pager"><a href="${countryUrl(prev)}" rel="prev"><small>${esc(T.pagerPrev)}</small><span>${esc(prev.name)}</span></a><a href="${countryUrl(next)}" rel="next"><small>${esc(T.pagerNext)}</small><span>${esc(next.name)}</span></a></div>${regionLinks(c.region)}</nav>
+<footer class="sources measure"><h2 class="h2">${esc(T.sourcesHeading)}</h2><ul>${sources.map((x) => `<li>${x}</li>`).join('')}</ul></footer>
 </div>
 </main>
 ${colophon}`;
@@ -449,6 +586,7 @@ ${colophon}`;
 // ---------- Region page ----------
 function regionPage(region, mapper) {
   const members = sov.filter((c) => c.region === region);
+  const where = regionPlace(region, L);
   const url = regionUrl(region);
   const map = mapper.regionMap(region, members);
   const byArea = [...members].sort((a, b) => b.area - a.area);
@@ -457,55 +595,54 @@ function regionPage(region, mapper) {
   const totalArea = members.reduce((s, c) => s + c.area, 0);
   const subs = {};
   members.forEach((c) => { subs[c.subregion] = (subs[c.subregion] || 0) + 1; });
-  const subList = Object.entries(subs).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  const title = `Countries of ${region}: map, capitals and facts · World Survey`.length <= 60
-    ? `Countries of ${region}: map, capitals and facts · World Survey`
-    : `${region}: countries, map and capitals · World Survey`;
-  const desc = `All ${members.length} countries of ${theRegion(region)} on one map, with capitals, population and area. Largest: ${byArea[0].name}; most populous: ${withPop[0].name}. Then play the ${region} quiz.`.slice(0, 160);
-  const crumbItems = [['World Survey', '/'], ['Countries', '/countries/'], [region, url]];
+  const subList = Object.entries(subs).map(([s, n]) => [L.subregionName(s), n]).sort((a, b) => b[1] - a[1] || F.compare(a[0], b[0]));
+  const title = fit(60, tiers(T.regionTitle, { place: where }));
+  const desc = T.regionDesc({ place: where, n: members.length, largest: countryRef(byArea[0]), populous: countryRef(withPop[0]) }).slice(0, 160);
+  const crumbItems = [[T.siteName, '/'], [T.navCountries, '/countries/'], [where.regionName, url]];
   const lessons = course.byRegion(region);
   const learnUrl = `/learn/${regionSlug(region)}/`;
   const quizzes = quizLinks(region);
 
   const p = [];
-  p.push(`${cap(theRegion(region))} ${region === 'Americas' ? 'have' : 'has'} ${members.length} of the 195 countries in this atlas, in ${subList.length} subregions: ${listAnd(subList.map(([s, n]) => `${esc(s)} (${n})`))}. Together they cover ${int(totalArea)} km².`);
-  p.push(`The largest by area is ${link(byArea[0].iso3)} (${areaStr(byArea[0].area)}) and the smallest is ${link(byArea.at(-1).iso3)} (${areaStr(byArea.at(-1).area)}). ${link(withPop[0].iso3)} has the most people, ${people(withPop[0].population)} in ${withPop[0].populationYear}; ${link(withPop.at(-1).iso3)} has the fewest with World Bank data, ${people(withPop.at(-1).population)}.`);
-  const shape = [];
-  if (landlocked.length) shape.push(`${landlocked.length} ${landlocked.length === 1 ? 'is' : 'are'} landlocked${landlocked.length <= 8 ? ` (${listAnd(landlocked.map((c) => link(c.iso3)))})` : ''}`);
-  if (islands.length) shape.push(`${islands.length} ${islands.length === 1 ? 'is an island country' : 'are island countries'} with no land border${islands.length <= 8 ? ` (${listAnd(islands.map((c) => link(c.iso3)))})` : ''}`);
-  if (shape.length) p.push(`Of the ${members.length}, ${shape.join(', and ')}.`);
+  p.push(T.regionLead({ place: where, n: members.length, subregions: subList.map(([name, n]) => ({ name, n })), area: totalArea }));
+  p.push(T.regionExtremes({
+    largest: countryRef(byArea[0]), largestArea: byArea[0].area, smallest: countryRef(byArea.at(-1)), smallestArea: byArea.at(-1).area,
+    most: countryRef(withPop[0]), mostPop: withPop[0].population, mostYear: withPop[0].populationYear, fewest: countryRef(withPop.at(-1)), fewestPop: withPop.at(-1).population,
+  }));
+  if (landlocked.length || islands.length) p.push(T.regionShape({ n: members.length, landlocked: landlocked.map(countryRef), islands: islands.map(countryRef) }));
 
-  const rows = members.map((c) => `<tr><td class="flagcell">${flagUrl(c) ? `<img src="${flagUrl(c)}" width="24" height="18" alt="" loading="lazy">` : ''}</td><th scope="row" data-sort="${esc(c.name)}"><a href="${countryUrl(c)}">${esc(c.name)}</a><span class="src">${c.capital ? esc(c.capital) : '—'}</span></th><td class="r" data-sort="${c.population ?? ''}">${c.population != null ? `<span class="num">${int(c.population)}</span><span class="src">${c.populationYear}</span>` : '—'}</td><td class="r" data-sort="${c.area}"><span class="num">${areaStr(c.area).replace(' km²', '')}</span></td></tr>`).join('');
+  const rows = members.map((c) => `<tr><td class="flagcell">${flagUrl(c) ? `<img src="${flagUrl(c)}" width="24" height="18" alt="" loading="lazy">` : ''}</td><th scope="row" data-sort="${esc(c.name)}"><a href="${countryUrl(c)}">${esc(c.name)}</a><span class="src">${c.capital ? esc(c.capital) : '—'}</span></th><td class="r" data-sort="${c.population ?? ''}">${c.population != null ? `<span class="num">${F.int(c.population)}</span><span class="src">${c.populationYear}</span>` : '—'}</td><td class="r" data-sort="${c.area}"><span class="num">${areaNum(c.area)}</span></td></tr>`).join('');
 
   const jsonld = {
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'CollectionPage', '@id': SITE + url, url: SITE + url, name: title, description: desc, inLanguage: 'en', dateModified: GENERATED, isPartOf: { '@type': 'WebSite', name: 'World Survey', url: `${SITE}/` }, about: { '@type': 'Place', name: region } },
+      { '@type': 'CollectionPage', '@id': SITE + url, url: SITE + url, name: title, description: desc, inLanguage: LOCALE, dateModified: GENERATED, isPartOf: webSite, about: { '@type': 'Place', name: where.regionName } },
       breadcrumbLd(crumbItems),
-      { '@type': 'ItemList', name: `Countries of ${region}`, numberOfItems: members.length, itemListElement: members.map((c, k) => ({ '@type': 'ListItem', position: k + 1, name: c.name, url: SITE + countryUrl(c) })) },
+      { '@type': 'ItemList', name: T.countriesOf({ place: where }), numberOfItems: members.length, itemListElement: members.map((c, k) => ({ '@type': 'ListItem', position: k + 1, name: c.name, url: SITE + countryUrl(c) })) },
     ],
   };
+  const centre = point([map.centre[1], map.centre[0]]);
   const body = `
 ${mast(url)}
 <main class="page">
 ${crumbs(crumbItems)}
 <header class="block title">
-<div class="tb-head"><span>Region sheet · ${members.length} countries</span><span>${latLngStr([map.centre[1], map.centre[0]])}</span></div>
-<div class="tb-body"><h1>${esc(region)}</h1><p class="deck">The ${members.length} countries of ${esc(theRegion(region))}: map, capitals, population and area</p></div>
+<div class="tb-head"><span>${esc(T.regionSheet({ n: members.length }))}</span><span>${centre}</span></div>
+<div class="tb-body"><h1>${esc(where.regionName)}</h1><p class="deck">${esc(T.regionDeck({ place: where, n: members.length }))}</p></div>
 </header>
 <div class="grid">
-<figure class="figure wide" id="map"><div class="frame">${map.svg}</div><figcaption>The ${members.length} countries of ${esc(theRegion(region))} shaded and outlined; small states ringed. Orthographic projection centred on <b>${latLngStr([map.centre[1], map.centre[0]])}</b>; the scale bar is true at the centre.</figcaption></figure>
+<figure class="figure wide" id="map"><div class="frame">${map.svg}</div><figcaption>${T.regionMapCaption({ place: where, n: members.length, centre })}</figcaption></figure>
 <section class="prose measure">${p.map((x, k) => `<p${k === 0 ? ' class="lead"' : ''}>${x}</p>`).join('')}
-<div class="actions actions--after"><a class="btn btn--go" href="${quizUrl('find', region)}">${ICON.play}${esc(routeH1(quizUrl('find', region)))}</a><div class="btn-pair"><a class="btn" href="${quizUrl('flagquiz', region)}">${ICON.flag}${esc(routeH1(quizUrl('flagquiz', region)))}</a><a class="btn" href="/atlas/">${ICON.globe}Open the atlas</a></div></div></section>
-<section class="section measure" id="list"><h2>All ${members.length} countries <small>A–Z</small></h2>
-<div class="table-wrap"><table class="ruled ctable"><thead><tr><th scope="col" class="flagcell"><span class="sr-only">Flag</span></th><th scope="col" aria-sort="ascending" data-sort-type="text">Country<span class="src">Capital</span></th><th scope="col" class="r" data-sort-type="number">Population</th><th scope="col" class="r" data-sort-type="number">Area km²</th></tr></thead><tbody>${rows}</tbody>
-<caption>Population: World Bank, latest value (year under each figure), CC BY 4.0. Area and capitals: world-countries (ODbL 1.0).</caption></table></div></section>
-<section class="section measure" id="learn"><h2>Learn and play <small>${lessons.length} lessons, ${quizzes.length} quizzes</small></h2><div class="more">
-<div><h3><a href="${learnUrl}">${esc(routeH1(learnUrl))}</a>: ${lessons.length} lessons</h3><ol class="ranked lessons">${lessons.map((l) => `<li><a href="${l.path}">${esc(l.name)}</a><span class="sub">Lesson ${l.number} · ${lessonNames(l)}</span></li>`).join('')}</ol></div>
-<div><h3>Quizzes</h3><ul class="regions">${quizzes.map(([u, t]) => `<li><a href="${u}">${esc(t)}</a></li>`).join('')}</ul></div>
-<div><h3>Where its countries rank</h3><ul class="regions">${LISTS.map((l) => `<li><a href="${listPath(l.slug)}">${esc(l.label)}</a></li>`).join('')}<li><a href="${LISTS_INDEX}">All lists</a></li><li><a href="${COMPARE_INDEX}">Compare neighbours</a></li></ul></div>
+<div class="actions actions--after"><a class="btn btn--go" href="${quizUrl('find', region)}">${ICON.play}${esc(routeH1(quizUrl('find', region)))}</a><div class="btn-pair"><a class="btn" href="${quizUrl('flagquiz', region)}">${ICON.flag}${esc(routeH1(quizUrl('flagquiz', region)))}</a><a class="btn" href="/atlas/">${ICON.globe}${esc(T.regionOpenAtlas)}</a></div></div></section>
+<section class="section measure" id="list"><h2>${esc(T.allCountries({ n: members.length }))} <small>${esc(T.sortAZ)}</small></h2>
+<div class="table-wrap"><table class="ruled ctable"><thead><tr><th scope="col" class="flagcell"><span class="sr-only">${esc(T.colFlag)}</span></th><th scope="col" aria-sort="ascending" data-sort-type="text">${esc(T.colCountry)}<span class="src">${esc(T.labelCapital)}</span></th><th scope="col" class="r" data-sort-type="number">${esc(T.labelPopulation)}</th><th scope="col" class="r" data-sort-type="number">${esc(T.colAreaKm2)}</th></tr></thead><tbody>${rows}</tbody>
+<caption>${esc(T.regionTableCaption)}</caption></table></div></section>
+<section class="section measure" id="learn"><h2>${esc(T.regionLearnHeading)} <small>${esc(T.regionLearnSub({ lessons: lessons.length, quizzes: quizzes.length }))}</small></h2><div class="more">
+<div><h3><a href="${learnUrl}">${esc(routeH1(learnUrl))}</a>${esc(T.regionLessons({ n: lessons.length }))}</h3><ol class="ranked lessons">${lessons.map((l) => `<li><a href="${l.path}">${esc(l.name)}</a><span class="sub">${T.regionLesson({ number: l.number, countries: lessonNames(l) })}</span></li>`).join('')}</ol></div>
+<div><h3>${esc(T.regionQuizzes)}</h3><ul class="regions">${quizzes.map(([u, t]) => `<li><a href="${u}">${esc(t)}</a></li>`).join('')}</ul></div>
+<div><h3>${esc(T.regionRank)}</h3><ul class="regions">${LISTS.map((l) => `<li><a href="${listPath(l.slug)}">${esc(listLabel(T, l))}</a></li>`).join('')}<li><a href="${LISTS_INDEX}">${esc(T.navAllLists)}</a></li><li><a href="${COMPARE_INDEX}">${esc(T.regionCompare)}</a></li><li><a href="${LANGUAGES_INDEX}">${esc(T.navLanguages)}</a></li><li><a href="${CURRENCIES_INDEX}">${esc(T.navCurrencies)}</a></li><li><a href="${ORGANISATIONS_INDEX}">${esc(T.navOrganisations)}</a></li></ul></div>
 </div></section>
-<nav class="measure wide" aria-label="Regions"><h2 class="h2">Other regions</h2>${regionLinks(region)}</nav>
+<nav class="measure wide" aria-label="${esc(T.regionsLabel)}"><h2 class="h2">${esc(T.regionOthers)}</h2>${regionLinks(region)}</nav>
 </div>
 </main>
 ${colophon}`;
@@ -515,18 +652,18 @@ ${colophon}`;
 // ---------- Index ----------
 function indexPage() {
   const url = '/countries/';
-  const title = 'Countries of the world: maps, flags and facts · World Survey';
+  const title = T.indexTitle;
   const counts = REGIONS.map((r) => [r, sov.filter((c) => c.region === r).length]).sort((a, b) => b[1] - a[1]);
-  const desc = `All 195 countries by region: ${counts.map(([r, n]) => `${r} ${n}`).join(', ')}. Each has a locator map, flag, capital, neighbours and facts.`;
-  const crumbItems = [['World Survey', '/'], ['Countries', url]];
+  const desc = T.indexDesc({ regions: counts.map(([r, n]) => ({ name: L.regionName(r), n })) });
+  const crumbItems = [[T.siteName, '/'], [T.navCountries, url]];
   const sections = REGIONS.map((r) => {
     const list = sov.filter((c) => c.region === r);
-    return `<section class="reg wide" id="${regionSlug(r)}"><h2 class="h2"><a href="${regionUrl(r)}">${r}</a> <small class="num">${list.length}</small></h2><ul class="clist">${list.map((c) => `<li><a href="${countryUrl(c)}">${flagUrl(c) ? `<img src="${flagUrl(c)}" width="28" height="21" alt="" loading="lazy">` : ''}<span>${esc(c.name)}</span></a></li>`).join('')}</ul></section>`;
+    return `<section class="reg wide" id="${regionSlug(r)}"><h2 class="h2"><a href="${regionUrl(r)}">${esc(L.regionName(r))}</a> <small class="num">${list.length}</small></h2><ul class="clist">${list.map((c) => `<li><a href="${countryUrl(c)}">${flagUrl(c) ? `<img src="${flagUrl(c)}" width="28" height="21" alt="" loading="lazy">` : ''}<span>${esc(c.name)}</span></a></li>`).join('')}</ul></section>`;
   }).join('');
   const jsonld = {
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'CollectionPage', '@id': SITE + url, url: SITE + url, name: title, description: desc, inLanguage: 'en', dateModified: GENERATED, isPartOf: { '@type': 'WebSite', name: 'World Survey', url: `${SITE}/` } },
+      { '@type': 'CollectionPage', '@id': SITE + url, url: SITE + url, name: title, description: desc, inLanguage: LOCALE, dateModified: GENERATED, isPartOf: webSite },
       breadcrumbLd(crumbItems),
     ],
   };
@@ -535,11 +672,11 @@ ${mast(url)}
 <main class="page">
 ${crumbs(crumbItems)}
 <header class="block title">
-<div class="tb-head"><span>Sheet index · 195 countries</span><span>5 regions</span></div>
-<div class="tb-body"><h1 class="l">Countries of the world</h1><p class="deck">A survey sheet for every country: locator map, flag, capital, neighbours and how it compares</p></div>
+<div class="tb-head"><span>${esc(T.indexSheet)}</span><span>${esc(T.indexRegions)}</span></div>
+<div class="tb-body"><h1 class="l">${esc(T.indexH1)}</h1><p class="deck">${esc(T.indexDeck)}</p></div>
 </header>
 <div class="grid">
-<section class="prose measure wide"><p class="lead">This atlas covers 195 countries: the 193 member states of the United Nations plus the two UN observer states, Vatican City and Palestine. Each sheet below has a locator map, the flag, quick facts, World Bank figures with their year where the World Bank publishes them, and a link to find the country on the World Survey globe.</p>${regionLinks(null)}</section>
+<section class="prose measure wide"><p class="lead">${esc(T.indexLead)}</p>${regionLinks(null)}</section>
 ${sections}
 </div>
 </main>
@@ -554,37 +691,51 @@ async function copyDir(from, to, filter = () => true) {
 }
 
 const t0 = Date.now();
-if (!ONLY.size) await rm(path.join(OUT, 'countries'), { recursive: true, force: true });
-await mkdir(path.join(OUT, 'assets'), { recursive: true });
-await copyFile(path.join(ROOT, 'assets/encyclopedia.css'), path.join(OUT, 'assets/encyclopedia.css'));
-if (WITH_ASSETS) {
-  await copyDir(path.join(ROOT, 'assets/fonts'), path.join(OUT, 'assets/fonts'));
-  await copyDir(path.join(ROOT, 'assets/flags'), path.join(OUT, 'assets/flags'), (f) => f.endsWith('.svg'));
-  for (const f of ['icon.svg', 'og.png']) if (await exists(path.join(ROOT, 'assets', f))) await copyFile(path.join(ROOT, 'assets', f), path.join(OUT, 'assets', f));
-}
-// The share images go with the pages that name them, so a page never points at a file that is not there.
-if (ogImages.size) {
-  if (!ONLY.size) await rm(path.join(OUT, 'assets/og'), { recursive: true, force: true });
-  await copyDir(ogDir, path.join(OUT, 'assets/og'), (f) => f.endsWith('.png'));
+if (!ONLY.size) await rm(path.join(OUT_L, 'countries'), { recursive: true, force: true });
+// Stylesheet, fonts, flags and share images have one address for every language: the English run writes them.
+if (IS_DEFAULT) {
+  await mkdir(path.join(OUT, 'assets'), { recursive: true });
+  await copyFile(path.join(ROOT, 'assets/encyclopedia.css'), path.join(OUT, 'assets/encyclopedia.css'));
+  if (WITH_ASSETS) {
+    await copyDir(path.join(ROOT, 'assets/fonts'), path.join(OUT, 'assets/fonts'));
+    await copyDir(path.join(ROOT, 'assets/flags'), path.join(OUT, 'assets/flags'), (f) => f.endsWith('.svg'));
+    for (const f of ['icon.svg', 'og.png', 'analytics.js']) if (await exists(path.join(ROOT, 'assets', f))) await copyFile(path.join(ROOT, 'assets', f), path.join(OUT, 'assets', f));
+  }
+  // The share images go with the pages that name them, so a page never points at a file that is not there.
+  if (ogImages.size) {
+    if (!ONLY.size) await rm(path.join(OUT, 'assets/og'), { recursive: true, force: true });
+    await copyDir(ogDir, path.join(OUT, 'assets/og'), (f) => f.endsWith('.png'));
+  }
 }
 
-const mapper = createMapper(topo, cj.countries, marine);
+const mapper = createMapper(topo, countries, marine, {
+  upper: F.upper,
+  km: (km) => T.figKm(km),
+  water,
+  countryTitle: (c) => T.mapTitleCountry({ c: countryRef(c) }),
+  regionTitle: (region, n) => T.mapTitleRegion({ n, place: regionPlace(region, L) }),
+});
 const pages = [];
 pages.push(indexPage());
-const urlsAll = ['/', '/countries/', ...REGIONS.map(regionUrl), ...sov.map(countryUrl)];
+const urlsAll = ['/', '/countries/', ...REGIONS.map(regionUrl), ...[...sov].sort((a, b) => a.en.localeCompare(b.en, 'en')).map(countryUrl)];
 if (!ONLY.size) for (const r of REGIONS) pages.push(regionPage(r, mapper));
 sov.forEach((c, i) => { if (!ONLY.size || ONLY.has(c.iso3)) pages.push(countryPage(c, i, mapper)); });
 
 for (const p of pages) {
-  const dir = path.join(OUT, p.url);
+  const dir = path.join(OUT_L, p.url);
   await mkdir(dir, { recursive: true });
-  await writeFile(path.join(dir, 'index.html'), p.html);
+  await writeFile(path.join(dir, 'index.html'), finishPage(p.html, { url: p.url, locale: LOCALE, label: L.t('lang.label') }));
 }
 
-const urls = urlsAll;
-const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}${u}</loc><lastmod>${GENERATED}</lastmod></url>`).join('\n')}\n</urlset>\n`;
-await writeFile(path.join(OUT, 'sitemap.xml'), sitemap);
-await writeFile(path.join(OUT, 'robots-sitemap.txt'), `Sitemap: ${SITE}/sitemap.xml\n`);
+// The first sitemap: the country pages with the date of their data. tools/seo/build.mjs reads the dates from
+// it and writes the final one, with every language.
+if (IS_DEFAULT) {
+  const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlsAll.map((u) => `  <url><loc>${SITE}${u}</loc><lastmod>${GENERATED}</lastmod></url>`).join('\n')}\n</urlset>\n`;
+  await writeFile(path.join(OUT, 'sitemap.xml'), sitemap);
+  await writeFile(path.join(OUT, 'robots-sitemap.txt'), `Sitemap: ${SITE}/sitemap.xml\n`);
+}
 
 const sizes = pages.map((p) => Buffer.byteLength(p.html)).sort((a, b) => a - b);
-console.log(`encyclopedia: ${pages.length} pages (195 countries, 5 regions, index), sitemap ${urls.length} URLs, max ${(sizes.at(-1) / 1024).toFixed(1)} KB, median ${(sizes[sizes.length >> 1] / 1024).toFixed(1)} KB, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+const fell = [...L.fallbacks].map(([name, n]) => `${name} ×${n}`);
+if (fell.length) console.error(`warning: ${fell.length} catalog functions of ${LOCALE} threw and were answered in English: ${fell.slice(0, 8).join(', ')}${fell.length > 8 ? ' …' : ''}`);
+console.log(`encyclopedia [${LOCALE}]: ${pages.length} pages (195 countries, 5 regions, index)${IS_DEFAULT ? `, sitemap ${urlsAll.length} URLs` : ''}, max ${(sizes.at(-1) / 1024).toFixed(1)} KB, median ${(sizes[sizes.length >> 1] / 1024).toFixed(1)} KB, ${((Date.now() - t0) / 1000).toFixed(1)} s`);

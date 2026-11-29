@@ -1,7 +1,8 @@
 // Atlas: free exploration. Tap any country for its survey card; search by name.
 import { progress } from '../game/progress.js';
-import { esc, normalise, cardPlaceSize, isNarrow } from './dom.js';
+import { esc, normalise, searchKeys, cardPlaceSize, isNarrow } from './dom.js';
 import { factsHtml, slugOf } from './facts.js';
+import { t, tHtml, tEsc, href, countryName, capitalName, officialName, regionName, subregionName, nameForms, capitalForms } from '../i18n/index.js';
 
 export function startAtlas(app, iso3) {
   const { data, globe, sfx, panel } = app;
@@ -26,12 +27,13 @@ export function startAtlas(app, iso3) {
     globe.showLabels('auto');
     const visited = Object.keys(progress.get().visited).length;
     panel.render({
-      left: 'Atlas',
-      right: `${visited} visited`,
+      left: tHtml('atlas.left'),
+      right: tHtml('atlas.visited', { count: visited }),
       back: '/',
+      heading: 'body',
       body: `
-        <h2 class="place" style="--place-size:${isNarrow() ? 26 : 32}px">The atlas</h2>
-        <p class="hint">Tap any country on the globe, or search for one.</p>
+        <h1 class="place" style="--place-size:${isNarrow() ? 26 : 32}px">${tHtml('atlas.h2')}</h1>
+        <p class="hint">${tHtml('atlas.hint')}</p>
         ${searchHtml()}
         ${toggleHtml()}`,
     });
@@ -39,11 +41,11 @@ export function startAtlas(app, iso3) {
   }
 
   function searchHtml() {
-    return `<div class="typed search"><input id="atlas-q" type="search" autocomplete="off" spellcheck="false" placeholder="Search a country or capital" aria-label="Search a country or capital" aria-controls="suggest"><ul class="suggest" id="suggest" role="listbox" hidden></ul></div>`;
+    return `<div class="typed search"><input id="atlas-q" type="search" autocomplete="off" spellcheck="false" placeholder="${tEsc('atlas.search')}" aria-label="${tEsc('atlas.search')}" aria-controls="suggest"><ul class="suggest" id="suggest" role="listbox" hidden></ul></div>`;
   }
 
   function toggleHtml() {
-    return `<button class="linkish" type="button" data-action="survey">${showSurvey ? 'Show every country in colour' : 'Show my survey'}</button>`;
+    return `<button class="linkish" type="button" data-action="survey">${tHtml(showSurvey ? 'atlas.showAll' : 'atlas.showSurvey')}</button>`;
   }
 
   function select(iso) {
@@ -54,34 +56,41 @@ export function startAtlas(app, iso3) {
     globe.clearHighlights();
     globe.highlight(iso, 'focus');
     for (const nb of c.borders || []) globe.highlight(nb, 'neighbour');
-    globe.showLabels([{ iso3: iso, text: c.name }, ...(c.borders || []).map((nb) => data.get(nb)).filter(Boolean).map((n) => ({ iso3: n.iso3, text: n.name }))]);
+    const name = countryName(c);
+    globe.showLabels([{ iso3: iso, text: name }, ...(c.borders || []).map((nb) => data.get(nb)).filter(Boolean).map((n) => ({ iso3: n.iso3, text: countryName(n) }))]);
     if (c.capitalLatLng) {
       globe.clearMarks();
       globe.dropPin(c.capitalLatLng, 'capital');
     }
     sfx.play('whoosh', { intensity: 0.4 });
     globe.flyTo({ iso3: iso }, { duration: 1000 });
-    history.replaceState(null, '', `/atlas/${slugOf(c.name)}/`);
-    document.title = `${c.name} on the globe · World Survey`;
+    history.replaceState(null, '', href(`/atlas/${slugOf(c.name)}/`));
+    document.title = t('atlas.title', { country: name, iso3: c.iso3 });
+    app.onAddress?.();
 
     const s = progress.get();
     const seen = s.seen[iso];
     const m = s.mastery[iso] ?? 0;
     const record = c.sovereign
       ? seen
-        ? `You’ve answered it ${seen.right + seen.wrong} ${seen.right + seen.wrong === 1 ? 'time' : 'times'}: ${seen.right} right. ${m > 0 ? 'Surveyed.' : 'Not surveyed yet.'}`
-        : 'Not asked yet.'
-      : 'Not one of the 195 countries in the game, so it’s never asked.';
+        ? tHtml('atlas.record', { answered: seen.right + seen.wrong, right: seen.right, surveyed: m > 0 })
+        : tHtml('atlas.notAsked')
+      : tHtml('atlas.notInGame');
+    // Under the name: the official name where it says more than the name does, otherwise the part of the
+    // world. (An official name that was not translated may only repeat the English name.)
+    const official = officialName(c);
+    const under = official && official !== name && official !== c.name ? official : c.subregion ? subregionName(c.subregion) : '';
 
     panel.render({
-      left: 'Atlas',
-      right: c.sovereign ? esc(c.region) : 'Territory',
+      left: tHtml('atlas.left'),
+      right: c.sovereign ? esc(regionName(c.region)) : tHtml('atlas.territory'),
       back: '/atlas/',
+      heading: 'body',
       body: `
-        ${m > 0 ? '<span class="stamp">Surveyed</span>' : ''}
+        ${m > 0 ? `<span class="stamp">${tHtml('stamp.surveyed')}</span>` : ''}
         <div class="reveal-head">
-          ${c.flag ? `<div class="flag-frame flag-frame--card"><img src="${esc(c.flag)}" alt="Flag of ${esc(c.name)}" width="120" height="90"></div>` : ''}
-          <div><h2 class="place" style="--place-size:${cardPlaceSize(c.name, 28)}px">${esc(c.name)}</h2><p class="lede">${esc(c.official && c.official !== c.name ? c.official : c.subregion || '')}</p></div>
+          ${c.flag ? `<div class="flag-frame flag-frame--card"><img src="${esc(c.flag)}" alt="${tEsc('common.flagOf', { country: name, iso3: c.iso3 })}" width="120" height="90"></div>` : ''}
+          <div><h1 class="place" style="--place-size:${cardPlaceSize(name, 28)}px">${esc(name)}</h1><p class="lede">${esc(under)}</p></div>
         </div>
         ${factsHtml(c, data)}
         <p class="small-print">${record}</p>
@@ -107,17 +116,18 @@ export function startAtlas(app, iso3) {
     const input = body.querySelector('#atlas-q');
     const list = body.querySelector('#suggest');
     if (!input) return;
-    const names = data.countries.map((c) => ({ c, n: normalise(c.name), k: normalise(c.capital || '') }));
+    // A place is found by its name or capital in the page's language, and by the English ones.
+    const names = data.countries.map((c) => ({ c, n: searchKeys(nameForms(c)), k: searchKeys(capitalForms(c)) }));
     let matches = [];
     let sel = 0;
     const draw = () => {
       list.hidden = !matches.length;
-      list.innerHTML = matches.map((c, i) => `<li role="option" data-iso="${c.iso3}" aria-selected="${i === sel}">${esc(c.name)}${c.capital ? ` <span class="r-sub">· ${esc(c.capital)}</span>` : ''}</li>`).join('');
+      list.innerHTML = matches.map((c, i) => `<li role="option" data-iso="${c.iso3}" aria-selected="${i === sel}">${esc(countryName(c))}${c.capital ? ` <span class="r-sub">· ${esc(capitalName(c))}</span>` : ''}</li>`).join('');
     };
     input.addEventListener('input', () => {
       const q = normalise(input.value);
       sel = 0;
-      matches = q ? names.filter((x) => x.n.startsWith(q) || x.n.includes(` ${q}`) || x.k.startsWith(q)).slice(0, 6).map((x) => x.c) : [];
+      matches = q ? names.filter((x) => x.n.some((n) => n.startsWith(q) || n.includes(` ${q}`)) || x.k.some((k) => k.startsWith(q))).slice(0, 6).map((x) => x.c) : [];
       draw();
     });
     input.addEventListener('keydown', (e) => {
