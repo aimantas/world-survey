@@ -1,92 +1,93 @@
 import AVFoundation
 import UIKit
 
-/// Sound and haptics for answers. Sounds are synthesized, as on the web: no audio files ship.
+/// Audio and haptics are independent. Neither channel queues feedback for a previous answer.
 final class Feedback {
-    enum Cue: CaseIterable {
-        case tap, correct, stamp, near, miss, finish, medal
+    var soundOn = true {
+        didSet { if !soundOn, player.isPlaying { player.stop() } }
     }
-
-    var soundOn = true
-    var hapticsOn = true
+    var hapticsOn = true {
+        didSet { if !hapticsOn { secondImpact?.cancel() } }
+    }
 
     private let engine = AVAudioEngine()
     private let player = AVAudioPlayerNode()
-    private var buffers: [Cue: AVAudioPCMBuffer] = [:]
-    private var prepared = false
-    private let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1)
-    private let impact = UIImpactFeedbackGenerator(style: .light)
+    private var buffers: [FeedbackCue: AVAudioPCMBuffer] = [:]
+    private let format = AVAudioFormat(standardFormatWithSampleRate: FeedbackCue.sampleRate, channels: 1)
+    private let light = UIImpactFeedbackGenerator(style: .light)
+    private let soft = UIImpactFeedbackGenerator(style: .soft)
+    private let rigid = UIImpactFeedbackGenerator(style: .rigid)
+    private let heavy = UIImpactFeedbackGenerator(style: .heavy)
     private let notify = UINotificationFeedbackGenerator()
+    private var secondImpact: Task<Void, Never>?
 
-    func play(_ cue: Cue) {
-        if hapticsOn {
-            switch cue {
-            case .tap: impact.impactOccurred(intensity: 0.6)
-            case .correct, .stamp, .finish, .medal: notify.notificationOccurred(.success)
-            case .near: notify.notificationOccurred(.warning)
-            case .miss: notify.notificationOccurred(.error)
-            }
+    func play(_ cue: FeedbackCue) {
+        secondImpact?.cancel()
+        if soundOn, let buffer = buffer(for: cue), prepareAudio() {
+            player.scheduleBuffer(buffer, at: nil, options: .interrupts)
+            if !player.isPlaying { player.play() }
         }
-        guard soundOn, prepare(), let buffer = buffers[cue] else { return }
-        player.scheduleBuffer(buffer, at: nil, options: .interrupts)
-        if !player.isPlaying { player.play() }
+        if hapticsOn { vibrate(cue) }
     }
 
-    /// Starts the audio engine on first use. Ambient, so it respects the silent switch and other audio.
-    private func prepare() -> Bool {
-        if prepared { return engine.isRunning || ((try? engine.start()) != nil) }
-        guard let format else { return false }
-        prepared = true
-        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
-        engine.attach(player)
-        engine.connect(player, to: engine.mainMixerNode, format: format)
-        engine.mainMixerNode.outputVolume = 0.5
-        for cue in Cue.allCases { buffers[cue] = Self.render(cue, format: format) }
-        return (try? engine.start()) != nil
+    func stop() {
+        secondImpact?.cancel()
+        if player.isPlaying { player.stop() }
     }
 
-    private struct Note {
-        var frequency: Double
-        var start: Double
-        var length: Double
-        var gain = 0.5
-        var glideTo: Double?
-    }
-
-    private static func notes(for cue: Cue) -> [Note] {
+    private func vibrate(_ cue: FeedbackCue) {
         switch cue {
-        case .tap: [Note(frequency: 880, start: 0, length: 0.05, gain: 0.25)]
-        case .correct: [Note(frequency: 659.3, start: 0, length: 0.12), Note(frequency: 987.8, start: 0.09, length: 0.22)]
-        case .stamp: [Note(frequency: 110, start: 0, length: 0.16, gain: 0.7, glideTo: 70), Note(frequency: 659.3, start: 0.05, length: 0.12), Note(frequency: 987.8, start: 0.14, length: 0.14), Note(frequency: 1318.5, start: 0.23, length: 0.3)]
-        case .near: [Note(frequency: 440, start: 0, length: 0.16, gain: 0.4), Note(frequency: 392, start: 0.11, length: 0.2, gain: 0.4)]
-        case .miss: [Note(frequency: 196, start: 0, length: 0.26, gain: 0.55, glideTo: 130)]
-        case .finish: [Note(frequency: 523.3, start: 0, length: 0.16), Note(frequency: 659.3, start: 0.1, length: 0.16), Note(frequency: 784, start: 0.2, length: 0.16), Note(frequency: 1046.5, start: 0.3, length: 0.45)]
-        case .medal: [Note(frequency: 784, start: 0, length: 0.12), Note(frequency: 1174.7, start: 0.1, length: 0.12), Note(frequency: 1568, start: 0.2, length: 0.4)]
+        case .tap: light.impactOccurred(intensity: 0.45)
+        case .correct: light.impactOccurred(intensity: 0.8)
+        case .stamp: rigid.impactOccurred(intensity: 0.7)
+        case .near: soft.impactOccurred(intensity: 0.55)
+        case .miss: doubleImpact(after: FeedbackCue.missInterval, endingWith: light)
+        case .lifeLost: doubleImpact(after: FeedbackCue.lifeInterval, endingWith: heavy)
+        case .gameOver: notify.notificationOccurred(.error)
+        case .finish, .medal: notify.notificationOccurred(.success)
         }
     }
 
-    private static func render(_ cue: Cue, format: AVAudioFormat) -> AVAudioPCMBuffer? {
-        let notes = notes(for: cue)
-        let rate = format.sampleRate
-        let duration = (notes.map { $0.start + $0.length }.max() ?? 0.1) + 0.02
-        let frames = AVAudioFrameCount(duration * rate)
-        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames), let channel = buffer.floatChannelData?[0] else { return nil }
-        buffer.frameLength = frames
-        for i in 0..<Int(frames) { channel[i] = 0 }
-        for note in notes {
-            let first = Int(note.start * rate)
-            let count = Int(note.length * rate)
-            var phase = 0.0
-            for i in 0..<count where first + i < Int(frames) {
-                let t = Double(i) / Double(count)
-                let frequency = note.glideTo.map { note.frequency + ($0 - note.frequency) * t } ?? note.frequency
-                phase += 2 * .pi * frequency / rate
-                // A soft bell: a sine with a little of its octave, a 4 ms attack and an exponential tail.
-                let attack = min(1, Double(i) / (0.004 * rate))
-                let envelope = attack * exp(-4.5 * t)
-                channel[first + i] += Float((sin(phase) + 0.25 * sin(2 * phase)) * envelope * note.gain * 0.6)
-            }
+    private func doubleImpact(after interval: TimeInterval, endingWith impact: UIImpactFeedbackGenerator) {
+        rigid.impactOccurred()
+        impact.prepare()
+        secondImpact = Task {
+            try? await Task.sleep(for: .seconds(interval))
+            guard !Task.isCancelled else { return }
+            impact.impactOccurred()
         }
+    }
+
+    /// Render each sound only when first used. The game has no audio assets to download.
+    private func buffer(for cue: FeedbackCue) -> AVAudioPCMBuffer? {
+        if let buffer = buffers[cue] { return buffer }
+        guard let format else { return nil }
+        let samples = cue.samples()
+        let frames = AVAudioFrameCount(samples.count)
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames),
+              let channel = buffer.floatChannelData?[0] else { return nil }
+        buffer.frameLength = frames
+        samples.withUnsafeBufferPointer { source in
+            if let base = source.baseAddress { channel.update(from: base, count: source.count) }
+        }
+        buffers[cue] = buffer
         return buffer
+    }
+
+    /// Reassert ambient playback after interruptions or interstitials. Respect Silent Mode and music.
+    private func prepareAudio() -> Bool {
+        guard let format else { return false }
+        do {
+            let session = AVAudioSession.sharedInstance()
+            if session.category != .ambient { try session.setCategory(.ambient) }
+            if player.engine == nil {
+                engine.attach(player)
+                engine.connect(player, to: engine.mainMixerNode, format: format)
+            }
+            if !engine.isRunning { try engine.start() }
+            return true
+        } catch {
+            return false
+        }
     }
 }

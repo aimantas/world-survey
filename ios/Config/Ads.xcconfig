@@ -1,0 +1,5 @@
+// Release only. Keep the publisher's identifiers out of the public source export.
+// Without both identifiers the game runs without ad requests.
+ADMOB_APP_ID =
+ADMOB_INTERSTITIAL_ID =
+#include? "AdMob.local.xcconfig"

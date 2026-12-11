@@ -52,10 +52,22 @@ enum DebugDriver {
         }
         func next() {
             model.session?.advance()
-            if model.session?.phase == .finished { model.showResults() }
         }
 
         switch demo {
+        case "setup-survival":
+            model.open(.survival)
+        case "survival", "survival-results":
+            model.startMode(.survival)
+            let answers = demo == "survival" ? [true, false, true] : [true, true, false, true, false, true, false]
+            for correct in answers {
+                await wait(0.5)
+                answer(correct: correct)
+                // Leave time for a cold test ad to load in the simulator, as in a real game.
+                let testBreak = model.session?.isLastRound == true && UserDefaults.standard.bool(forKey: "wsTestAds")
+                await wait(testBreak ? 12 : 0.4)
+                next()
+            }
         case "find-ask":
             model.start(config(.find, region: "Europe"))
         case "find-miss", "find-hit":

@@ -5,7 +5,15 @@ struct ResultsPanel: View {
     @Environment(AppModel.self) private var model
     let summary: GameSummary
 
-    private var isCounted: Bool { summary.config.mode == .higherLower }
+    private var isSurvival: Bool { summary.config.mode == .survival }
+
+    private var recordLabel: String {
+        switch summary.config.mode {
+        case .survival: String(localized: "Correct")
+        case .higherLower: String(localized: "In a row")
+        default: String(localized: "Score")
+        }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -16,8 +24,8 @@ struct ResultsPanel: View {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .bottom) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(isCounted ? String(localized: "In a row") : String(localized: "Score")).fieldLabelStyle()
-                            Text(summary.score.formatted())
+                            Text(recordLabel).fieldLabelStyle()
+                            Text((isSurvival ? summary.correctCount : summary.score).formatted())
                                 .font(.measure(.largeTitle, weight: .bold))
                                 .foregroundStyle(Theme.ink)
                             if summary.isRecord {
@@ -39,7 +47,11 @@ struct ResultsPanel: View {
                         .padding(.leading, 4)
 
                     HStack(alignment: .bottom, spacing: 8) {
-                        figure(String(localized: "Correct"), "\(summary.correctCount)/\(summary.results.count)")
+                        if isSurvival {
+                            figure(String(localized: "Score"), summary.score.formatted())
+                        } else {
+                            figure(String(localized: "Correct"), "\(summary.correctCount)/\(summary.results.count)")
+                        }
                         figure(String(localized: "Best run"), "\(summary.bestStreak)")
                         figure(String(localized: "Avg time"), String(localized: "\(Figures.decimal(summary.averageSeconds)) s"))
                         if summary.newlySurveyed > 0 {
@@ -80,7 +92,7 @@ struct ResultsPanel: View {
                         .accessibilityElement(children: .combine)
                     }
 
-                    VStack(spacing: 0) {
+                    LazyVStack(spacing: 0) {
                         ForEach(summary.results) { result in
                             ResultRow(result: result, units: model.progress.units)
                         }

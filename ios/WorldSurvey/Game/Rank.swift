@@ -13,9 +13,9 @@ nonisolated enum Rank: Int, CaseIterable, Sendable {
         }
     }
 
-    /// Endless modes rank by the longest run; fixed rounds rank by accuracy.
-    static func forRun(_ bestStreak: Int) -> Rank {
-        Rank(rawValue: [3, 8, 15, 25].count { bestStreak >= $0 }) ?? .apprentice
+    /// Endless modes rank by correct answers before running out of lives.
+    static func forRun(_ correctCount: Int) -> Rank {
+        Rank(rawValue: [3, 8, 15, 25].count { correctCount >= $0 }) ?? .apprentice
     }
 
     static func forAccuracy(_ accuracy: Double) -> Rank {

@@ -1,6 +1,6 @@
 # World Survey for iPhone
 
-A native iOS version of World Survey (https://geography.aimantas.com). SwiftUI for the interface, SceneKit for the relief globe. It reuses the web game's country table, outlines, flags, field course and scoring rules, so both teach the same things the same way. It is submitted to the App Store; tell me what it needs by opening an issue.
+A native iOS version of World Survey (https://geography.aimantas.com). SwiftUI for the interface, SceneKit for the relief globe. It reuses the web game's country table, outlines, flags, field course and scoring rules, so both teach the same things the same way. Suggest improvements by opening an issue.
 
 ## What's in it
 
@@ -13,7 +13,7 @@ The app opens on four tabs along the bottom margin, with the globe above the pan
 | Atlas | Search by country or capital, and the survey card of the selected country | Interactive |
 | Progress | World surveyed by region, the week, saved records, field notes, and the 20 medals with the earned ones first | Whole globe, surveyed land in colour |
 
-On every tab a tap on a country opens it in the Atlas. Find it, Name it and Streak start from their tile at once; Capitals, Flags and Higher or lower open a picker of their games or measures, and one tap starts. A game hides the tab bar; leaving it (back, Done or Again) returns to the tab it was started from.
+On every tab a tap on a country opens it in the Atlas. Find it and Name it start at once. Survival, Capitals, Flags and Higher or lower open a picker. A game hides the tab bar; leaving it (back, Done or Again) returns to the tab it was started from.
 
 | Game | How you answer |
 | --- | --- |
@@ -24,7 +24,7 @@ On every tab a tap on a country opens it in the Atlas. Find it, Name it and Stre
 | Capital quiz | A country and four capitals |
 | Capital pin | Tap where the capital is; 1,000 within 25 km, 0 at 2,500 km |
 | Higher or lower | Mixed, Population, Area, Economy, Life expectancy, Density or Neighbours; one miss ends it |
-| Streak | Mixed rounds, multiplier up to ×5, one life |
+| Survival | Choose three lives or one life (Streak). Find it, Name it and Flag quiz repeat until the last miss. The point multiplier resets on a miss. Three lives tracks total correct by region and level. One life keeps the original points record and Streak leaderboard. |
 | Daily expedition | Five seeded rounds, the same countries the website asks that UTC day, with a share grid |
 | Field course | The site's 39 lessons: study cards, then find and name each country; a miss is asked once more |
 | Review | Missed countries come back after ten minutes, a day, three days and two weeks |
@@ -32,9 +32,28 @@ On every tab a tap on a country opens it in the Atlas. Find it, Name it and Stre
 
 After each answer the next country comes up by itself after three seconds; a rule drains along the bottom of Next while it waits. Touching or scrolling the card, touching the globe, opening a sheet or leaving the app keeps the card up until Next. The last round always waits for Results, it is off while VoiceOver is running, and Settings has a switch for it ("Next country by itself"). The web game does the same.
 
-Around the games: the survey itself (land you have answered correctly prints in colour, the rest stays pale), mastery per country, records, a day streak, 20 medals, a results report with a rank stamp and the route drawn on the globe, practice of the countries just missed, kilometres or miles, sound and haptics. Progress is one record in UserDefaults. No account, no network calls, no analytics.
+Around the games: the survey itself (land you have answered correctly prints in colour, the rest stays pale), mastery per country, records, a day streak, 20 medals, a results report with a rank stamp and the route drawn on the globe, practice of the countries just missed, kilometres or miles, sound and haptics. Progress is one record in UserDefaults. Playing requires no account. Game Center and ads use the network when available.
 
 Not ported from the web: Flag match, Flag blitz, challenge links, the Hard mode typing input, the compass hint, on-globe country lettering for every country, and the encyclopedia pages (the answer card links to the country's page on the site instead).
+
+## Sounds and haptics
+
+The answer triggers one cue. A near miss has a soft tap, a miss has two quick knocks, and losing a life has two wider beats with a heavier second impact. The last life triggers a descending chime and the system error pattern. A lost life takes priority over partial credit. Only a correct last answer triggers the finish chime. Tapping Results stops any remaining sound before an ad can start.
+
+The Sound and Haptics switches work independently. The app uses ambient audio and generates short sounds locally. On a physical iPhone, check the timing of the impacts against the sounds, Silent Mode, music playback, each switch separately and a replay after an interstitial.
+
+## Between games
+
+After the last reveal, tapping Results can show one preloaded AdMob interstitial. A 90-second cooldown protects short runs. Lessons, review, practice and abandoned games skip ads. Scores are saved first. Offline play and results never wait for the SDK.
+
+Swift Package Manager resolves Google Mobile Ads and User Messaging Platform. The app refreshes consent after the intro, requests non-personalized general-audience ads only when UMP permits, and offers Ad privacy options in Settings where required. It does not request tracking permission.
+
+Debug uses Google's iOS demo IDs. Release loads the following settings from the optional, ignored file `Config/AdMob.local.xcconfig`. Set both to the identifiers from the same AdMob app. Without a valid pair, ad requests stay off.
+
+```xcconfig
+ADMOB_APP_ID = ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY
+ADMOB_INTERSTITIAL_ID = ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ
+```
 
 ## Run it
 
@@ -97,6 +116,8 @@ Debug builds read a launch argument and jump to a named state (`App/DebugDriver.
 ```bash
 xcrun simctl launch booted com.aimantas.WorldSurvey -wsDemo find-miss
 ```
+
+For Survival, use `-wsDemo setup-survival` for the picker, `-wsDemo survival` for a run with two lives left, or `-wsDemo survival-results` for a finished run. Demos skip ads unless you also pass `-wsTestAds YES`. On Simulator, that final demo uses UMP's test geography outside regulated regions and holds the last answer for 12 seconds to let a cold test ad preload. To inspect the demo consent form in your own region, use `-wsDemo home -wsTestAds YES`. Normal play always waits for the player to tap Results.
 
 States: `find-ask`, `find-miss`, `find-hit`, `name-ask`, `flag-ask`, `flag-miss`, `flaghunt-ask`, `capital-ask`, `pin-miss`, `hl-ask`, `hl-right`, `results`, `daily`, `atlas`, `atlas-pick` (a globe tap on the Play tab opening Kenya in the Atlas; `-wsCountry LTU` opens another country), `lesson`, `lesson-card`, `tab-learn`, `tab-progress`, `region-europe`, `region-world`, `settings`, `setup-flags` and `setup-hl` (the game pickers), `auto-test` (logs auto next: moves on at 3 s, held by a touch and by a globe drag, last round waits; all passed on 14 November), `pick-test` (logs projected-and-picked places; all six read back the right country at 0 km error on 14 November).
 

@@ -151,7 +151,8 @@ struct ProgressTab: View {
                 let level = parts.count > 2 ? Difficulty(rawValue: parts[2])?.label ?? parts[2] : ""
                 let region = parts.count > 1 ? WorldData.regionName(parts[1]) : ""
                 let order = (modeOrder.firstIndex(of: mode) ?? 0) + 1
-                return Record(id: key, name: [mode.name, region, level].filter { !$0.isEmpty }.joined(separator: " · "), value: value.formatted(), order: order)
+                let display = mode == .survival ? String(localized: "\(value) correct") : value.formatted()
+                return Record(id: key, name: [mode.name, region, level].filter { !$0.isEmpty }.joined(separator: " · "), value: display, order: order)
             }
         }
         .sorted { a, b in a.order != b.order ? a.order < b.order : a.name.localizedStandardCompare(b.name) == .orderedAscending }

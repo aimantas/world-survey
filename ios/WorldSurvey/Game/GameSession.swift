@@ -17,7 +17,7 @@ final class GameSession {
     private(set) var streak = 0
     private(set) var bestStreak = 0
     private(set) var misses = 0
-    /// Rounds in this game; nil when one miss ends it.
+    /// Games with lives have no round limit.
     private(set) var total: Int?
     private(set) var askedAt = Date.now
     private(set) var summary: GameSummary?
@@ -56,12 +56,13 @@ final class GameSession {
     }
 
     var isEndless: Bool { config.mode.endless }
+    var livesRemaining: Int? { config.mode.lifeCount.map { max(0, $0 - misses) } }
     var roundNumber: Int { round?.id ?? results.count }
     var isLastRound: Bool {
-        if isEndless { return lastResult?.correct == false }
+        if let livesRemaining { return livesRemaining == 0 }
         return total.map { results.count >= $0 } ?? false
     }
-    var multiplier: Double { config.mode == .streak ? Scoring.streakMultiplier(streak) : 1 }
+    var multiplier: Double { config.mode.isMixedRun ? Scoring.streakMultiplier(streak) : 1 }
 
     // MARK: - Flow
 
@@ -97,6 +98,7 @@ final class GameSession {
 
     func quit() {
         cancelAutoNext()
+        feedback.stop()
         globe.onPick = nil
         globe.onUserInteraction = nil
         globe.interactive = true
@@ -147,12 +149,18 @@ final class GameSession {
         if config.mode == .higherLower { return makeHigherLower(number: number) }
 
         let kind: RoundKind
-        if config.mode == .streak {
+        if config.mode.isMixedRun {
             kind = rand.pick([RoundKind.find, .nameIt, .flagQuiz]) ?? .find
         } else {
             kind = config.mode.kind ?? .find
         }
-        guard let country = Questions.nextCountry(pool(for: kind), progress: progress.state, used: used, rand: rand) else { return nil }
+        var candidates = pool(for: kind)
+        if config.mode.isMixedRun, candidates.count > 1, candidates.allSatisfy({ used.contains($0.iso3) }) {
+            // Begin another pass through the region without asking the same country twice in a row.
+            used.removeAll(keepingCapacity: true)
+            candidates.removeAll { $0 == round?.country }
+        }
+        guard let country = Questions.nextCountry(candidates, progress: progress.state, used: used, rand: rand) else { return nil }
         used.insert(country.iso3)
         return build(kind, country, number: number, rand: rand, isRetry: false)
     }
@@ -317,10 +325,10 @@ final class GameSession {
         lastResult = result
         nudge = nil
         phase = .revealed
+        feedback.play(result.feedbackCue(livesRemaining: livesRemaining, isLast: isLastRound, earnedMedal: !freshMedals.isEmpty))
         globe.interactive = false
         stageReveal(result)
         scheduleAutoNext()
-        feedback.play(correct ? (newlySurveyed ? .stamp : .correct) : grade == .miss ? .miss : .near)
     }
 
     private func unlock(for event: GameEvent) -> [Medal] {
@@ -331,7 +339,10 @@ final class GameSession {
     }
 
     private func finish() {
-        let record = progress.finishGame(recordKey: config.recordKey, score: score, bestStreak: bestStreak)
+        // Survival counts every correct answer across all three lives. Points still earn streak bonuses.
+        let correctCount = results.count - misses
+        let recordValue = config.mode == .survival ? correctCount : score
+        let record = progress.finishGame(recordKey: config.recordKey, score: recordValue, bestStreak: bestStreak)
         var share: String?
         if config.mode == .daily, let date = config.dailyDate {
             let grades = results.map(\.grade)
@@ -345,14 +356,14 @@ final class GameSession {
         }
         _ = unlock(for: .finish(rounds: results.count, misses: misses, courseTotal: data.lessons.count))
 
-        let accuracy = results.isEmpty ? 0 : Double(results.count { $0.correct }) / Double(results.count)
+        let accuracy = results.isEmpty ? 0 : Double(correctCount) / Double(results.count)
         summary = GameSummary(
             config: config,
             results: results,
             score: score,
             bestStreak: bestStreak,
             misses: misses,
-            rank: isEndless ? .forRun(bestStreak) : .forAccuracy(accuracy),
+            rank: isEndless ? .forRun(correctCount) : .forAccuracy(accuracy),
             isRecord: record.isRecord,
             previousRecord: record.previous,
             newMedals: medals,
@@ -364,8 +375,9 @@ final class GameSession {
         round = nil
         globe.onPick = nil
         stageRoute()
+        // The last answer already sounded. Keep Results and any interstitial quiet.
+        feedback.stop()
         onFinish?()
-        feedback.play(.finish)
     }
 
     // MARK: - Staging the globe
