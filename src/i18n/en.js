@@ -192,7 +192,7 @@ export default {
   'stat.density.value': '{value} per km²',
 
   // ---------- Home: the sheet index ----------
-  'home.right': 'Expedition {number} · {date}',
+  'home.right': '{date} · No. {number}',
   'home.h1': 'Geography game: survey the world',
   'home.daily.done': 'Done today: {score} / {max}',
   'home.daily.blurb': 'Five rounds, the same for everyone today.',
@@ -210,6 +210,14 @@ export default {
   'home.region': 'Region',
   'home.difficulty': 'Difficulty',
   'home.modes.label': 'Game modes',
+  'home.hint.find': 'Tap the country',
+  'home.hint.name': 'Identify the country',
+  'home.hint.capsets': 'Choose or pin',
+  'home.hint.flagsets': '{count} flag games',
+  'home.hint.hlsets': 'Compare countries',
+  'home.hint.streak': 'One life, mixed rounds',
+  'home.motion.pause': 'Pause globe and flags',
+  'home.motion.resume': 'Resume globe and flags',
   'home.countries.label': 'Country pages',
   'home.countries.name': 'Countries A to Z',
   'home.countries.pages': '{count} pages',
@@ -222,6 +230,13 @@ export default {
   'home.more.about': 'About',
   'home.more.sitemap': 'Site map',
   'home.more.install': 'Install',
+  'home.more.iphone': 'iPhone app',
+  'appBanner.label': 'iPhone app',
+  'appBanner.kicker': 'Now on the App Store',
+  'appBanner.title': 'World Survey for iPhone: the same globe, in your pocket.',
+  'appBanner.cta': 'Get the app',
+  'appBanner.badge': 'Download on the',
+  'appBanner.close': 'Close',
 
   // ---------- Preset sheets: Flags, Capitals, Higher or lower ----------
   'chooser.flags.left': 'Flags',

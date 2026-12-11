@@ -216,7 +216,7 @@ export default {
   'stat.density.value': '{value} žm./km²',
 
   // ---------- Pradžia: lapų rodyklė ----------
-  'home.right': 'Ekspedicija Nr. {number} · {date}',
+  'home.right': '{date} · Nr. {number}',
   'home.h1': 'Geografijos žaidimas: išžvalgyk pasaulį',
   'home.daily.done': 'Šiandien įveikta: {score} / {max}',
   'home.daily.blurb': 'Penki raundai, šiandien visiems tie patys.',
@@ -234,6 +234,14 @@ export default {
   'home.region': 'Regionas',
   'home.difficulty': 'Sunkumas',
   'home.modes.label': 'Žaidimo režimai',
+  'home.hint.find': 'Paliesk šalį',
+  'home.hint.name': 'Kuri tai šalis?',
+  'home.hint.capsets': 'Rinkis arba žymėk',
+  'home.hint.flagsets': '{count} žaidimai',
+  'home.hint.hlsets': 'Palygink šalis',
+  'home.hint.streak': 'Mišrūs raundai, 1 gyvybė',
+  'home.motion.pause': 'Sustabdyti gaublį ir vėliavas',
+  'home.motion.resume': 'Tęsti gaublio ir vėliavų animaciją',
   'home.countries.label': 'Šalių puslapiai',
   'home.countries.name': 'Šalys nuo A iki Ž',
   'home.countries.pages': ({ count }) => `${count} ${plural(count, 'puslapis', 'puslapiai', 'puslapių')}`,
@@ -246,6 +254,13 @@ export default {
   'home.more.about': 'Apie',
   'home.more.sitemap': 'Svetainės žemėlapis',
   'home.more.install': 'Įdiegti',
+  'home.more.iphone': 'iPhone programėlė',
+  'appBanner.label': 'iPhone programėlė',
+  'appBanner.kicker': 'Jau App Store',
+  'appBanner.title': 'World Survey iPhone telefonui: tas pats gaublys jūsų kišenėje.',
+  'appBanner.cta': 'Atsisiųsti',
+  'appBanner.badge': 'Atsisiųskite iš',
+  'appBanner.close': 'Uždaryti',
 
   // ---------- Lapai su variantais: vėliavos, sostinės, „Daugiau ar mažiau“ ----------
   'chooser.flags.left': 'Vėliavos',

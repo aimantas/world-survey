@@ -13,6 +13,7 @@ import { showChooser } from './ui/chooser.js';
 import { startAtlas } from './ui/atlas.js';
 import { showMedals, showAbout } from './ui/pages.js';
 import { setNavigator } from './ui/nav.js';
+import { syncAppBanner } from './ui/appBanner.js';
 import { createCompass } from './ui/compass.js';
 import { slugOf } from './ui/facts.js';
 import { showCourse, showCourseRegion, startLesson, startReview } from './ui/learn.js';
@@ -266,6 +267,7 @@ function route(force = false) {
   const lesson = r.view === 'lesson' ? course.bySlug.get(r.slug) : null;
   setHead(r, lesson);
   languagePicker.sync();
+  syncAppBanner(r.view, toasts);
 
   // ?c=… is a challenge: the same countries and options as the game it came from, and its score to beat.
   const challenge = r.view === 'play' && CHALLENGE_MODES.includes(r.mode) ? decodeChallenge(params.get('c'), data) : null;
@@ -304,7 +306,7 @@ function route(force = false) {
   } else if (r.view === 'about') {
     showAbout(app);
   } else {
-    showHome(app);
+    active = showHome(app);
   }
 }
 
