@@ -179,7 +179,7 @@ struct AtlasPanel: View {
         }
         .scrollIndicators(.hidden)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.hair).frame(height: 1) }
-        .sensoryFeedback(.selection, trigger: region)
+        .sensoryFeedback(.selection, trigger: region) { _, _ in model.feedback.hapticsOn }
     }
 
     private func select(_ country: Country) {

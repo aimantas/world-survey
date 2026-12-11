@@ -715,6 +715,76 @@
         }
       }
     },
+    "%lld correct": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld richtig"
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld acierto"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld aciertos"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld bonne réponse"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld bonnes réponses"
+                }
+              }
+            }
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld teisingai"
+          }
+        },
+        "pt-BR": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld acerto"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld acertos"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld countries": {
       "localizations": {
         "de": {
@@ -2167,6 +2237,74 @@
         }
       }
     },
+    "1 life": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Leben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 vida"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 vie"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 gyvybė"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 vida"
+          }
+        }
+      }
+    },
+    "3 lives": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 Leben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 vidas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 vies"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 gyvybės"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 vidas"
+          }
+        }
+      }
+    },
     "< 1 %@": {
       "localizations": {
         "de": {
@@ -2605,6 +2743,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sobre"
+          }
+        }
+      }
+    },
+    "Ad privacy options": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenschutz bei Werbung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacidad de los anuncios"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confidentialité des annonces"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reklamų privatumas"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacidade dos anúncios"
+          }
+        }
+      }
+    },
+    "Ad privacy options are unavailable. Try again later.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datenschutzeinstellungen für Werbung sind nicht verfügbar. Versuche es später erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las opciones de privacidad de los anuncios no están disponibles. Inténtalo más tarde."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les options de confidentialité des annonces ne sont pas disponibles. Réessayez plus tard."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reklamų privatumo nustatymai nepasiekiami. Bandyk vėliau."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As opções de privacidade dos anúncios estão indisponíveis. Tente novamente mais tarde."
           }
         }
       }
@@ -6365,6 +6571,40 @@
         }
       }
     },
+    "Lives": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vidas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vies"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gyvybės"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vidas"
+          }
+        }
+      }
+    },
     "Long traverse": {
       "localizations": {
         "de": {
@@ -6773,6 +7013,40 @@
         }
       }
     },
+    "Mixed rounds with 1 or 3 lives.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemischte Runden mit 1 oder 3 Leben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rondas mixtas con 1 o 3 vidas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manches variées avec 1 ou 3 vies."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mišrūs raundai su 1 arba 3 gyvybėmis."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rodadas mistas com 1 ou 3 vidas."
+          }
+        }
+      }
+    },
     "Mixed rounds, rising multiplier, one life.": {
       "localizations": {
         "de": {
@@ -6837,6 +7111,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rodadas mistas. Um erro encerra a partida."
+          }
+        }
+      }
+    },
+    "Mixed rounds. Three misses end the run.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemischte Runden. Nach drei Fehlern ist Schluss."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rondas mixtas. El tercer error termina la partida."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manches variées. Trois erreurs et c’est fini."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mišrūs raundai. Trečia klaida baigia žaidimą."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rodadas mistas. O terceiro erro encerra a partida."
           }
         }
       }
@@ -7863,6 +8171,40 @@
         }
       }
     },
+    "Play offline. When online, you may see a non-personalized ad after a game.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst offline spielen. Wenn du online bist, kann nach einem Spiel eine nicht personalisierte Anzeige erscheinen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Juega sin conexión. Si tienes conexión, puede aparecer un anuncio no personalizado al terminar una partida."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jouez hors ligne. En ligne, une annonce non personnalisée peut s’afficher après une partie."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gali žaisti be interneto. Prisijungus prie interneto, po žaidimo gali būti rodoma nesuasmeninta reklama."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jogue offline. Se estiver online, você poderá ver um anúncio não personalizado após uma partida."
+          }
+        }
+      }
+    },
     "Play on seven days in a row.": {
       "localizations": {
         "de": {
@@ -8323,40 +8665,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Progresso"
-          }
-        }
-      }
-    },
-    "Progress is stored on this device only. There is no account and nothing is sent anywhere.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Fortschritt wird nur auf diesem Gerät gespeichert. Es gibt kein Konto, und nichts wird irgendwohin gesendet."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El progreso se guarda solo en este dispositivo. No hay cuenta y no se envía nada a ningún sitio."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La progression est enregistrée sur cet appareil uniquement. Pas de compte, rien n’est envoyé nulle part."
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pažanga saugoma tik šiame įrenginyje. Paskyros nėra ir niekas niekur nesiunčiama."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O progresso fica salvo só neste aparelho. Não há conta e nada é enviado para lugar nenhum."
           }
         }
       }
@@ -10197,6 +10505,40 @@
         }
       }
     },
+    "Survival": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überleben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supervivencia"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Survie"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Išlikimas"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobrevivência"
+          }
+        }
+      }
+    },
     "Tap it on the globe above. Drag to turn the globe, pinch to zoom.": {
       "localizations": {
         "de": {
@@ -11728,6 +12070,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seu primeiro achado"
+          }
+        }
+      }
+    },
+    "Your progress is saved on this device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Fortschritt wird auf diesem Gerät gespeichert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu progreso se guarda en este dispositivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre progression est enregistrée sur cet appareil."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tavo pažanga išsaugoma šiame įrenginyje."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu progresso fica salvo neste aparelho."
           }
         }
       }

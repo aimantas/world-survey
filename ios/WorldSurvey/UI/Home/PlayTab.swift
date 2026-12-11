@@ -173,8 +173,8 @@ private struct ScopeMenu: View {
         }
         .accessibilityLabel("Region and level")
         .accessibilityValue("\(WorldData.regionName(model.region)), \(model.difficulty.label)")
-        .sensoryFeedback(.selection, trigger: model.region)
-        .sensoryFeedback(.selection, trigger: model.difficulty)
+        .sensoryFeedback(.selection, trigger: model.region) { _, _ in model.feedback.hapticsOn }
+        .sensoryFeedback(.selection, trigger: model.difficulty) { _, _ in model.feedback.hapticsOn }
     }
 }
 
@@ -224,7 +224,7 @@ private struct GameRow: View {
         .buttonStyle(RowButtonStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("\(group.name). \(group.tileBlurb)"))
-        .accessibilityValue(best.map { String(localized: "Best \($0.formatted())") } ?? String(localized: "Not played yet"))
+        .accessibilityValue(group == .survival ? "" : best.map { String(localized: "Best \($0.formatted())") } ?? String(localized: "Not played yet"))
         .accessibilityHint(group.choices > 1 ? String(localized: "Shows \(group.choices) games") : String(localized: "Starts a game"))
         .accessibilityAddTraits(.isButton)
     }

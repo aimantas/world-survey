@@ -309,8 +309,8 @@ private struct SetupStep: View {
             .buttonStyle(InkButtonStyle(color: Theme.overprint))
         }
         .padding(16)
-        .sensoryFeedback(.selection, trigger: model.region)
-        .sensoryFeedback(.selection, trigger: model.difficulty)
+        .sensoryFeedback(.selection, trigger: model.region) { _, _ in model.feedback.hapticsOn }
+        .sensoryFeedback(.selection, trigger: model.difficulty) { _, _ in model.feedback.hapticsOn }
     }
 
     private func chip(selected: Bool, @ViewBuilder label: () -> Text, action: @escaping () -> Void) -> some View {

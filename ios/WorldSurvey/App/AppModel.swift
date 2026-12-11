@@ -30,6 +30,7 @@ final class AppModel {
     let globe: GlobeController
     let feedback = Feedback()
     let gameCenter = GameCenter()
+    let ads = GameAds()
 
     var screen = Screen.home
     private(set) var tab = HomeTab.play
@@ -65,6 +66,7 @@ final class AppModel {
         session.onFinish = { [weak self] in self?.showResults() }
         self.session = session
         screen = .play
+        ads.preload()
         session.start()
     }
 
@@ -118,12 +120,12 @@ final class AppModel {
         start(config)
     }
 
-    func showResults() {
+    private func showResults() {
+        guard screen == .play, let summary = session?.summary else { return }
         screen = .results
-        if let summary = session?.summary {
-            gameCenter.gameFinished(mode: summary.config.mode, score: summary.score, run: summary.bestStreak,
-                                    surveyed: progress.state.surveyedCount, newMedals: summary.newMedals.map(\.id))
-        }
+        gameCenter.gameFinished(mode: summary.config.mode, score: summary.score, run: summary.bestStreak,
+                                surveyed: progress.state.surveyedCount, newMedals: summary.newMedals.map(\.id))
+        if sheet == nil { ads.gameFinished(summary) }
     }
 
     func openLesson(_ lesson: Lesson) {
@@ -254,8 +256,7 @@ final class AppModel {
         switch group {
         case .find: startMode(.find)
         case .nameIt: startMode(.nameIt)
-        case .streak: startMode(.streak)
-        case .flags, .capitals, .higherLower: sheet = .modes(group)
+        case .survival, .flags, .capitals, .higherLower: sheet = .modes(group)
         }
     }
 
@@ -270,6 +271,8 @@ final class AppModel {
 
     /// The best score across the games a tile holds.
     func best(for group: ModeGroup) -> Int? {
+        // The two Survival rules use different units. Show each record in its own row.
+        if group == .survival { return nil }
         if group == .higherLower {
             return HigherLowerPreset.allCases.compactMap { best(for: .higherLower, preset: $0) }.max()
         }

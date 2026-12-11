@@ -17,7 +17,7 @@ const blank = () => ({
   days: {},           // local 'YYYY-MM-DD' -> games finished that day
   course: {},         // lesson slug -> { done: ISO date, right, total, runs }
   stats: { games: 0, answers: 0, correct: 0, fastest: null },
-  settings: { sound: true, volume: 0.7, difficulty: 'easy', region: 'World', labels: true, units: null },
+  settings: { sound: true, volume: 0.7, difficulty: 'easy', region: 'World', labels: true, units: null, homeMotion: true },
 });
 
 // Days are counted on the player's own calendar, not UTC, so a streak follows their evenings.

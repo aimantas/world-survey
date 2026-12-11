@@ -133,7 +133,7 @@ struct RevealView: View {
     private var pointsNote: String {
         if result.correct {
             var parts: [String] = []
-            if session.config.mode == .streak, session.streak > 1, Scoring.streakMultiplier(session.streak - 1) > 1 {
+            if session.config.mode.isMixedRun, session.streak > 1, Scoring.streakMultiplier(session.streak - 1) > 1 {
                 parts.append(String(localized: "×\(Scoring.streakMultiplier(session.streak - 1).formatted()) streak"))
             }
             if result.timeBonus > 0 { parts.append(String(localized: "\(result.timeBonus.formatted()) time bonus")) }

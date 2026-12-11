@@ -86,10 +86,15 @@ struct RootView: View {
             if model.sheet != nil { model.session?.holdAutoNext() }
         }
         .onChange(of: scenePhase) {
-            if scenePhase != .active { model.session?.holdAutoNext() }
+            if scenePhase != .active {
+                model.feedback.stop()
+                model.session?.holdAutoNext()
+            }
         }
-        // Game Center signs in quietly, and only after the intro so its sheet never covers it.
-        .task(id: onboarded) {
+        // Only Home can present a consent form. Serialize it with Game Center sign-in.
+        .task(id: canPresentAtHome) {
+            guard canPresentAtHome else { return }
+            await model.ads.prepare { !Task.isCancelled && canPresentAtHome }
             if onboarded { model.gameCenter.start(progress: model.progress) }
         }
         #if DEBUG
@@ -101,6 +106,10 @@ struct RootView: View {
         .onChange(of: reduceMotion, initial: true) {
             model.globe.reduceMotion = reduceMotion
         }
+    }
+
+    private var canPresentAtHome: Bool {
+        onboarded && model.screen == .home && model.sheet == nil && scenePhase == .active
     }
 
     @ViewBuilder

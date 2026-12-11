@@ -39,6 +39,6 @@ struct HomeTabBar: View {
         .background(Theme.paper.ignoresSafeArea(edges: .bottom))
         .overlay(alignment: .top) { Rectangle().fill(Theme.ink).frame(height: 1.2) }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        .sensoryFeedback(.selection, trigger: model.tab)
+        .sensoryFeedback(.selection, trigger: model.tab) { _, _ in model.feedback.hapticsOn }
     }
 }

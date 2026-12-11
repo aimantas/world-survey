@@ -230,7 +230,7 @@ export default {
   'stat.density.value': '{value}\u00a0hab./km²',
 
   // ---------- Accueil : le sommaire ----------
-  'home.right': 'Expédition {number} · {date}',
+  'home.right': '{date} · nº {number}',
   'home.h1': 'Jeu de géographie\u00a0: arpentez le monde',
   'home.daily.done': 'Fait aujourd’hui\u00a0: {score} / {max}',
   'home.daily.blurb': 'Cinq manches, les mêmes pour tous aujourd’hui.',
@@ -248,6 +248,14 @@ export default {
   'home.region': 'Région',
   'home.difficulty': 'Difficulté',
   'home.modes.label': 'Modes de jeu',
+  'home.hint.find': 'Touchez le pays',
+  'home.hint.name': 'Quel est ce pays ?',
+  'home.hint.capsets': 'Choix ou épingle',
+  'home.hint.flagsets': '{count} jeux',
+  'home.hint.hlsets': 'Comparez les pays',
+  'home.hint.streak': 'Une vie, défis variés',
+  'home.motion.pause': 'Mettre le globe et les drapeaux en pause',
+  'home.motion.resume': 'Relancer l’animation du globe et des drapeaux',
   'home.countries.label': 'Fiches pays',
   'home.countries.name': 'Pays de A à Z',
   'home.countries.pages': '{count} fiches',
@@ -260,6 +268,13 @@ export default {
   'home.more.about': 'À propos',
   'home.more.sitemap': 'Plan du site',
   'home.more.install': 'Installer',
+  'home.more.iphone': 'App iPhone',
+  'appBanner.label': 'App iPhone',
+  'appBanner.kicker': 'Disponible sur l’App Store',
+  'appBanner.title': 'World Survey sur iPhone : le même globe, dans votre poche.',
+  'appBanner.cta': 'Télécharger l’app',
+  'appBanner.badge': 'Télécharger dans l’',
+  'appBanner.close': 'Fermer',
 
   // ---------- Feuilles de variantes : Drapeaux, Capitales, Plus ou moins ----------
   'chooser.flags.left': 'Drapeaux',

@@ -85,7 +85,7 @@ struct QuestionView: View {
             // The flag is the question, so it gets the room: large and centred above the four names.
             VStack(spacing: 8) {
                 HStack {
-                    Text(session.config.mode.name).fieldLabelStyle()
+                    Text(session.config.mode.isMixedRun ? GameMode.flagQuiz.name : session.config.mode.name).fieldLabelStyle()
                     Spacer()
                     Text("Whose flag is this?")
                         .font(.note(.body))

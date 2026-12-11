@@ -219,7 +219,7 @@ export default {
   'stat.density.value': '{value} pro\u00a0km²',
 
   // ---------- Start: die Blattübersicht ----------
-  'home.right': 'Expedition {number} · {date}',
+  'home.right': '{date} · Nr. {number}',
   'home.h1': 'Geografiespiel: die Welt vermessen',
   'home.daily.done': 'Heute geschafft: {score} / {max}',
   'home.daily.blurb': 'Fünf Runden, heute für alle dieselben.',
@@ -237,6 +237,14 @@ export default {
   'home.region': 'Region',
   'home.difficulty': 'Schwierigkeit',
   'home.modes.label': 'Spielmodi',
+  'home.hint.find': 'Land antippen',
+  'home.hint.name': 'Welches Land ist es?',
+  'home.hint.capsets': 'Wählen oder markieren',
+  'home.hint.flagsets': '{count} Flaggenspiele',
+  'home.hint.hlsets': 'Länder vergleichen',
+  'home.hint.streak': 'Ein Leben, bunter Mix',
+  'home.motion.pause': 'Globus und Flaggen anhalten',
+  'home.motion.resume': 'Globus und Flaggen wieder bewegen',
   'home.countries.label': 'Länderseiten',
   'home.countries.name': 'Länder von A bis Z',
   'home.countries.pages': '{count} Seiten',
@@ -249,6 +257,13 @@ export default {
   'home.more.about': 'Info',
   'home.more.sitemap': 'Sitemap',
   'home.more.install': 'Installieren',
+  'home.more.iphone': 'iPhone-App',
+  'appBanner.label': 'iPhone-App',
+  'appBanner.kicker': 'Jetzt im App Store',
+  'appBanner.title': 'World Survey fürs iPhone: derselbe Globus für die Hosentasche.',
+  'appBanner.cta': 'App laden',
+  'appBanner.badge': 'Laden im',
+  'appBanner.close': 'Schließen',
 
   // ---------- Blätter mit Varianten: Flaggen, Hauptstädte, Höher oder niedriger ----------
   'chooser.flags.left': 'Flaggen',

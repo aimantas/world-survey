@@ -1,9 +1,9 @@
 import Foundation
 import Observation
 
-/// The game tiles on the Play tab. Flags, Capitals and Higher or lower hold several games and open a picker.
+/// The game tiles on the Play tab. Survival, Flags, Capitals and Higher or lower hold several games and open a picker.
 enum ModeGroup: String, CaseIterable, Identifiable {
-    case find, nameIt, capitals, flags, higherLower, streak
+    case survival, find, nameIt, capitals, flags, higherLower
 
     var id: String { rawValue }
 
@@ -14,7 +14,7 @@ enum ModeGroup: String, CaseIterable, Identifiable {
         case .capitals: "building.columns"
         case .flags: "flag"
         case .higherLower: "arrow.up.arrow.down"
-        case .streak: "flame"
+        case .survival: "heart.fill"
         }
     }
 
@@ -26,7 +26,7 @@ enum ModeGroup: String, CaseIterable, Identifiable {
         case .capitals: String(localized: "Pick the capital, or pin it on the map.")
         case .flags: String(localized: "Name the flag, beat lookalikes, find its home.")
         case .higherLower: String(localized: "Which has more people, land or money?")
-        case .streak: String(localized: "Mixed rounds. One miss ends the run.")
+        case .survival: String(localized: "Mixed rounds with 1 or 3 lives.")
         }
     }
 
@@ -42,7 +42,7 @@ enum ModeGroup: String, CaseIterable, Identifiable {
         case .capitals: String(localized: "Capitals")
         case .flags: String(localized: "Flags")
         case .higherLower: String(localized: "Higher or lower")
-        case .streak: String(localized: "Streak")
+        case .survival: GameMode.survival.name
         }
     }
 
@@ -53,7 +53,7 @@ enum ModeGroup: String, CaseIterable, Identifiable {
         case .capitals: String(localized: "Pick the capital from four, or drop a pin on it.")
         case .flags: String(localized: "Flag quiz, lookalikes, or find the flag on the globe.")
         case .higherLower: String(localized: "Population, area, GDP, life expectancy, density or neighbours.")
-        case .streak: GameMode.streak.blurb
+        case .survival: tileBlurb
         }
     }
 
@@ -64,7 +64,7 @@ enum ModeGroup: String, CaseIterable, Identifiable {
         case .capitals: [.capitalQuiz, .capitalPin]
         case .flags: [.flagQuiz, .lookalikes, .flagHunt]
         case .higherLower: [.higherLower]
-        case .streak: [.streak]
+        case .survival: [.survival, .streak]
         }
     }
 }

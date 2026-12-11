@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The games inside a tile that holds several: Flags, Capitals, or the measures of Higher or lower.
+/// The games inside a tile that holds several: Survival, Flags, Capitals, or the measures of Higher or lower.
 /// One tap starts the game with the region and level from the Play tab.
 struct ModePicker: View {
     @Environment(AppModel.self) private var model
@@ -15,7 +15,18 @@ struct ModePicker: View {
                         .font(.note(.subheadline))
                         .foregroundStyle(Theme.waterInk)
                         .padding(.bottom, 4)
-                    if group == .higherLower {
+                    if group == .survival {
+                        let best = model.best(for: .survival).map { String(localized: "\($0) correct") }
+                        row(String(localized: "3 lives"), GameMode.survival.blurb,
+                            best: best.map { String(localized: "Best \($0)") }, hearts: 3) {
+                            model.startMode(.survival)
+                        }
+                        row(String(localized: "1 life") + " · " + GameMode.streak.name,
+                            String(localized: "Mixed rounds. One miss ends the run."),
+                            best: model.best(for: .streak).map { String(localized: "Best \($0.formatted())") }, hearts: 1) {
+                            model.startMode(.streak)
+                        }
+                    } else if group == .higherLower {
                         ForEach(HigherLowerPreset.allCases) { preset in
                             row(preset.name, preset.blurb, best: model.best(for: .higherLower, preset: preset).map { String(localized: "Best run \($0)") }) {
                                 model.startMode(.higherLower, preset: preset)
@@ -48,15 +59,20 @@ struct ModePicker: View {
         return group == .flags ? String(localized: "\(level). Lookalike flags uses its own set of 25 groups.") : String(localized: "\(level). Change them on the Play tab.")
     }
 
-    private func row(_ name: String, _ blurb: String, best: String?, start: @escaping () -> Void) -> some View {
+    private func row(_ name: String, _ blurb: String, best: String?, hearts: Int = 0, start: @escaping () -> Void) -> some View {
         Button(action: start) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(name)
-                        .font(.system(.subheadline, weight: .bold).width(.expanded))
-                        .textCase(.uppercase)
-                        .tracking(1.2)
-                        .foregroundStyle(Theme.ink)
+                    HStack(spacing: 8) {
+                        Text(name)
+                            .font(.system(.subheadline, weight: .bold).width(.expanded))
+                            .textCase(.uppercase)
+                            .tracking(1.2)
+                            .foregroundStyle(Theme.ink)
+                        if hearts > 0 {
+                            LifeHearts(remaining: hearts, total: hearts)
+                        }
+                    }
                     Text(blurb)
                         .font(.note(.subheadline))
                         .foregroundStyle(Theme.waterInk)

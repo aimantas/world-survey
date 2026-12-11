@@ -2,7 +2,7 @@ import Foundation
 
 nonisolated enum GameMode: String, Codable, CaseIterable, Identifiable, Sendable {
     case find, nameIt, flagQuiz, lookalikes, flagHunt, capitalQuiz, capitalPin
-    case higherLower, streak, daily, lesson, review, practice
+    case higherLower, streak, survival, daily, lesson, review, practice
 
     var id: String { rawValue }
 
@@ -17,6 +17,7 @@ nonisolated enum GameMode: String, Codable, CaseIterable, Identifiable, Sendable
         case .capitalPin: String(localized: "Capital pin")
         case .higherLower: String(localized: "Higher or lower")
         case .streak: String(localized: "Streak")
+        case .survival: String(localized: "Survival")
         case .daily: String(localized: "Daily expedition")
         case .lesson: String(localized: "Lesson")
         case .review: String(localized: "Review")
@@ -35,6 +36,7 @@ nonisolated enum GameMode: String, Codable, CaseIterable, Identifiable, Sendable
         case .capitalPin: String(localized: "A capital city. Drop a pin as close as you can.")
         case .higherLower: String(localized: "Two countries, one number. One wrong guess ends it.")
         case .streak: String(localized: "Mixed rounds, rising multiplier, one life.")
+        case .survival: String(localized: "Mixed rounds. Three misses end the run.")
         case .daily: String(localized: "Five rounds, the same for everyone today.")
         case .lesson: String(localized: "Study a few neighbours, then find and name them.")
         case .review: String(localized: "The countries you missed, spaced out so they stick.")
@@ -42,8 +44,17 @@ nonisolated enum GameMode: String, Codable, CaseIterable, Identifiable, Sendable
         }
     }
 
-    /// One miss ends the game.
-    var endless: Bool { self == .higherLower || self == .streak }
+    /// Games with lives run until the last life is lost.
+    var lifeCount: Int? {
+        switch self {
+        case .higherLower, .streak: 1
+        case .survival: 3
+        default: nil
+        }
+    }
+
+    var endless: Bool { lifeCount != nil }
+    var isMixedRun: Bool { self == .streak || self == .survival }
 
     /// Rounds are handed to the game instead of drawn from a pool.
     var scripted: Bool { self == .daily || self == .lesson || self == .review || self == .practice }
@@ -63,7 +74,7 @@ nonisolated enum GameMode: String, Codable, CaseIterable, Identifiable, Sendable
         case .capitalQuiz: .capitalQuiz
         case .capitalPin: .capitalPin
         case .higherLower: .higherLower
-        case .streak, .daily, .lesson, .review, .practice: nil
+        case .streak, .survival, .daily, .lesson, .review, .practice: nil
         }
     }
 }

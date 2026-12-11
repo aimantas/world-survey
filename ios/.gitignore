@@ -15,3 +15,5 @@ build-device/
 # Per-language raw captures and their 6.3-inch copies (regenerate with tools/store-raw.sh and tools/store-shots.sh).
 AppStore/raw-*/
 AppStore/screenshots-*-6.3/
+# Publisher identifiers for local Release builds.
+Config/AdMob.local.xcconfig

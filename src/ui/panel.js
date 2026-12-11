@@ -137,8 +137,8 @@ function notify() {
     if (isNarrow()) {
       sizeListener({ x: 0, y: Math.round((stage.top + r.top) / 2 - cy) });
     } else {
-      // A short panel only takes the bottom-left corner, so the globe needs less of a shift.
-      const share = Math.min(1, Math.max(0.4, r.height / (stage.height * 0.62)));
+      // Home centres its panel vertically. Only bottom-anchored sheets can share space with the globe.
+      const share = el.dataset.tone === 'home' ? 1 : Math.min(1, Math.max(0.4, r.height / (stage.height * 0.62)));
       sizeListener({ x: Math.round(((r.right + stage.right) / 2 - cx) * share), y: share < 1 ? -Math.round((1 - share) * 30) : 0 });
     }
   });

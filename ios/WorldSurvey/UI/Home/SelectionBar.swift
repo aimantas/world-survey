@@ -38,8 +38,8 @@ struct SelectionBar: View {
                 }
             }
         }
-        .sensoryFeedback(.selection, trigger: model.region)
-        .sensoryFeedback(.selection, trigger: model.difficulty)
+        .sensoryFeedback(.selection, trigger: model.region) { _, _ in model.feedback.hapticsOn }
+        .sensoryFeedback(.selection, trigger: model.difficulty) { _, _ in model.feedback.hapticsOn }
     }
 
     private func chip(selected: Bool, label: String, detail: String?, action: @escaping () -> Void) -> some View {

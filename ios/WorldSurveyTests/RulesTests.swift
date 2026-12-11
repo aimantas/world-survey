@@ -20,6 +20,72 @@ struct RulesTests {
         #expect(Scoring.grade(points: 0) == .miss)
     }
 
+    @Test func survivalCountsCorrectAnswersAcrossThreeLives() throws {
+        let suite = "survival-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let progress = ProgressStore(defaults: defaults)
+        let data = try WorldData()
+        let globe = GlobeController(data: data)
+        let feedback = Feedback()
+        feedback.soundOn = false
+        feedback.hapticsOn = false
+
+        func start(_ mode: GameMode) -> GameSession {
+            let config = GameConfig(mode: mode, region: "Oceania", difficulty: .hard)
+            let game = GameSession(config: config, data: data, progress: progress, globe: globe, feedback: feedback)
+            game.start()
+            return game
+        }
+
+        func answer(_ game: GameSession, correctly: Bool) throws {
+            let round = try #require(game.round)
+            if round.kind == .find {
+                let picked = try #require(data.sovereign.first { ($0 == round.country) == correctly })
+                game.tapGlobe(GlobePick(point: picked.label, country: picked, nearbyTiny: []))
+            } else {
+                let option = try #require(round.options.first { ($0 == round.country) == correctly })
+                game.choose(option)
+            }
+        }
+
+        let game = start(.survival)
+        #expect(game.total == nil)
+        #expect(game.livesRemaining == 3)
+        // Eighteen questions take us beyond both the standard ten and Oceania's fourteen countries.
+        for life in [3, 2, 1] {
+            for _ in 0..<5 {
+                try answer(game, correctly: true)
+                #expect(game.livesRemaining == life)
+                game.advance()
+            }
+            #expect(game.multiplier == 1.5)
+            try answer(game, correctly: false)
+            #expect(game.phase == .revealed)
+            #expect(game.livesRemaining == life - 1)
+            #expect(game.multiplier == 1)
+            #expect(game.isLastRound == (life == 1))
+            if life == 1 { #expect(game.autoNextAt == nil) }
+            game.advance()
+        }
+        let summary = try #require(game.summary)
+        #expect(summary.correctCount == 15)
+        #expect(summary.bestStreak == 5)
+        #expect(summary.rank == .forRun(15))
+        #expect(progress.state.records["survival:Oceania:hard"] == 15)
+        #expect(progress.state.records["streak"] == nil)
+
+        let streak = start(.streak)
+        try answer(streak, correctly: true)
+        streak.advance()
+        try answer(streak, correctly: false)
+        #expect(streak.isLastRound)
+        streak.advance()
+        #expect(progress.state.records["streak"] == streak.score)
+        #expect(GameMode.higherLower.lifeCount == 1)
+        #expect(GameMode.daily.lifeCount == nil)
+    }
+
     /// Values printed by the web game's rng.js for the same inputs.
     @Test func seededRandomMatchesTheWebGame() {
         #expect(Rand.hash("geo-daily:2026-11-14") == 3_023_753_143)
@@ -117,5 +183,31 @@ struct RulesTests {
 extension Country {
     static func stub(_ iso3: String) -> Country {
         Country(iso3: iso3, iso2: nil, name: iso3, official: nil, sovereign: true, region: "World", subregion: nil, capital: nil, capitalLatLng: nil, labelLatLng: [0, 0], bbox: nil, area: nil, population: nil, populationYear: nil, gdp: nil, gdpYear: nil, lifeExpectancy: nil, lifeExpectancyYear: nil, borders: [], languages: nil, currencies: nil, landlocked: nil, island: false, tier: 1, tiny: false, inMap: true, flag: nil, slug: nil)
+    }
+}
+
+@MainActor
+struct GameAdTests {
+    @Test func onlyCompletedGamesCanShowAdsAndShortRunsHaveACooldown() {
+        var policy = GameBreak()
+        let date = Date.now
+        #expect(!policy.allowsAd(mode: .find, answers: 0, now: date))
+        for mode in [GameMode.lesson, .practice, .review] {
+            #expect(!policy.allowsAd(mode: mode, answers: 10, now: date))
+        }
+        #expect(policy.allowsAd(mode: .survival, answers: 3, now: date))
+        policy.presented(at: date)
+        #expect(!policy.allowsAd(mode: .streak, answers: 1, now: date.addingTimeInterval(89)))
+        #expect(policy.allowsAd(mode: .daily, answers: 5, now: date.addingTimeInterval(90)))
+    }
+
+    @Test func bothIdentifiersMustMatchTheSamePublisher() {
+        let app = "ca-app-pub-3940256099942544~1458002511"
+        let unit = "ca-app-pub-3940256099942544/4411468910"
+        #expect(GameAds.configured(app: app, unit: unit))
+        #expect(!GameAds.configured(app: "", unit: unit))
+        #expect(!GameAds.configured(app: app, unit: ""))
+        #expect(!GameAds.configured(app: app, unit: app))
+        #expect(!GameAds.configured(app: app, unit: "ca-app-pub-1111111111111111/4411468910"))
     }
 }

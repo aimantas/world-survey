@@ -6,6 +6,7 @@ struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var settings = ProgressState.Settings()
     @State private var confirmingReset = false
+    @State private var privacyUnavailable = false
 
     var body: some View {
         NavigationStack {
@@ -35,7 +36,23 @@ struct SettingsSheet: View {
                         confirmingReset = true
                     }
                 } footer: {
-                    Text("Progress is stored on this device only. There is no account and nothing is sent anywhere.")
+                    Text("Your progress is saved on this device.")
+                }
+                Section {
+                    if model.ads.needsPrivacyOptions {
+                        Button("Ad privacy options") {
+                            Task {
+                                do { try await model.ads.showPrivacyOptions() }
+                                catch { privacyUnavailable = true }
+                            }
+                        }
+                        .disabled(model.ads.showingPrivacyOptions)
+                    }
+                    if let url = AppLanguage.current.appPage("privacy/") {
+                        Link("Privacy policy", destination: url)
+                    }
+                } footer: {
+                    Text("Play offline. When online, you may see a non-personalized ad after a game.")
                 }
                 Section("Sources") {
                     ForEach(model.data.sources) { source in
@@ -56,9 +73,6 @@ struct SettingsSheet: View {
                     Button("Show the intro again") {
                         UserDefaults.standard.set(false, forKey: "wsOnboarded")
                         dismiss()
-                    }
-                    if let url = AppLanguage.current.appPage("privacy/") {
-                        Link("Privacy policy", destination: url)
                     }
                     if let url = AppLanguage.current.appPage() {
                         Link("Support", destination: url)
@@ -81,6 +95,7 @@ struct SettingsSheet: View {
                     Button("Done") { dismiss() }
                 }
             }
+            .alert("Ad privacy options are unavailable. Try again later.", isPresented: $privacyUnavailable) {}
             .confirmationDialog("Reset all progress?", isPresented: $confirmingReset, titleVisibility: .visible) {
                 Button("Reset progress", role: .destructive) {
                     model.progress.reset()
