@@ -402,6 +402,9 @@ The one panel every screen renders into. Card ground, double rule, title-block l
 - **Tone:** the block's border turns green on a correct reveal and magenta on a miss (0.3s).
 - **Sheet turn:** the old block lifts off as a ghost (0.28s, cubic-bezier(0.4, 0, 1, 1), down 10px, scale 0.985, 1.5px blur); the new head enters over 0.38s, body children over 0.46s staggered 40ms to a 200ms cap, cells at 0.1s delay, each from 15% opacity and 9px down on the out-expo ease `cubic-bezier(0.16, 1, 0.3, 1)`. Place names also letter-settle.
 
+### Leaving a game
+During a live round, the masthead keeps the wordmark, sound, map controls and Quit game. Hide section links, survey progress, language selection and the page introduction until results. The wordmark, Back and Quit game request confirmation. Keep playing gets focus and resumes the same question, score and time. Dismissing the dialog has the same effect. Completed games and setup screens have ordinary navigation.
+
 ### Buttons
 - **Shape:** square, 1.5px ink border, 46px minimum height, 11px 20px 10px padding, control voice, 16px stroke icon at 10px gap.
 - **Default:** card fill, ink text. Hover: soft magenta wash, magenta border, deep-magenta text. Active: down 1px.

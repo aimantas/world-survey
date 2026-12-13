@@ -3,6 +3,7 @@ import { CHALLENGE_MODES, recordKey } from '../game/modes.js';
 import { pool, nextCountry, distractors, DIFFICULTIES, STATS, statValue, statYear } from '../game/questions.js';
 import { timeBonus, nearMissPoints, pinPoints, streakMultiplier, grade } from '../game/scoring.js';
 import { distanceKm, distanceToPolygonsKm } from '../game/geo.js';
+import { gameClock } from '../game/clock.js';
 import { progress } from '../game/progress.js';
 import { evaluate } from '../game/achievements.js';
 import { dailyRounds, todayUTC, expeditionNumber } from '../game/daily.js';
@@ -31,6 +32,7 @@ const FLAG_MODES = ['flagquiz', 'lookalikes', 'flags', 'flagmatch'];
 // challenge from a link. It carries the rounds ({ mode, iso3 }), labels and what the results offer next.
 export function startGame(app, { mode, region, difficulty, preset, session = null }) {
   const { data, globe, sfx, panel } = app;
+  const clock = gameClock();
   const def = MODES[mode];
   const backTo = session?.back || '/';
   const diff = DIFFICULTIES[difficulty] || DIFFICULTIES.easy;
@@ -239,10 +241,10 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
     }
 
     if (!g.alive) return;
-    sfx.play('start');
+    if (!clock.paused) sfx.play('start');
     g.awaiting = true;
-    g.t0 = performance.now();
-    tick();
+    g.t0 = clock.now();
+    if (!clock.paused) tick();
   }
 
   function fitBoth(a, b) {
@@ -325,7 +327,7 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
     if (r.input === 'typed') wireTyped();
     const hint = body.querySelector('[data-action="hint"]');
     hint?.addEventListener('click', () => {
-      if (!g.awaiting || g.hint) return;
+      if (clock.paused || !g.awaiting || g.hint) return;
       g.hint = true;
       app.compass?.point(r.sub === 'capitals' ? r.country.capitalLatLng : r.country.labelLatLng);
       hint.disabled = true;
@@ -351,6 +353,7 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
       draw();
     });
     input.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); if (!e.repeat) go(backTo); }
       if (e.key === 'ArrowDown') { sel = Math.min(sel + 1, matches.length - 1); draw(); e.preventDefault(); }
       else if (e.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); draw(); e.preventDefault(); }
       else if (e.key === 'Enter' && matches[sel]) { e.preventDefault(); submitChoice(matches[sel].iso3); }
@@ -360,14 +363,14 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
       const li = e.target.closest('li');
       if (li) { e.preventDefault(); submitChoice(li.dataset.iso); }
     });
-    if (!isNarrow()) setTimeout(() => input.focus(), 60);
+    if (!isNarrow()) clock.delay(() => input.focus(), 60);
   }
 
   function tick() {
     cancelAnimationFrame(g.raf);
     const step = () => {
-      if (!g.awaiting || !g.alive) return;
-      const ms = performance.now() - g.t0;
+      if (clock.paused || !g.awaiting || !g.alive) return;
+      const ms = elapsed();
       if (timed) {
         const left = Math.max(0, HARD_LIMIT - ms);
         const d = panel.cell('c-time', decimal(left / 1000, 1));
@@ -386,13 +389,13 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
   // ---------- Answers ----------
 
   function onPick({ iso3, latLng }) {
-    if (!g.awaiting || !latLng) return;
+    if (clock.paused || !g.awaiting || !latLng) return;
     const r = g.round;
     if (r.input === 'country') submitCountry(iso3, latLng);
     else if (r.input === 'point') submitPoint(latLng);
   }
 
-  const elapsed = () => performance.now() - g.t0;
+  const elapsed = () => clock.now() - g.t0;
 
   function submitCountry(iso3, latLng) {
     const r = g.round;
@@ -431,9 +434,9 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
   }
 
   function finish(res) {
-    if (!g.awaiting) return;
+    if (clock.paused || !g.awaiting) return;
     g.awaiting = false;
-    g.answeredAt = performance.now();
+    g.answeredAt = clock.now();
     cancelAnimationFrame(g.raf);
     globe.setInteractive(false);
     const r = g.round;
@@ -473,7 +476,7 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
 
     if (res.correct) {
       sfx.play(gr === 'perfect' ? 'perfect' : 'correct', { intensity: Math.min(1, 0.6 + g.streak / 20) });
-      if (g.streak >= 3) setTimeout(() => sfx.play('streak', { step: g.streak - 2 }), 260);
+      if (g.streak >= 3) clock.delay(() => sfx.play('streak', { step: g.streak - 2 }), 260);
       if (streakBanner(g.streak)) navigator.vibrate?.(18);
     } else {
       sfx.play(points > 0 ? 'close' : 'miss');
@@ -522,7 +525,7 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
       fly = { latLng: midpoint(res.guessLatLng, c.labelLatLng), distance: globe.distanceForSpan(span) };
     }
     // A short beat on the pin before the camera moves, so the hit lands first.
-    setTimeout(() => {
+    clock.delay(() => {
       if (!g.alive) return;
       sfx.play('whoosh', { intensity: res.km ? Math.min(1, res.km / 6000) : 0.35 });
       globe.flyTo(fly, { duration: 1000 });
@@ -537,7 +540,7 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
 
     const over = (def.endless && !res.correct) || g.index + 1 >= g.total;
     // Let the marked options read for a moment before the card turns.
-    setTimeout(() => {
+    clock.delay(() => {
       if (!g.alive) return;
       renderRound(r, revealHtml(r, res, points, isNew, over), res.correct ? 'good' : 'miss');
       app.announce?.(panel.body().querySelector('.verdict')?.textContent || '');
@@ -600,24 +603,24 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
   function startAuto(next, over) {
     stopAuto();
     if (over || !next) return;
-    const left = Math.max(1200, AUTO_NEXT_MS - (performance.now() - g.answeredAt));
+    const left = Math.max(1200, AUTO_NEXT_MS - (clock.now() - g.answeredAt));
     next.style.setProperty('--auto-ms', `${Math.round(left)}ms`);
     next.classList.add('btn--auto');
     const hold = (e) => {
-      if (e?.target?.closest?.('[data-action="next"]')) return;
+      if (clock.paused || e?.target?.closest?.('[data-action="next"], [data-action="back"]')) return;
       stopAuto();
     };
     const onHidden = () => { if (document.hidden) stopAuto(); };
     const targets = [[panel.el, 'pointerdown'], [panel.el, 'wheel'], [panel.el, 'focusin'], [globe.canvas, 'pointerdown'], [globe.canvas, 'wheel']];
     for (const [el, type] of targets) el?.addEventListener(type, hold, { passive: true });
     document.addEventListener('visibilitychange', onHidden);
-    const timer = setTimeout(() => {
+    const cancelNext = clock.delay(() => {
       stopAuto();
       advance({ auto: true });
     }, left);
     g.auto = {
       off() {
-        clearTimeout(timer);
+        cancelNext();
         for (const [el, type] of targets) el?.removeEventListener(type, hold);
         document.removeEventListener('visibilitychange', onHidden);
         next.classList.remove('btn--auto');
@@ -726,7 +729,7 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
   }
 
   function advance(opts) {
-    if (!g.canAdvance || !g.alive) return;
+    if (clock.paused || !g.canAdvance || !g.alive) return;
     g.canAdvance = false;
     stopAuto();
     if (opts?.auto !== true) sfx.play('tap');
@@ -744,6 +747,7 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
   // ---------- Results ----------
 
   function summary() {
+    app.setPlaying?.(false);
     const kind = session?.kind || (isDaily ? 'daily' : 'game');
     const scored = kind === 'game' || kind === 'daily' || kind === 'challenge';
     const key = scored ? recordKey(mode, regionLabel, difficulty, hlPreset) : null;
@@ -848,7 +852,7 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
 
   const offPick = globe.on('pick', onPick);
   function onKey(e) {
-    if (e.target.matches('input')) return;
+    if (clock.paused || e.target.matches('input')) return;
     const r = g.round;
     if (g.awaiting && r?.options && /^[1-4]$/.test(e.key)) {
       const o = r.options[Number(e.key) - 1];
@@ -857,23 +861,37 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
       e.preventDefault();
       submitHL(e.key === 'ArrowUp' ? 'higher' : 'lower');
     } else if (!g.awaiting && g.canAdvance && (e.key === 'Enter' || e.key === ' ')) {
+      if (e.target.closest('a, button, summary')) return;
       e.preventDefault();
       advance();
     } else if (g.auto && e.key !== 'Escape') {
       stopAuto();
     } else if (e.key === 'Escape') {
-      go(backTo);
+      e.preventDefault();
+      if (!e.repeat) go(backTo);
     }
   }
   window.addEventListener('keydown', onKey);
 
+  app.setPlaying?.(true);
   ask();
 
   return {
+    pause() {
+      clock.pause();
+      cancelAnimationFrame(g.raf);
+    },
+    resume() {
+      if (!clock.paused || !g.alive) return;
+      clock.resume();
+      if (g.awaiting) tick();
+    },
     stop() {
       g.alive = false;
       g.awaiting = false;
       stopAuto();
+      clock.stop();
+      app.setPlaying?.(false);
       cancelAnimationFrame(g.raf);
       offPick();
       app.compass?.clear();

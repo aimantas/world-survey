@@ -64,7 +64,7 @@ export function startAtlas(app, iso3) {
     }
     sfx.play('whoosh', { intensity: 0.4 });
     globe.flyTo({ iso3: iso }, { duration: 1000 });
-    history.replaceState(null, '', href(`/atlas/${slugOf(c.name)}/`));
+    history.replaceState(history.state, '', href(`/atlas/${slugOf(c.name)}/`));
     document.title = t('atlas.title', { country: name, iso3: c.iso3 });
     app.onAddress?.();
 

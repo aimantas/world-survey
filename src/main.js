@@ -13,6 +13,7 @@ import { showChooser } from './ui/chooser.js';
 import { startAtlas } from './ui/atlas.js';
 import { showMedals, showAbout } from './ui/pages.js';
 import { setNavigator } from './ui/nav.js';
+import { initQuitGuard } from './ui/quit.js';
 import { syncAppBanner } from './ui/appBanner.js';
 import { createCompass } from './ui/compass.js';
 import { slugOf } from './ui/facts.js';
@@ -238,8 +239,11 @@ function announce(text) {
 // ---------- Router ----------
 
 const course = buildCourse(data.countries, catalog);
+let active = null;
+const quit = initQuitGuard(() => active);
 const app = {
   data, globe, sfx, panel, course, applySurvey, toastMedal, toastText, shareDaily, share, announce, switchUnits,
+  setPlaying: quit.setPlaying,
   restart: () => route(true),
   // Paths handed around inside the game carry no language; navigate() and href() add it.
   go: (p) => navigate(p),
@@ -251,7 +255,6 @@ const app = {
     active = startGame(app, opts);
   },
 };
-let active = null;
 app.compass = createCompass(app);
 if (new URLSearchParams(location.search).has('debug')) window.__ws = app;
 
@@ -273,7 +276,7 @@ function route(force = false) {
     if (a.dataset.nav === section) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
-  if (r.unknown && barePath() !== '/') history.replaceState(null, '', href('/'));
+  if (r.unknown && barePath() !== '/') history.replaceState(history.state, '', href('/'));
 
   const s = progress.get().settings;
   let region = r.region || params.get('region') || s.region;
@@ -282,7 +285,7 @@ function route(force = false) {
   const regional = (r.view === 'play' || r.view === 'blitz') && r.mode !== 'higherlower' && r.mode !== 'lookalikes';
   if (regional && !r.region && region !== 'World' && !params.has('c')) {
     const path = playPath(r.mode, region);
-    history.replaceState(null, '', href(path));
+    history.replaceState(history.state, '', href(path));
     Object.assign(r, resolve(path));
   }
   const lesson = r.view === 'lesson' ? course.bySlug.get(r.slug) : null;
@@ -360,10 +363,19 @@ function setHead(r, lesson) {
 // `path` is a route without its language; the address gets the active language's prefix.
 function navigate(path, { replace = false } = {}) {
   const url = new URL(href(path), location.origin);
-  if (url.pathname + url.search !== location.pathname + location.search) {
-    history[replace ? 'replaceState' : 'pushState'](null, '', url.pathname + url.search);
-  }
-  route();
+  const to = url.pathname + url.search;
+  const from = location.pathname + location.search;
+  const exiting = quit.playing;
+  quit.request(() => {
+    // Return to the existing menu when possible. A confirmed quit shouldn't
+    // leave a fresh copy of the abandoned game one Back tap away.
+    if (exiting && history.state?.from === to) return history.back();
+    if (to !== from) {
+      if (replace || exiting) history.replaceState(history.state, '', to);
+      else history.pushState({ surveyIndex: (history.state?.surveyIndex ?? 0) + 1, from }, '', to);
+    }
+    route();
+  });
 }
 setNavigator(navigate);
 
@@ -374,8 +386,19 @@ document.addEventListener('click', (e) => {
   if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target) return;
   const url = new URL(a.href, location.href);
   const to = splitLocale(url.pathname);
-  if (url.origin !== location.origin || to.locale !== locale || to.path.startsWith('/countries/') || /\.[a-z0-9]+$/i.test(to.path)) return;
-  if (resolve(to.path).unknown && to.path !== '/') return;
+  if (url.origin !== location.origin || to.locale !== locale || to.path.startsWith('/countries/') ||
+      /\.[a-z0-9]+$/i.test(to.path) || (resolve(to.path).unknown && to.path !== '/')) {
+    // The country entry on a reveal opens a separate document.
+    if (quit.playing) {
+      e.preventDefault();
+      quit.request(() => {
+        active?.stop?.();
+        window.addEventListener('pageshow', (event) => { if (event.persisted) route(); }, { once: true });
+        location.assign(url.href);
+      });
+    }
+    return;
+  }
   e.preventDefault();
   navigate(to.path + url.search);
 });
@@ -403,7 +426,9 @@ app.install = async () => {
   document.body.classList.remove('can-install');
 };
 
-window.addEventListener('popstate', () => route());
+window.addEventListener('popstate', () => {
+  if (!quit.traverse()) route();
+});
 if (location.hash.startsWith('#/')) {
   const path = fromHash(location.hash, (iso) => slugByIso.get(iso.toUpperCase()));
   history.replaceState(null, '', href(path || '/'));

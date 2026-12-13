@@ -8,6 +8,7 @@ import { shuffle } from '../game/rng.js';
 import { esc, fmt, icon } from './dom.js';
 import { scorePop, streakBanner, flash } from './fx.js';
 import { showResults } from './results.js';
+import { gameClock } from '../game/clock.js';
 import { go } from './nav.js';
 import { MODES, difficultyLabel } from './text.js';
 import { t, tHtml, tEsc, decimal, countryName, regionName } from '../i18n/index.js';
@@ -17,6 +18,7 @@ const PENALTY = 3000;
 
 export function startBlitz(app, { region, difficulty }) {
   const { data, globe, sfx, panel } = app;
+  const timer = gameClock();
   const list = pool(data.countries, { region, difficulty, need: ['flag'] });
   const flagged = data.countries.filter((c) => c.flag);
   const g = { alive: true, running: false, count: 0, streak: 0, bestStreak: 0, misses: 0, results: [], used: new Set(), deadline: 0, raf: 0, round: null, locked: false, newlySurveyed: 0, t0: 0 };
@@ -47,6 +49,7 @@ export function startBlitz(app, { region, difficulty }) {
   panel.body().querySelector('[data-action="go"]').addEventListener('click', countdown);
 
   function countdown() {
+    app.setPlaying?.(true);
     sfx.play('tap');
     let n = 3;
     const show = () => {
@@ -55,14 +58,14 @@ export function startBlitz(app, { region, difficulty }) {
       panel.render({ left: title, right: tHtml('blitz.ready'), back: '/flags/', body: `<div class="countdown" aria-live="assertive">${n}</div>`, turn: false });
       sfx.play('countdown', { step: n });
       n--;
-      setTimeout(show, 650);
+      timer.delay(show, 650);
     };
     show();
   }
 
   function begin() {
     g.running = true;
-    g.deadline = performance.now() + SECONDS * 1000;
+    g.deadline = timer.now() + SECONDS * 1000;
     sfx.play('start');
     panel.render({
       left: title,
@@ -83,8 +86,8 @@ export function startBlitz(app, { region, difficulty }) {
 
   function clock() {
     const step = () => {
-      if (!g.alive || !g.running) return;
-      const left = Math.max(0, g.deadline - performance.now());
+      if (timer.paused || !g.alive || !g.running) return;
+      const left = Math.max(0, g.deadline - timer.now());
       const time = document.getElementById('bz-time');
       const bar = document.getElementById('bz-bar');
       if (time) time.textContent = decimal(left / 1000, 1);
@@ -109,7 +112,7 @@ export function startBlitz(app, { region, difficulty }) {
     new Image().src = g.upcoming.flag;
     const options = shuffle([c, ...distractors(c, flagged, 3)]);
     g.round = { c, options };
-    g.t0 = performance.now();
+    g.t0 = timer.now();
     g.locked = false;
     const stage = document.getElementById('bz-stage');
     if (!stage) return;
@@ -123,10 +126,10 @@ export function startBlitz(app, { region, difficulty }) {
   }
 
   function answer(iso3) {
-    if (!g.running || g.locked) return;
+    if (timer.paused || !g.running || g.locked) return;
     g.locked = true;
     const { c } = g.round;
-    const ms = performance.now() - g.t0;
+    const ms = timer.now() - g.t0;
     const correct = iso3 === c.iso3;
     const stage = document.getElementById('bz-stage');
     stage?.querySelectorAll('.opt').forEach((b) => {
@@ -161,11 +164,12 @@ export function startBlitz(app, { region, difficulty }) {
     panel.cell('bz-count', fmt(g.count));
     panel.cell('bz-streak', fmt(g.streak));
     panel.cell('bz-miss', fmt(g.misses));
-    setTimeout(() => g.running && next(), correct ? 260 : 750);
+    timer.delay(() => g.running && next(), correct ? 260 : 750);
   }
 
   function end() {
     g.running = false;
+    app.setPlaying?.(false);
     cancelAnimationFrame(g.raf);
     sfx.play('finish');
     const { isRecord, prev } = progress.finishGame(recordKey('flagblitz', region), g.count, g.bestStreak);
@@ -198,17 +202,32 @@ export function startBlitz(app, { region, difficulty }) {
   }
 
   function onKey(e) {
+    if (timer.paused) return;
     if (g.running && /^[1-4]$/.test(e.key) && g.round) {
       const o = g.round.options[Number(e.key) - 1];
       if (o) answer(o.iso3);
-    } else if (e.key === 'Escape') go('/flags/');
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      if (!e.repeat) go('/flags/');
+    }
   }
   window.addEventListener('keydown', onKey);
 
   return {
+    pause() {
+      timer.pause();
+      cancelAnimationFrame(g.raf);
+    },
+    resume() {
+      if (!timer.paused || !g.alive) return;
+      timer.resume();
+      if (g.running) clock();
+    },
     stop() {
       g.alive = false;
       g.running = false;
+      timer.stop();
+      app.setPlaying?.(false);
       cancelAnimationFrame(g.raf);
       window.removeEventListener('keydown', onKey);
     },

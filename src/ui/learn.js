@@ -249,6 +249,8 @@ export function startLesson(app, lesson) {
   overview();
 
   return {
+    pause: () => game?.pause(),
+    resume: () => game?.resume(),
     stop() {
       alive = false;
       window.removeEventListener('keydown', onKey);
