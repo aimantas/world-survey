@@ -359,6 +359,10 @@ A survey printer's plate set: one ink, one overprint, one approval green, water 
 
 **Home motion.** Local flag artwork falls behind the globe in two staggered groups. Keep it decorative, quiet at the edges and absent during play. The map button pauses the flags and idle rotation together and remembers that choice. With reduced motion enabled, omit the flags and button.
 
+**First paint.** The home page reserves the same space for the globe and menu while WebGL loads. A still of the opening camera gives way to the live globe in place. The illustrated summit belongs to the daily expedition only. Keep the dashed route and flag clear of the text and leave the main action on the left.
+
+**Region pages.** The title, map and flag quizzes, and links to the list and lessons face a full relief map. At 880px and below, the map fits between the title and quiz controls. Keep the name switch and atlas link immediately under the map. Country shapes link to the same destinations as the alphabetical table. The table keeps its own direct jump link and all entries, including small states.
+
 **Rhythm.** Title-block body padding 18px, children stacked 14px apart, option grids 8px gaps, ruled rows 11px vertical padding. Masthead items and marginalia sit on translucent paper pads (90–92%) so ink stays legible over relief.
 
 **Phones (≤760px).** Frame 7px, gutter 10px. Zebra strip 3px with 30px segments; the bottom-right coordinate hides. Nav hides; wordmark 11.5px at 0.14em; meter compacts, and drops its label at ≤400px; icon button 36px. The title block docks as a bottom sheet: full width less 8px each side, above the safe-area inset, max 54% of the height. The globe centres in the band between the masthead (56px) and the block's top. Marginalia hide entirely. Place base 30px, options 46px tall, segmented buttons 11px at 0.08em, medals one column, secondary facts collapse behind "More facts", the stamp moves onto the flag's corner, the streak banner centres at 16% from the top.
@@ -392,22 +396,22 @@ The sheet's frame. A 1px ink border at the frame inset, a zebra strip inside it 
 
 ### Title Block
 The one panel every screen renders into. Card ground, double rule, title-block lift.
-- **Head row:** label voice 12.5px; left the sheet name (or a back button with a 14px chevron), right meta in secondary ink. 1px ink rule under.
+- **Head row:** The sheet name and back button sit on a pale blue strip opposite the game settings. Fixed-length quizzes show one segment per round underneath. Magenta marks the current round, green marks a hit and hatching marks a miss.
 - **Body:** scrolls; sticky action rows at the bottom fade content under them with a 24px card gradient.
-- **Cells:** a ruled row of equal columns along the bottom, 1px ink dividers. Term in label voice 11px; value in measure voice. Hot values print magenta; a gained value bumps (scale 1.16, green, 0.45s). Timer track 3px hairline with an ink fill that turns magenta when low. Streak pips are benchmark triangles: hairline, ink when earned, magenta and scaled 1.25 when hot.
+- **Cells:** A pale blue row of equal columns along the bottom with 1px blue dividers. Term in label voice 11px; value in measure voice. Hot values print magenta; a gained value bumps (scale 1.16, green, 0.45s). Timer track 3px hairline with an ink fill that turns magenta when low. Streak pips are benchmark triangles: hairline, ink when earned, magenta and scaled 1.25 when hot.
 - **Tone:** the block's border turns green on a correct reveal and magenta on a miss (0.3s).
 - **Sheet turn:** the old block lifts off as a ghost (0.28s, cubic-bezier(0.4, 0, 1, 1), down 10px, scale 0.985, 1.5px blur); the new head enters over 0.38s, body children over 0.46s staggered 40ms to a 200ms cap, cells at 0.1s delay, each from 15% opacity and 9px down on the out-expo ease `cubic-bezier(0.16, 1, 0.3, 1)`. Place names also letter-settle.
 
 ### Buttons
 - **Shape:** square, 1.5px ink border, 46px minimum height, 11px 20px 10px padding, control voice, 16px stroke icon at 10px gap.
 - **Default:** card fill, ink text. Hover: soft magenta wash, magenta border, deep-magenta text. Active: down 1px.
-- **Primary:** ink fill, paper text; hover becomes solid magenta with white text. Used for the one action that starts play ("Start", "Play again", "Share result").
+- **Primary:** Magenta fill and white text, deep magenta on hover. Use for the main action, such as Start, Next or Play again.
 - **Go (encyclopedia):** solid magenta, the single link from a read page back into play; hover deep magenta.
 - **Text link:** control voice 12px, 1px underline at 3px offset, secondary ink, magenta on hover.
 - **Icon button:** 40px square (36px on phones), translucent paper, 1px ink border, 20px stroke icon. Sound off swaps the waves for a magenta cross.
 
 ### Options
-Multiple-choice answers in a two-column grid, 8px gap. Card, 1px ink border, 52px minimum, a mono keycap number on the left, 15px body at 580. Hover: soft magenta and magenta border. After answering: right is green border with a 1px inset, soft green fill and dark green text; wrong is magenta border, deep-magenta text and a 45° soft-magenta hatch (6px bands); the rest dim to 45%. Flag options use an auto-fill grid (min 118px) with the keycap pinned top-left over the flag.
+Multiple-choice answers in a two-column grid, 8px gap. Card, 1px ink border, 52px minimum, 16px body at 620. Keyboard players see a shortcut number on the left. Touch players see full-width centered answers in each column. Center the flag and question above the answers. Hover: soft magenta and magenta border. After answering: right is green border with a 1px inset, soft green fill and dark green text; wrong is magenta border, deep-magenta text and a 45° soft-magenta hatch (6px bands); the rest dim to 45%. Flag options use an auto-fill grid (min 118px) with the keycap pinned top-left over the flag.
 
 ### Segmented Control and Fields
 A 1px ink box; buttons in label voice 13px, divided by hairlines. Pressed is solid ink with paper text. Field labels sit above in label voice 11.5px. Typed answers and search are white, 1.5px ink border, 48px tall; focus is a 2px magenta outline; suggestions hang below in a ruled white list with a soft-magenta selected row.

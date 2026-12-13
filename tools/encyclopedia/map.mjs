@@ -221,6 +221,13 @@ export function createMapper(topo, countries, marine, text = {}) {
     const project = ([lat, lng]) => (geoDistance(opts.centre, [lng, lat]) < Math.PI / 2 - 0.01 ? proj([lng, lat]) : null);
 
     const subject = new Set(opts.subject ?? []), group = new Set(opts.group ?? []), neigh = new Set(opts.neighbours ?? []);
+    // Each labelled territory and the small-state rings lead to the same entry as
+    // the keyboard-accessible A–Z table. Keep this duplicate set out of the tab order.
+    const regionLink = (c, content) => {
+      if (!group.has(c.iso3) || !c.url) return content;
+      const label = esc(c.capital ? `${c.name} · ${c.capital}` : c.name);
+      return `<a href="${esc(c.url)}" tabindex="-1" aria-label="${label}"><title>${label}</title>${content}</a>`;
+    };
     const sphere = draw({ type: 'Sphere' });
     const land = draw(geo.land);
     const grat = draw(graticule);
@@ -257,7 +264,9 @@ export function createMapper(topo, countries, marine, text = {}) {
       if (isSub || isGroup || isN) {
         const f = geo.feature(iso3);
         const d = draw(f);
-        if (d) (isSub ? subj : tinted).push(isSub ? `<path class="m-sub" fill="url(#${opts.id ?? 'm'}-h)" d="${d}"/>` : `<path class="${isGroup ? 'm-grp' : 'm-nb'}" d="${d}"/>`);
+        if (d && isSub) subj.push(`<path class="m-sub" fill="url(#${opts.id ?? 'm'}-h)" d="${d}"/>`);
+        else if (d && isGroup) tinted.push(regionLink(c, `<path class="m-grp" d="${d}"/>`));
+        else if (d) tinted.push(`<path class="m-nb" d="${d}"/>`);
       }
       if (c && !isSub) candidates.push({ iso3, c, kind: isGroup ? 'g' : isN ? 'n' : 'o' });
     }
@@ -328,7 +337,7 @@ export function createMapper(topo, countries, marine, text = {}) {
       if (vis && vis.area >= 220 && !c.tiny) continue;
       const p = project(c.labelLatLng);
       if (!p || p[0] < PAD || p[0] > W - PAD || p[1] < PAD || p[1] > H - PAD) continue;
-      marks.push(`<circle class="m-ring m-ring--s" cx="${Math.round(p[0])}" cy="${Math.round(p[1])}" r="7"/>`);
+      marks.push(regionLink(c, `<circle class="m-ring m-ring--s" cx="${Math.round(p[0])}" cy="${Math.round(p[1])}" r="7"/>`));
       L.reserve(L.box(p[0], p[1], 18, 18));
       smallMembers.push({ c, p });
     }
@@ -350,7 +359,7 @@ export function createMapper(topo, countries, marine, text = {}) {
         : [[x, y]];
       if (kind === 'n') cands.push([x, y - h * 0.9], [x, y + h * 0.9], [x + w * 0.35, y], [x - w * 0.35, y]);
       const at = L.tryPlace(cands, w, h);
-      if (at) labels.push(textEl(`m-l m-l--${kind}${k.kind === 'g' && k.v.area < 400 ? ' m-l--sm' : ''}`, at, lines));
+      if (at) labels.push(regionLink(k.c, textEl(`m-l m-l--${kind}${k.kind === 'g' && k.v.area < 400 ? ' m-l--sm' : ''}`, at, lines)));
       if (at && island) islandLabels++;
     }
     for (const { c, p } of smallMembers) {
@@ -358,7 +367,7 @@ export function createMapper(topo, countries, marine, text = {}) {
       const [w, h] = labelDims(lines, 'i');
       const [x, y] = p;
       const at = L.tryPlace([[x + 12 + w / 2, y], [x - 12 - w / 2, y], [x, y - 12 - h / 2], [x, y + 12 + h / 2]], w, h);
-      if (at) labels.push(textEl('m-l m-l--i m-l--g', at, lines));
+      if (at) labels.push(regionLink(c, textEl('m-l m-l--i m-l--g', at, lines)));
     }
 
     // Water names, largest first, only where the whole label sits on water.
@@ -407,6 +416,7 @@ export function createMapper(topo, countries, marine, text = {}) {
       svg:
         `<svg class="map" viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="${id}-t"><title id="${id}-t">${esc(opts.title)}</title>` +
         `<defs><pattern id="${id}-h" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v7"/></pattern>` +
+        (opts.relief ? `<pattern id="r-relief" width="${W}" height="${H}" patternUnits="userSpaceOnUse"><image width="${W}" height="${H}" href="${esc(opts.relief)}"/></pattern>` : '') +
         `<path id="${id}-S" d="${sphere}"/><path id="${id}-L" d="${land}"/><clipPath id="${id}-c"><use href="#${id}-S"/></clipPath></defs>` +
         `<use class="m-sea" href="#${id}-S"/><path class="m-grat" d="${grat}"/>` +
         `<g clip-path="url(#${id}-c)"><use class="m-wl m-wl--2" href="#${id}-L"/><use class="m-wl m-wl--2b" href="#${id}-L"/><use class="m-wl m-wl--1" href="#${id}-L"/><use class="m-wl m-wl--1b" href="#${id}-L"/></g>` +
@@ -476,12 +486,13 @@ export function createMapper(topo, countries, marine, text = {}) {
     return { ...r, centre };
   }
 
-  function regionMap(region, members) {
+  function regionMap(region, members, relief) {
     const view = REGION_VIEW[region];
     const centre = view.centre;
     const scale = view.widthKm ? W / (view.widthKm / R_KM) : 0; // 0 = whole disc
     const r = render({
       id: 'r',
+      relief,
       centre,
       scale,
       group: members.map((c) => c.iso3),

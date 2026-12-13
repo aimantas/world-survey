@@ -209,7 +209,7 @@ export default {
   'home.right': '{date} · n.º {number}',
   'home.h1': 'Juego de geografía: mapea el mundo',
   'home.daily.done': 'Hoy: {score} / {max}',
-  'home.daily.blurb': 'Cinco rondas, hoy las mismas para todo el mundo.',
+  'home.daily.blurb': 'Cinco rondas de países, banderas y capitales.',
   'home.week.none': 'Aún sin racha',
   'home.week.days': ({ days }) => `Racha de ${count(days, 'día', 'días')}`,
   'home.week.keep': ({ days }) => `Racha de ${count(days, 'día', 'días')} · juega hoy para mantenerla`,

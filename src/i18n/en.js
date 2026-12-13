@@ -195,7 +195,7 @@ export default {
   'home.right': '{date} · No. {number}',
   'home.h1': 'Geography game: survey the world',
   'home.daily.done': 'Done today: {score} / {max}',
-  'home.daily.blurb': 'Five rounds, the same for everyone today.',
+  'home.daily.blurb': 'Five rounds of countries, flags and capitals.',
   'home.week.none': 'No streak yet',
   'home.week.days': '{days}-day streak',
   'home.week.keep': '{days}-day streak · play today to keep it',

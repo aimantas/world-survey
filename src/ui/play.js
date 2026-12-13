@@ -180,6 +180,20 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
     return `<span class="benchmarks" aria-label="${tEsc('play.streak.label', { count: g.streak })}">${Array.from({ length: n }, (_, i) => `<i class="${i < lit ? (i === lit - 1 ? 'on hot' : 'on') : ''}"></i>`).join('')}</span>`;
   }
 
+  // The round cell gives the exact count. Keep the visual strip in sync with
+  // lesson retries and leave it off games with no preset end.
+  function renderRound(r, body, tone = '') {
+    const marks = Number.isFinite(g.total) ? Array.from({ length: g.total }, (_, i) => {
+      const answer = g.results[i];
+      const state = answer ? (answer.correct ? 'hit' : 'miss') : i === g.index ? 'current' : 'pending';
+      return `<i class="${state}"></i>`;
+    }).join('') : '';
+    panel.render({
+      left: title, right: mixed ? subName(r.sub) : sideLabel, back: backTo, body, cells: cells(), tone,
+      track: marks && `<div class="round-strip" aria-hidden="true">${marks}</div>`,
+    });
+  }
+
   async function ask() {
     if (!g.alive) return;
     const r = (g.round = makeRound());
@@ -190,7 +204,7 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
     globe.clearMarks();
     globe.showLabels(null);
 
-    panel.render({ left: title, right: mixed ? subName(r.sub) : sideLabel, back: backTo, body: promptHtml(r), cells: cells() });
+    renderRound(r, promptHtml(r));
     wirePrompt(r);
 
     if (r.input === 'country' || r.input === 'point') {
@@ -525,14 +539,7 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
     // Let the marked options read for a moment before the card turns.
     setTimeout(() => {
       if (!g.alive) return;
-      panel.render({
-        left: title,
-        right: mixed ? subName(r.sub) : sideLabel,
-        back: backTo,
-        body: revealHtml(r, res, points, isNew, over),
-        cells: cells(),
-        tone: res.correct ? 'good' : 'miss',
-      });
+      renderRound(r, revealHtml(r, res, points, isNew, over), res.correct ? 'good' : 'miss');
       app.announce?.(panel.body().querySelector('.verdict')?.textContent || '');
       panel.cell('c-time', decimal(res.ms / 1000, 1));
       countUp('c-score', g.score, points);

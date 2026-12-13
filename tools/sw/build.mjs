@@ -30,7 +30,7 @@ const prefixes = LOCALES.filter((l) => l !== DEFAULT_LOCALE);
 const core = ['/'];
 for (const l of prefixes) if (await exists(path.join(OUT, l, 'index.html'))) core.push(`/${l}/`);
 for (const p of ['/styles.css', '/data/countries.json', '/data/world.json', '/data/names.json', '/manifest.webmanifest', '/assets/icon.svg',
-  '/assets/relief-2k.webp', '/assets/elevation-2k.png', '/assets/coast-sdf-2k.png']) {
+  '/assets/globe-preview.webp', '/assets/expedition.webp', '/assets/relief-2k.webp', '/assets/elevation-2k.png', '/assets/coast-sdf-2k.png']) {
   if (await exists(path.join(OUT, p))) core.push(p);
 }
 for (const dir of ['src', 'vendor', 'assets/fonts', 'assets/flags', 'assets/icons']) {

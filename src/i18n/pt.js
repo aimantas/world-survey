@@ -256,7 +256,7 @@ export default {
   'home.right': '{date} · nº {number}',
   'home.h1': 'Jogo de geografia: mapeie o mundo',
   'home.daily.done': 'Feita hoje: {score} / {max}',
-  'home.daily.blurb': 'Cinco rodadas, as mesmas para todos hoje.',
+  'home.daily.blurb': 'Cinco rodadas de países, bandeiras e capitais.',
   'home.week.none': 'Ainda sem sequência',
   // Ao lado da faixa da semana cabem uns 16 caracteres: "4 dias seguidos", não "Sequência de 4 dias".
   'home.week.days': ({ days }) => (one(days) ? `${days} dia seguido` : `${days} dias seguidos`),

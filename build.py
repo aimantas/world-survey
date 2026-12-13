@@ -41,7 +41,7 @@ APP_PAGES = ['index.html', 'privacy/index.html']
 # data/names.json: country, capital, region and language names in the other languages (tools/i18n/names.mjs).
 # The game fetches it for every language but English; without it it shows English names without a word.
 DATA = ['data/countries.json', 'data/world.json', 'data/names.json', 'data/LICENSE-world-atlas.txt']
-ASSET_GLOBS = ['assets/icons/*.png', 'assets/icon.svg', 'assets/og.png', 'assets/og/*.png', 'assets/encyclopedia.css', 'assets/analytics.js', 'assets/fonts/*.woff2', 'assets/fonts/OFL-*.txt', 'assets/flags/*.svg', 'assets/flags/LICENSE.txt', 'assets/relief-[248]k.webp', 'assets/elevation-18k-*.png']
+ASSET_GLOBS = ['assets/icons/*.png', 'assets/icon.svg', 'assets/globe-preview.webp', 'assets/og.png', 'assets/og/*.png', 'assets/encyclopedia.css', 'assets/analytics.js', 'assets/fonts/*.woff2', 'assets/fonts/OFL-*.txt', 'assets/flags/*.svg', 'assets/flags/LICENSE.txt', 'assets/relief-[248]k.webp', 'assets/elevation-18k-*.png']
 VENDOR = ['vendor/three/three.module.min.js', 'vendor/three/LICENSE', 'vendor/topojson/topojson-client.min.js', 'vendor/topojson/LICENSE']
 SKIP_SRC = re.compile(r'(^|/)_shots/|\.test\.js$')
 
@@ -57,7 +57,7 @@ DEFAULT_LOCALE = re.search(r"export const DEFAULT_LOCALE = '([a-z]{2})'", _local
 PREFIXES = [l for l in LOCALES if l != DEFAULT_LOCALE]
 # Folders of pre-rendered pages and on-demand images: outside the game's first-load budget. The language
 # folders hold nothing but pre-rendered pages.
-OFF_BUDGET = {'flags', 'icons', 'og', 'countries', 'lists', 'compare', 'languages', 'currencies', 'organisations', 'learn', 'atlas', 'play', 'higher-or-lower', 'entitymap', *PREFIXES}
+OFF_BUDGET = {'regions', 'flags', 'icons', 'og', 'countries', 'lists', 'compare', 'languages', 'currencies', 'organisations', 'learn', 'atlas', 'play', 'higher-or-lower', 'entitymap', *PREFIXES}
 # The EntityMap files at the root are read by crawlers, never by the game: outside its first-load budget too.
 OFF_BUDGET_FILES = {'entitymap.json', 'entitymap.html', 'entitymap.css'}
 # Reference pages (tools/reference): linked from the country pages, present only once that generator has run.

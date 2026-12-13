@@ -381,6 +381,151 @@ img { display: block; max-width: 100%; height: auto; }
   .map text { stroke-width: 5px; }
 }
 
+/* One spread above the table: title and quizzes face the complete relief map. */
+.region-page, .mast:has(+ .region-page) { max-width: 1376px; }
+.region-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 36fr) minmax(0, 64fr);
+  grid-template-areas: "title map" "play map";
+  gap: 28px clamp(36px, 5vw, 80px);
+  align-items: center;
+  margin: 20px 0 42px;
+}
+.region-intro .title { grid-area: title; align-self: end; container-type: inline-size; }
+.region-intro .crumbs { margin-bottom: 24px; }
+.region-intro .crumbs li:last-child { color: var(--overprint-deep); }
+.region-intro h1 {
+  font-size: clamp(32px, 16cqw, 74px);
+  font-weight: 780;
+  letter-spacing: .035em;
+}
+.region-intro h1.long-name { font-size: 13cqw; font-stretch: 112%; }
+.region-intro .deck { max-width: 34ch; font-size: clamp(18px, 1.65vw, 24px); text-wrap: pretty; }
+.region-play { grid-area: play; align-self: start; }
+.region-intro svg:not(.map) {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.region-play .actions { gap: 12px; }
+.region-play .btn {
+  gap: 14px;
+  min-height: 60px;
+  padding-inline: 20px;
+  font-size: 18px;
+  font-weight: 680;
+  font-stretch: 98%;
+  text-transform: none;
+  letter-spacing: 0;
+  text-align: left;
+  justify-content: flex-start;
+}
+.region-play .btn > :last-child { margin-left: auto; }
+.region-play .btn > svg:first-child { width: 24px; height: 24px; }
+.region-play .btn--go svg:first-child { fill: currentColor; }
+.sample-flags { display: flex; align-items: center; flex: none; padding-left: 8px; }
+.sample-flags img { border: 1px solid var(--hair); outline: 2px solid var(--card); margin-left: -3px; }
+.sample-flags img:nth-child(2) { z-index: 1; transform: translateY(-2px); }
+.sample-flags img:first-child { transform: rotate(-10deg); }
+.sample-flags img:last-child { transform: rotate(10deg); }
+.region-play nav { display: flex; flex-wrap: wrap; column-gap: 24px; margin-top: 12px; }
+.region-play nav a, .region-intro figcaption > a, .region-intro label, .region-intro summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font: 620 15px/1.2 var(--sans);
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+.region-play nav svg:not(.map) { width: 15px; height: 15px; }
+.region-play nav a:hover, .region-intro figcaption :is(a, summary, label):hover { color: var(--overprint-deep); }
+.region-intro .figure {
+  grid-area: map;
+  position: relative;
+  margin: 4px;
+  border: 1px solid var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: 3px;
+  background: var(--card);
+}
+.region-intro .frame { margin: 0; border: 0; outline: 0; border-bottom: 1px solid var(--ink); }
+.region-intro .m-grp { fill: url(#r-relief) #d6dcc7; }
+.region-intro .m-l--g { fill: var(--ink); font-weight: 700; letter-spacing: .09em; }
+.region-intro .m-l--n:not(.m-l--sm) { font-size: 20px; }
+.region-intro .m-in { filter: none; }
+.region-intro .map :is(.m-bd, .m-coast, .m-w, .m-l--o, .m-sb) { pointer-events: none; }
+.region-intro .map a { cursor: pointer; text-decoration: none; }
+.region-intro .map .m-ring { pointer-events: all; }
+.region-intro .map a:hover :is(.m-grp, .m-ring) { fill: #efb4d2; stroke: var(--overprint-deep); stroke-width: 2; }
+.region-intro .map a:hover .m-l { fill: var(--overprint-deep); }
+.region-intro .figure:has(input:not(:checked)) .m-l { display: none; }
+.region-intro figcaption {
+  max-width: none;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding-left: 16px;
+  gap: 16px;
+}
+.region-intro input { width: 18px; height: 18px; margin: 0; accent-color: var(--overprint); cursor: pointer; }
+.region-intro figcaption > a { margin-left: auto; }
+.region-intro summary { justify-content: center; width: 48px; border-left: 1px solid var(--hair); list-style: none; }
+.region-intro summary::-webkit-details-marker { display: none; }
+.region-intro details[open] summary { color: var(--overprint-deep); background: var(--overprint-soft); }
+.region-intro details p {
+  position: absolute;
+  inset: auto -1px 44px;
+  border: 1px solid var(--ink);
+  padding: 14px 18px;
+  background: var(--card);
+  color: var(--ink-2);
+  margin: 0;
+}
+.region-content { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 42px clamp(36px, 5vw, 80px); }
+.region-content .prose p { font-size: 16px; }
+@media (min-width: 1080px) and (min-height: 760px) {
+  .region-content .prose { align-self: start; position: sticky; top: var(--inner); }
+}
+.region-content .measure { grid-column: 1 / -1; max-width: none; }
+.region-content .more { grid-template-columns: 1.3fr 1fr 1fr; gap: 32px; }
+@media (min-width: 881px) and (max-width: 1120px) {
+  .region-intro { gap: 18px 28px; }
+  .region-intro .crumbs { margin-bottom: 14px; }
+  .region-play .btn { min-height: 50px; font-size: 16px; padding-inline: 12px; gap: 8px; }
+  .region-play nav { column-gap: 14px; margin-top: 4px; }
+  .region-play nav a { font-size: 13px; }
+  .sample-flags img { width: 22px; }
+}
+@media (max-width: 880px) {
+  .region-intro, .region-content, .region-content .more { grid-template-columns: minmax(0, 1fr); }
+  .region-intro { grid-template-areas: "title" "map" "play"; margin: 0 0 24px; gap: 16px; }
+  .region-intro .crumbs { margin-bottom: 12px; }
+  .region-intro .title h1 { font-size: clamp(32px, 12cqw, 52px); }
+  .region-intro .deck { margin-top: 5px; font-size: 17px; max-width: none; }
+  .region-intro figcaption { padding-left: 10px; gap: 8px; }
+  .region-intro figcaption > a, .region-intro label { font-size: 13px; gap: 6px; }
+  .region-intro summary { width: 44px; }
+  .region-play .actions { gap: 8px; }
+  .region-play .btn { font-size: 16px; min-height: 50px; padding-inline: 14px; gap: 10px; }
+  .region-play nav { justify-content: space-between; margin-top: 2px; column-gap: 10px; }
+  .region-play nav a { font-size: 14px; }
+  .region-content { gap: 28px; }
+}
+@media (max-width: 640px) {
+  .region-intro .m-l--n:not(.m-l--sm) { font-size: 26px; }
+  .region-intro .m-l--g { font-stretch: 96%; letter-spacing: .045em; }
+}
+@media (max-width: 370px) {
+  .region-intro figcaption > a svg, .sample-flags { display: none; }
+}
+
 /* ---------- Prose ---------- */
 
 .prose p { margin: 0; font-size: 17px; line-height: 1.62; }

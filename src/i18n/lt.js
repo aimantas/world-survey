@@ -219,7 +219,7 @@ export default {
   'home.right': '{date} · Nr. {number}',
   'home.h1': 'Geografijos žaidimas: išžvalgyk pasaulį',
   'home.daily.done': 'Šiandien įveikta: {score} / {max}',
-  'home.daily.blurb': 'Penki raundai, šiandien visiems tie patys.',
+  'home.daily.blurb': 'Penki raundai apie šalis, vėliavas ir sostines.',
   'home.week.none': 'Serijos dar nėra',
   'home.week.days': ({ days }) => streakOf(days),
   'home.week.keep': ({ days }) => `${streakOf(days)} · žaisk šiandien, kad jos neprarastum`,

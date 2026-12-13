@@ -233,7 +233,7 @@ export default {
   'home.right': '{date} · nº {number}',
   'home.h1': 'Jeu de géographie\u00a0: arpentez le monde',
   'home.daily.done': 'Fait aujourd’hui\u00a0: {score} / {max}',
-  'home.daily.blurb': 'Cinq manches, les mêmes pour tous aujourd’hui.',
+  'home.daily.blurb': 'Cinq manches sur les pays, les drapeaux et les capitales.',
   'home.week.none': 'Pas encore de série',
   'home.week.days': ({ days }) => `Série de ${days} ${many(days) ? 'jours' : 'jour'}`,
   'home.week.keep': ({ days }) => `Série de ${days} ${many(days) ? 'jours' : 'jour'} · jouez aujourd’hui pour la garder`,

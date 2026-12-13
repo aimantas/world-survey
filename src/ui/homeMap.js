@@ -21,6 +21,7 @@ export function homeMap({ data, globe }) {
       if (!src) return;
       const flag = document.createElement('img');
       flag.alt = '';
+      flag.addEventListener('error', () => flag.remove(), { once: true });
       flag.src = src;
       flag.style[side ? 'right' : 'left'] = edge + '%';
       flag.style.setProperty('--flag-size', width + 'px');

@@ -665,6 +665,8 @@ export const regionRank = 'Where its countries rank';
 export const regionCompare = 'Compare neighbours';
 export const regionsLabel = 'Regions';
 export const regionOthers = 'Other regions';
+export const regionMapNames = 'Country names';
+export const regionMapInfo = 'Map details';
 export const regionOpenAtlas = 'Open the atlas';
 // { place }: the name of a region's country list in JSON-LD and in the site map.
 export const countriesOf = ({ place }) => `Countries of ${place.regionName}`;

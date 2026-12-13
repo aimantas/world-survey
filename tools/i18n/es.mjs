@@ -586,6 +586,8 @@ export const regionRank = 'Qué puesto ocupan sus países';
 export const regionCompare = 'Compara países vecinos';
 export const regionsLabel = 'Regiones';
 export const regionOthers = 'Otras regiones';
+export const regionMapNames = 'Nombres de países';
+export const regionMapInfo = 'Detalles del mapa';
 export const regionOpenAtlas = 'Abrir el atlas';
 export const countriesOf = ({ place }) => `Países ${deRegion(place)}`;
 export const countriesOfThe = ({ place }) => `Países ${deRegion(place)}`;

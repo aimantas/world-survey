@@ -382,11 +382,14 @@ async function verifyLocale(locale) {
     const h = locale === DEFAULT_LOCALE ? own : own.split(` href="/${locale}/`).join(' href="/').split(`${SITE}/${locale}/`).join(`${SITE}/`);
     if (locale !== DEFAULT_LOCALE && localizeLinks(h, locale) !== own) lfail(`${p.url}: its links are not the unprefixed page with /${locale}/ added`);
 
-    const title = unesc(attr(h, /<title>([^<]*)<\/title>/));
+    // Inline SVG titles name maps and country links. Only HTML titles count toward the page title.
+    const htmlOnly = h.replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi, '');
+    const pageTitles = htmlOnly.match(/<title\b[^>]*>/gi) ?? [];
+    const title = unesc(attr(htmlOnly.split('</head>', 1)[0], /<title>([^<]*)<\/title>/));
     const desc = unesc(attr(h, /<meta name="description" content="([^"]*)"/));
     if (!title) lfail(`${p.url}: no title`);
     if (!desc) lfail(`${p.url}: no description`);
-    if ((h.match(/<title>/g) ?? []).length !== 1) lfail(`${p.url}: ${(h.match(/<title>/g) ?? []).length} title tags`);
+    if (pageTitles.length !== 1) lfail(`${p.url}: ${pageTitles.length} title tags`);
     if ((h.match(/<meta name="description"/g) ?? []).length !== 1) lfail(`${p.url}: description tag count`);
     if ((h.match(/<link rel="canonical"/g) ?? []).length !== 1) lfail(`${p.url}: canonical tag count`);
     const robots = attr(h, /<meta name="robots" content="([^"]*)"/);

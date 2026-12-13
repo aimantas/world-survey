@@ -582,6 +582,8 @@ export const regionRank = 'Šalių vietos reitinguose';
 export const regionCompare = 'Palygink kaimynes';
 export const regionsLabel = 'Regionai';
 export const regionOthers = 'Kiti regionai';
+export const regionMapNames = 'Šalių pavadinimai';
+export const regionMapInfo = 'Apie žemėlapį';
 export const regionOpenAtlas = 'Atidaryk atlasą';
 export const countriesOf = ({ place }) => `${reg(place, 'gen')} šalys`;
 export const countriesOfThe = ({ place }) => `${reg(place, 'gen')} šalys`;

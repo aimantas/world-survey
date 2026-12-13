@@ -701,6 +701,8 @@ export const regionRank = 'Ses pays dans les classements';
 export const regionCompare = 'Comparer des voisins';
 export const regionsLabel = 'Régions';
 export const regionOthers = 'Autres régions';
+export const regionMapNames = 'Noms des pays';
+export const regionMapInfo = 'Détails de la carte';
 export const regionOpenAtlas = 'Ouvrir l’atlas';
 // { place }: the name of a region's country list in JSON-LD and in the site map.
 export const countriesOf = ({ place }) => `Pays ${ofRegion(place)}`;

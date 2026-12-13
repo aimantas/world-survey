@@ -572,6 +572,8 @@ export const regionRank = 'Die Länder in den Ranglisten';
 export const regionCompare = 'Nachbarn vergleichen';
 export const regionsLabel = 'Regionen';
 export const regionOthers = 'Andere Regionen';
+export const regionMapNames = 'Ländernamen';
+export const regionMapInfo = 'Kartendetails';
 export const regionOpenAtlas = 'Atlas öffnen';
 export const countriesOf = ({ place }) => `Länder ${ofRegion(place)}`;
 export const countriesOfThe = ({ place }) => `Länder ${ofRegion(place)}`;

@@ -67,7 +67,7 @@ export function showHome(app, { turn = true } = {}) {
     return v ? tHtml('common.best', { score: fmt(v) }) : '';
   };
 
-const streak = progress.streak();
+  const streak = progress.streak();
   const weekLabel = streak.current ? tEsc(streak.playedToday ? 'home.week.days' : 'home.week.keep', { days: streak.current }) : tEsc('home.week.start');
   const week = s.stats.games ? `${streak.current ? `<span class="week-count">${tHtml('home.week.days', { days: streak.current })}</span>` : ''}
     <span class="week__days" role="img" aria-label="${weekLabel}" title="${weekLabel}">
@@ -90,15 +90,16 @@ const streak = progress.streak();
     body: `
       <section class="daily-entry">
         <h1 class="sr-only">${tHtml('home.h1')}</h1>
+        <img class="summit" src="/assets/expedition.webp" alt="" width="560" height="560">
         <div>
-          <h2>${tHtml('mode.daily.name')}</h2>
+          <h2 id="daily-title">${tHtml('mode.daily.name')}</h2>
           ${done
             ? `<p class="expedition__done">${tHtml('home.daily.done', { score: fmt(done.score), max: fmt(5000) })}</p>`
             : `<p>${tHtml('home.daily.blurb')}</p>`}
         </div>
         ${done
           ? `<button class="btn" type="button" data-action="share-daily" aria-label="${tEsc('common.shareResult')}">${icon.share}<span>${tHtml('common.shareResult')}</span></button>`
-          : `<button class="btn btn--primary" type="button" data-action="daily">${tHtml('common.start')}${icon.next}</button>`}
+          : `<button class="btn btn--primary" type="button" data-action="daily" id="start-daily" aria-labelledby="start-daily daily-title">${tHtml('common.start')}${icon.next}</button>`}
       </section>
 
       <section class="game-index" aria-labelledby="games-title">

@@ -31,29 +31,44 @@ const stage = $('#globe-stage');
 localiseShell();
 const languagePicker = initLanguagePicker();
 
-panel.keepIntro(document.querySelector('#panel .seo-shell'));
-panel.render({
-  left: panel.introTitle() || tHtml('shell.wordmark'),
-  right: tHtml('boot.right'),
-  body: `<p class="lede">${tHtml('boot.loading')}</p>`,
-  turn: false,
-  hold: true,
-});
+// While the globe loads, the page stays as it was pre-rendered (its heading, introduction and links), with one
+// status line under the heading. A search engine that renders the page before the globe is ready, or in a
+// browser where it cannot start, still reads the whole page instead of a loading or error screen.
+const shell = document.querySelector('#panel .seo-shell');
+const openingHome = shell && panel.el.dataset.tone === 'home';
+panel.keepIntro(shell);
+const bootStatus = (html) => {
+  const old = document.querySelector('#panel .boot-status');
+  if (old) old.outerHTML = html;
+  else shell.querySelector('h1').insertAdjacentHTML('afterend', html);
+};
+if (shell?.querySelector('h1')) {
+  bootStatus(`<p class="hint boot-status" role="status">${tHtml('boot.loading')}</p>`);
+} else {
+  panel.render({
+    left: panel.introTitle() || tHtml('shell.wordmark'),
+    right: tHtml('boot.right'),
+    body: `<p class="lede">${tHtml('boot.loading')}</p>`,
+    turn: false,
+    hold: true,
+  });
+}
 
 let data;
 let globe;
 try {
   data = await loadData();
-  globe = new Globe(stage, { data, quality: 'auto', assetBase: '/', text: t, nameOf: countryName });
+  globe = new Globe(stage, { data, quality: 'auto', assetBase: '/', text: t, nameOf: countryName, intro: !openingHome });
   await globe.ready;
 } catch (err) {
   console.error(err);
   $('#globe-fallback').hidden = false;
-  panel.render({
-    left: panel.introTitle() || tHtml('shell.wordmark'),
-    right: tHtml('boot.failed.right'),
-    body: `<p class="verdict">${tHtml(data ? 'boot.failed.globe' : 'boot.failed.data')}</p><p class="hint">${tHtml('boot.failed.hint')}</p>`,
-  });
+  const failed = `<p class="verdict">${tHtml(data ? 'boot.failed.globe' : 'boot.failed.data')}</p><p class="hint">${tHtml('boot.failed.hint')}</p>`;
+  if (document.querySelector('#panel .seo-shell h1')) {
+    bootStatus(`<div class="boot-status" role="status">${failed}</div>`);
+  } else {
+    panel.render({ left: panel.introTitle() || tHtml('shell.wordmark'), right: tHtml('boot.failed.right'), body: failed });
+  }
   throw err;
 }
 
@@ -147,7 +162,13 @@ function switchUnits() {
 unitsBtn?.addEventListener('click', switchUnits);
 syncUnits();
 
-panel.onResize((offset) => globe.setViewOffset?.(offset));
+// The home poster already shows the fitted globe. Replace it in place, then
+// keep the normal camera transitions when moving from one screen to another.
+let firstFit = !!openingHome;
+panel.onResize((offset) => {
+  globe.setViewOffset(offset, { animate: !firstFit });
+  firstFit = false;
+});
 
 // Hover cursor
 globe.on('hover', ({ iso3 }) => {
@@ -306,7 +327,7 @@ function route(force = false) {
   } else if (r.view === 'about') {
     showAbout(app);
   } else {
-    active = showHome(app);
+    active = showHome(app, { turn: !shell?.isConnected });
   }
 }
 

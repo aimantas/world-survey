@@ -72,7 +72,8 @@ const BUILD_DATE = (process.env.SOURCE_DATE_EPOCH ? new Date(Number(process.env.
 // ---------- Inputs ----------
 const shellFile = path.join(OUT, 'index.html');
 if (!(await exists(shellFile))) fail(`${shellFile} not found; run after build.py has copied the game`);
-const SHELL = await readFile(shellFile, 'utf8');
+// A repeat run may be reading the generated home page as its template.
+const SHELL = (await readFile(shellFile, 'utf8')).replace('id="panel" data-tone="home"', 'id="panel"');
 const cj = await readJson(path.join(ROOT, 'data/countries.json'));
 const encDoc = await readJson(path.join(ROOT, 'data/encyclopedia.json'));
 const factsDoc = await readJson(path.join(ROOT, 'data/facts.json'));
@@ -451,6 +452,8 @@ async function buildLocale(locale, entries) {
     for (const rx of MANAGED_HEAD) h = sub(h, rx, () => '');
     h = sub(h, '\u0000HEAD\u0000', () => headBlock(page));
     h = sub(h, MAIN, (_, open, inner, close) => `${open}${shellBlock(page)}${inner.replace(OLD_BLOCK, '').trim()}${close}`);
+    // Reserve the home sheet's space before the first module or WebGL frame.
+    if (page.path === '/') h = h.replace('id="panel"', 'id="panel" data-tone="home"');
     h = localizeLinks(h, locale);
     if (!page.noindex) h = sub(h, /(<link rel="canonical" href="[^"]*">\n)/, (m) => `${m}${hreflangTags(page.path)}\n`);
     return setPicker(h, page.path, locale);

@@ -48,7 +48,7 @@ function ghostOut() {
 
 export const panel = {
   el,
-  render({ left = '', right = '', back = null, body = '', cells = null, focus = false, turn = true, tone = '', heading = 'head', hold = false }) {
+  render({ left = '', right = '', back = null, body = '', cells = null, track = '', focus = false, turn = true, tone = '', heading = 'head', hold = false }) {
     if (turn) ghostOut();
     // hold: keep the block at its present height (the loading screen, drawn over the pre-rendered
     // introduction). Without it the block would shrink to one line and grow back when the first screen is
@@ -60,6 +60,7 @@ export const panel = {
     const head = heading === 'head' ? `<h1 class="tb-head__title">${label}</h1>` : label;
     el.innerHTML = `
       <header class="tb-head">${head}<span class="tb-head__right">${right}</span></header>
+      ${track}
       <div class="tb-body">${body}</div>
       ${cells ? `<dl class="tb-cells">${cells.map((c) => `<div class="tb-cell"><dt>${c.label}</dt><dd id="${c.id}">${c.value}</dd></div>`).join('')}</dl>` : ''}
       ${noteHtml()}`;
@@ -88,7 +89,9 @@ export const panel = {
   // Keep the pre-rendered introduction of this address (call before the first render).
   keepIntro(shell) {
     if (!shell) return;
-    const html = [...shell.children].filter((n) => n.tagName === 'P').map((n) => n.outerHTML).join('');
+    // Everything but the heading: the introduction and the lists of links under it, so the page keeps the
+    // links it was pre-rendered with once a screen replaces it.
+    const html = [...shell.children].filter((n) => n.tagName !== 'H1' && !n.classList.contains('boot-status')).map((n) => n.outerHTML).join('');
     const title = shell.querySelector('h1')?.textContent.trim() || '';
     note = html || title ? { path: barePath(), html, title } : null;
   },

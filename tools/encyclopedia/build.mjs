@@ -22,6 +22,7 @@ import { readFile, writeFile, mkdir, copyFile, readdir, rm, stat } from 'node:fs
 import path from 'node:path';
 import { ROOT, CACHE, SITE, REGIONS, MIN_RANK_YEAR, slug, esc } from './lib.mjs';
 import { createMapper } from './map.mjs';
+import { writeRegionRelief } from './relief.mjs';
 import { makeProse, makeQuestions, fromBottom, isSarPair } from './prose.mjs';
 import { speculationTagFor } from './speculation.mjs';
 import { buildRoutes, regionSlug as routeRegionSlug } from '../../src/routes.js';
@@ -201,13 +202,16 @@ const ogImages = new Set((await exists(ogDir)) ? (await readdir(ogDir)).filter((
 // ---------- Shared chrome ----------
 const WORDMARK = `<a class="wordmark" href="/" aria-label="${esc(T.wordmarkLabel)}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12.5"/><path d="M3.5 16h25M16 3.5c-4 3.6-6 7.8-6 12.5s2 8.9 6 12.5M16 3.5c4 3.6 6 7.8 6 12.5s-2 8.9-6 12.5"/><path class="tri" d="M16 11.5l3.6 6.3h-7.2z"/></svg><span>${esc(T.siteName)}</span></a>`;
 const ICON = {
+  next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg>',
+  down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17M5 13l7 7 7-7"/></svg>',
+  info: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></svg>',
   globe: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-2.8 2.4-4.2 5.2-4.2 8.5s1.4 6.1 4.2 8.5M12 3.5c2.8 2.4 4.2 5.2 4.2 8.5s-1.4 6.1-4.2 8.5"/></svg>',
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5l11 6.5-11 6.5z"/></svg>',
   flag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 21V4M5.5 4.5h12l-2.5 4 2.5 4h-12"/></svg>',
 };
 const speculationTag = speculationTagFor(LOCALE);
 
-function head({ title, desc, url, jsonld, type = 'website', image = null }) {
+function head({ title, desc, url, jsonld, type = 'website', image = null, region = false }) {
   const ld = JSON.stringify(jsonld).replace(/</g, '\\u003c');
   // A page with its own share image says how big it is and what it shows; the rest share the site image.
   const og = image
@@ -244,7 +248,7 @@ ${tw}
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
 ${ENTITY_MAP_LINK}
 <link rel="preload" href="/assets/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="${stylesheetHref()}">
+<link rel="stylesheet" href="${stylesheetHref()}">${region ? '\n<style>@view-transition { navigation: none; }</style>' : ''}
 <script type="application/ld+json">${ld}</script>
 ${speculationTag}
 <script src="/assets/analytics.js" defer></script>
@@ -584,11 +588,13 @@ ${colophon}`;
 }
 
 // ---------- Region page ----------
-function regionPage(region, mapper) {
+async function regionPage(region, mapper) {
   const members = sov.filter((c) => c.region === region);
   const where = regionPlace(region, L);
   const url = regionUrl(region);
-  const map = mapper.regionMap(region, members);
+  const relief = `regions/${regionSlug(region)}.webp`;
+  const map = mapper.regionMap(region, members, `/assets/${relief}`);
+  if (IS_DEFAULT) await writeRegionRelief(path.join(OUT, 'assets', relief), map);
   const byArea = [...members].sort((a, b) => b.area - a.area);
   const withPop = members.filter((c) => c.population != null && c.populationYear >= MIN_RANK_YEAR).sort((a, b) => b.population - a.population);
   const landlocked = members.filter((c) => c.landlocked), islands = members.filter((c) => c.island);
@@ -622,21 +628,45 @@ function regionPage(region, mapper) {
     ],
   };
   const centre = point([map.centre[1], map.centre[0]]);
+  // Mix distinct silhouettes, crosses, stripes and colours at thumbnail size.
+  const examples = {
+    Europe: ['FRA', 'SWE', 'ITA'], Africa: ['KEN', 'ZAF', 'TUN'], Asia: ['JPN', 'IND', 'KOR'],
+    Americas: ['BRA', 'CAN', 'ARG'], Oceania: ['AUS', 'PNG', 'FJI'],
+  };
+  const flags = examples[region].map((iso) => `<img src="${flagUrl(all.get(iso))}" width="28" height="21" alt="">`).join('');
+  const allLabel = esc(T.allCountries({ n: members.length }));
   const body = `
 ${mast(url)}
-<main class="page">
+<main class="page region-page">
+<div class="region-intro">
+<header class="title">
 ${crumbs(crumbItems)}
-<header class="block title">
-<div class="tb-head"><span>${esc(T.regionSheet({ n: members.length }))}</span><span>${centre}</span></div>
-<div class="tb-body"><h1>${esc(where.regionName)}</h1><p class="deck">${esc(T.regionDeck({ place: where, n: members.length }))}</p></div>
+<h1${where.regionName.length > 6 ? ' class="long-name"' : ''}>${esc(where.regionName)}</h1>
+<p class="deck">${esc(T.regionDeck({ place: where, n: members.length }))}</p>
 </header>
-<div class="grid">
-<figure class="figure wide" id="map"><div class="frame">${map.svg}</div><figcaption>${T.regionMapCaption({ place: where, n: members.length, centre })}</figcaption></figure>
-<section class="prose measure">${p.map((x, k) => `<p${k === 0 ? ' class="lead"' : ''}>${x}</p>`).join('')}
-<div class="actions actions--after"><a class="btn btn--go" href="${quizUrl('find', region)}">${ICON.play}${esc(routeH1(quizUrl('find', region)))}</a><div class="btn-pair"><a class="btn" href="${quizUrl('flagquiz', region)}">${ICON.flag}${esc(routeH1(quizUrl('flagquiz', region)))}</a><a class="btn" href="/atlas/">${ICON.globe}${esc(T.regionOpenAtlas)}</a></div></div></section>
-<section class="section measure" id="list"><h2>${esc(T.allCountries({ n: members.length }))} <small>${esc(T.sortAZ)}</small></h2>
+<figure class="figure" id="map">
+<div class="frame" id="region-sheet">${map.svg}</div>
+<figcaption>
+<label><input type="checkbox" checked aria-controls="region-sheet">${esc(T.regionMapNames)}</label>
+<a href="/atlas/">${ICON.globe}${esc(T.regionOpenAtlas)}</a>
+<details><summary aria-label="${esc(T.regionMapInfo)}" title="${esc(T.regionMapInfo)}">${ICON.info}</summary>
+<p>${T.regionMapCaption({ place: where, n: members.length, centre })}</p></details>
+</figcaption>
+</figure>
+<div class="region-play">
+<div class="actions">
+<a class="btn btn--go" href="${quizUrl('find', region)}">${ICON.play}<span>${esc(routeH1(quizUrl('find', region)))}</span>${ICON.next}</a>
+<a class="btn" href="${quizUrl('flagquiz', region)}">${ICON.flag}<span>${esc(routeH1(quizUrl('flagquiz', region)))}</span><span class="sample-flags">${flags}</span></a>
+</div>
+<nav aria-label="${esc(where.regionName)}"><a href="#list">${allLabel}${ICON.down}</a><a href="#learn">${esc(T.regionLearnHeading)}${ICON.down}</a></nav>
+</div>
+</div>
+<div class="region-content">
+<section class="section" id="list"><h2>${allLabel} <small>${esc(T.sortAZ)}</small></h2>
 <div class="table-wrap"><table class="ruled ctable"><thead><tr><th scope="col" class="flagcell"><span class="sr-only">${esc(T.colFlag)}</span></th><th scope="col" aria-sort="ascending" data-sort-type="text">${esc(T.colCountry)}<span class="src">${esc(T.labelCapital)}</span></th><th scope="col" class="r" data-sort-type="number">${esc(T.labelPopulation)}</th><th scope="col" class="r" data-sort-type="number">${esc(T.colAreaKm2)}</th></tr></thead><tbody>${rows}</tbody>
 <caption>${esc(T.regionTableCaption)}</caption></table></div></section>
+<aside><section class="prose measure"><h2 class="h2">${esc(T.regionSheet({ n: members.length }))}</h2>
+${p.map((x, k) => `<p${k === 0 ? ' class="lead"' : ''}>${x}</p>`).join('')}</section></aside>
 <section class="section measure" id="learn"><h2>${esc(T.regionLearnHeading)} <small>${esc(T.regionLearnSub({ lessons: lessons.length, quizzes: quizzes.length }))}</small></h2><div class="more">
 <div><h3><a href="${learnUrl}">${esc(routeH1(learnUrl))}</a>${esc(T.regionLessons({ n: lessons.length }))}</h3><ol class="ranked lessons">${lessons.map((l) => `<li><a href="${l.path}">${esc(l.name)}</a><span class="sub">${T.regionLesson({ number: l.number, countries: lessonNames(l) })}</span></li>`).join('')}</ol></div>
 <div><h3>${esc(T.regionQuizzes)}</h3><ul class="regions">${quizzes.map(([u, t]) => `<li><a href="${u}">${esc(t)}</a></li>`).join('')}</ul></div>
@@ -646,7 +676,9 @@ ${crumbs(crumbItems)}
 </div>
 </main>
 ${colophon}`;
-  return { url, title, desc, html: head({ title, desc, url, jsonld }) + body };
+  // The primary actions leave the static atlas for WebGL. Use the game's
+  // immediate navigation so Chromium never starts a transition it must abort.
+  return { url, title, desc, html: head({ title, desc, url, jsonld, region: true }) + body };
 }
 
 // ---------- Index ----------
@@ -718,7 +750,10 @@ const mapper = createMapper(topo, countries, marine, {
 const pages = [];
 pages.push(indexPage());
 const urlsAll = ['/', '/countries/', ...REGIONS.map(regionUrl), ...[...sov].sort((a, b) => a.en.localeCompare(b.en, 'en')).map(countryUrl)];
-if (!ONLY.size) for (const r of REGIONS) pages.push(regionPage(r, mapper));
+if (!ONLY.size) {
+  if (IS_DEFAULT) await mkdir(path.join(OUT, 'assets/regions'), { recursive: true });
+  for (const r of REGIONS) pages.push(await regionPage(r, mapper));
+}
 sov.forEach((c, i) => { if (!ONLY.size || ONLY.has(c.iso3)) pages.push(countryPage(c, i, mapper)); });
 
 for (const p of pages) {

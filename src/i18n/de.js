@@ -222,7 +222,7 @@ export default {
   'home.right': '{date} · Nr. {number}',
   'home.h1': 'Geografiespiel: die Welt vermessen',
   'home.daily.done': 'Heute geschafft: {score} / {max}',
-  'home.daily.blurb': 'Fünf Runden, heute für alle dieselben.',
+  'home.daily.blurb': 'Fünf Runden zu Ländern, Flaggen und Hauptstädten.',
   'home.week.none': 'Noch keine Serie',
   'home.week.days': ({ days }) => daysStreak(days),
   'home.week.keep': ({ days }) => `${daysStreak(days)} · spiele heute, um sie zu halten`,
