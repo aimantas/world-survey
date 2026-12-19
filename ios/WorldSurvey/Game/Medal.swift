@@ -17,8 +17,8 @@ nonisolated struct Medal: Identifiable, Sendable {
         return false
     }
 
-    private static func finished(_ event: GameEvent) -> (rounds: Int, misses: Int, courseTotal: Int)? {
-        if case let .finish(rounds, misses, courseTotal) = event { return (rounds, misses, courseTotal) }
+    private static func finished(_ event: GameEvent) -> (rounds: Int, misses: Int, courseTotal: Int, endedEarly: Bool)? {
+        if case let .finish(rounds, misses, courseTotal, endedEarly) = event { return (rounds, misses, courseTotal, endedEarly) }
         return nil
     }
 
@@ -39,7 +39,7 @@ nonisolated struct Medal: Identifiable, Sendable {
             answered(e) { _, _, _, correct, ms, _, _ in correct && ms < 2000 }
         },
         Medal(id: "perfect", name: String(localized: "Clean sheet"), text: String(localized: "Finish a ten-round game without a miss."), symbol: "checkmark.seal.fill") { e, _, _ in
-            finished(e).map { $0.rounds >= 10 && $0.misses == 0 } ?? false
+            finished(e).map { $0.rounds >= 10 && $0.misses == 0 && !$0.endedEarly } ?? false
         },
         Medal(id: "pin25", name: String(localized: "Dead reckoning"), text: String(localized: "Pin a capital within 25 km."), symbol: "mappin.and.ellipse") { e, _, _ in
             answered(e) { kind, _, _, _, _, km, _ in kind == .capitalPin && (km ?? .infinity) <= 25 }

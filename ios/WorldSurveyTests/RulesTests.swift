@@ -226,7 +226,7 @@ struct RulesTests {
         state.mastery["LTU"] = 1
         defaults.set(try JSONEncoder().encode(state), forKey: "t")
         let store = ProgressStore(defaults: defaults, key: "t")
-        store.answer(iso3: "LTU", correct: false, ms: nil)
+        store.answer(iso3: "LTU", correct: false, ms: nil, kind: .find)
         #expect(store.state.mastery["LTU"] == 0)
         #expect(store.state.isSurveyed("LTU"))
     }
@@ -294,25 +294,26 @@ struct RulesTests {
         let defaults = UserDefaults(suiteName: "tests-\(UUID().uuidString)")!
         let store = ProgressStore(defaults: defaults, key: "t")
         let start = Date(timeIntervalSince1970: 1_800_000_000)
-        #expect(store.answer(iso3: "KEN", correct: true, ms: 1500, now: start).newlySurveyed)
-        #expect(!store.answer(iso3: "KEN", correct: true, ms: 1500, now: start).newlySurveyed)
-        #expect(store.state.mastery["KEN"] == 2)
-        store.answer(iso3: "PER", correct: false, ms: nil, now: start)
+        #expect(store.answer(iso3: "KEN", correct: true, ms: 1500, kind: .find, now: start).newlySurveyed)
+        #expect(!store.answer(iso3: "KEN", correct: true, ms: 1500, kind: .find, now: start).newlySurveyed)
+        // Twice in a moment is one step: the next one waits a day.
+        #expect(store.state.mastery["KEN"] == 1)
+        store.answer(iso3: "PER", correct: false, ms: nil, kind: .find, now: start)
         #expect(store.state.mastery["PER"] == 0)
         let kenya = Country.stub("KEN"), peru = Country.stub("PER")
-        // A fresh miss waits ten minutes; mastery 2 waits three days.
+        // A fresh miss waits ten minutes; the first step waits a day.
         #expect(store.due(in: [kenya, peru], now: start.addingTimeInterval(60)).isEmpty)
         #expect(store.due(in: [kenya, peru], now: start.addingTimeInterval(700)).map(\.iso3) == ["PER"])
-        #expect(store.due(in: [kenya, peru], now: start.addingTimeInterval(4 * 86400)).map(\.iso3) == ["PER", "KEN"])
+        #expect(store.due(in: [kenya, peru], now: start.addingTimeInterval(86400)).map(\.iso3) == ["PER", "KEN"])
         // Saved and read back.
-        #expect(ProgressStore(defaults: defaults, key: "t").state.mastery["KEN"] == 2)
-        store.answer(iso3: "PER", correct: true, ms: nil)
-        store.answer(iso3: "PER", correct: false, ms: nil)
+        #expect(ProgressStore(defaults: defaults, key: "t").state.mastery["KEN"] == 1)
+        store.answer(iso3: "PER", correct: true, ms: nil, kind: .find)
+        store.answer(iso3: "PER", correct: false, ms: nil, kind: .find)
         let reloaded = ProgressStore(defaults: defaults, key: "t")
         #expect(reloaded.state.mastery["PER"] == 0)
         #expect(reloaded.state.isSurveyed("PER"))
         #expect(reloaded.state.surveyedCount == 2)
-        #expect(!reloaded.answer(iso3: "PER", correct: true, ms: nil).newlySurveyed)
+        #expect(!reloaded.answer(iso3: "PER", correct: true, ms: nil, kind: .find).newlySurveyed)
     }
 
     /// A record saved before a setting existed must still load, with the new setting at its default.
@@ -349,6 +350,17 @@ struct RulesTests {
         let capitals = Questions.options(for: kenya, in: data.sovereign, rand: Rand(seed: 7), key: \.capital)
         #expect(Set(capitals.compactMap(\.capital)).count == 4)
     }
+
+    @Test func aMissLeavesTimeToReadTheCard() {
+        func delay(correct: Bool = true, last: Bool = false, on: Bool = true, voiceOver: Bool = false, largeText: Bool = false) -> TimeInterval? {
+            GameSession.autoNextDelay(correct: correct, isLastRound: last, isOn: on, voiceOver: voiceOver, veryLargeText: largeText)
+        }
+        #expect(delay() == 3 && delay(correct: false) == 8)
+        for correct in [true, false] {
+            #expect(delay(correct: correct, last: true) == nil && delay(correct: correct, on: false) == nil)
+            #expect(delay(correct: correct, voiceOver: true) == nil && delay(correct: correct, largeText: true) == nil)
+        }
+    }
 }
 
 extension Country {
@@ -359,17 +371,19 @@ extension Country {
 
 @MainActor
 struct GameAdTests {
-    @Test func onlyCompletedGamesCanShowAdsAndShortRunsHaveACooldown() {
+    @Test func adsWaitForTheThirdGameFiveAnswersAndACooldown() {
         var policy = GameBreak()
         let date = Date.now
-        #expect(!policy.allowsAd(mode: .find, answers: 0, now: date))
         for mode in [GameMode.lesson, .practice, .review] {
-            #expect(!policy.allowsAd(mode: mode, answers: 10, now: date))
+            #expect(!policy.allowsAd(mode: mode, answers: 10, games: 10, now: date))
         }
-        #expect(policy.allowsAd(mode: .survival, answers: 3, now: date))
-        policy.presented(at: date)
-        #expect(!policy.allowsAd(mode: .streak, answers: 1, now: date.addingTimeInterval(89)))
-        #expect(policy.allowsAd(mode: .daily, answers: 5, now: date.addingTimeInterval(90)))
+        #expect(!policy.allowsAd(mode: .find, answers: 10, games: 1, now: date))
+        #expect(!policy.allowsAd(mode: .find, answers: 10, games: 2, now: date))
+        #expect(policy.allowsAd(mode: .find, answers: 5, games: 3, now: date))
+        #expect(!policy.allowsAd(mode: .higherLower, answers: 4, games: 10, now: date))
+        policy.closed(at: date)
+        #expect(!policy.allowsAd(mode: .survival, answers: 8, games: 4, now: date.addingTimeInterval(89)))
+        #expect(policy.allowsAd(mode: .daily, answers: 5, games: 4, now: date.addingTimeInterval(90)))
     }
 
     @Test func bothIdentifiersMustMatchTheSamePublisher() {

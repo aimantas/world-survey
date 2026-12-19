@@ -5,12 +5,14 @@ struct Stamp: View {
     let text: String
     var color = Theme.surveyed
     var angle = -6.0
+    /// Sets a name of two words on two lines ("SENIOR / SURVEYOR").
+    var stacked = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var landed = false
 
     var body: some View {
-        Text(text)
+        Text(stacked ? text.replacing(" ", with: "\n", maxReplacements: 1) : text)
             .font(.system(.footnote, weight: .heavy).width(.expanded))
             .textCase(.uppercase)
             .tracking(2.4)

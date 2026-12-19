@@ -54,12 +54,8 @@ struct RootView: View {
                     if onboarded {
                         panel
                     } else {
-                        OnboardingPanel {
-                            model.feedback.play(.tap)
-                            onboarded = true
-                            model.select(.play)
-                        }
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        OnboardingPanel(finish: finishIntro, start: startSurveying)
+                        .transition(.rise(reduceMotion: reduceMotion))
                     }
                 }
                 .padding(.horizontal, 8)
@@ -67,7 +63,7 @@ struct RootView: View {
                 .frame(maxWidth: 560)
                 if model.screen == .home, onboarded {
                     HomeTabBar()
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .transition(.rise(reduceMotion: reduceMotion))
                 }
             }
         }
@@ -84,21 +80,37 @@ struct RootView: View {
         }
         .alert("Quit this game?", isPresented: showingGameExit, presenting: model.pendingGameExit) { destination in
             Button("Keep playing", role: .cancel) {}
-            Button("Quit game", role: .destructive) {
+            if model.canEndRun {
+                Button("End run and see report") { model.endRun() }
+            }
+            Button(model.canEndRun ? "Quit without saving" : "Quit game", role: .destructive) {
                 model.confirmGameExit(to: destination)
             }
         } message: { _ in
-            Text("You won’t be able to resume this game.")
-        }
-        // A sheet over the game, or leaving the app, keeps the card up until Next.
-        .onChange(of: model.sheet) {
-            if model.sheet != nil { model.session?.cancelAutoNext() }
-        }
-        .onChange(of: scenePhase) {
-            if scenePhase != .active {
-                model.feedback.stop()
-                model.session?.cancelAutoNext()
+            if model.canEndRun {
+                Text("End the run to keep its result.")
+            } else if model.exitKeepsDaily {
+                Text("Your answers are saved. Finish before the next expedition starts.")
+            } else {
+                Text("Countries you found stay on your map. This game’s score is not saved.")
             }
+        }
+        // A sheet over the game, or leaving the app, stops the question clock and keeps the card up until Next.
+        .onChange(of: model.sheet) {
+            model.globe.isCovered = model.sheet != nil
+            if model.sheet != nil { model.session?.pause(.sheet) } else { model.session?.resume(.sheet) }
+        }
+        .onChange(of: scenePhase, initial: true) {
+            model.globe.isActive = scenePhase == .active
+            if scenePhase == .active {
+                model.session?.resume(.away)
+            } else {
+                model.feedback.stop()
+                model.session?.pause(.away)
+            }
+        }
+        .task(id: scenePhase) {
+            if scenePhase == .active { await model.followClock() }
         }
         .environment(update)
         .task(id: canPresentAtHome) {
@@ -108,17 +120,34 @@ struct RootView: View {
         .task(id: canPresentAtHome) {
             guard canPresentAtHome else { return }
             await model.ads.prepare { !Task.isCancelled && canPresentAtHome }
-            if onboarded { model.gameCenter.start(progress: model.progress) }
+            guard !Task.isCancelled, canPresentAtHome else { return }
+            model.startGameCenter()
         }
         #if DEBUG
         .task {
             if UserDefaults.standard.bool(forKey: "wsShowOnboarding") { onboarded = false }
             if UserDefaults.standard.bool(forKey: "wsSkipOnboarding") || UserDefaults.standard.string(forKey: "wsDemo") != nil { onboarded = true }
+            if UserDefaults.standard.bool(forKey: "wsStartSurveying") {
+                try? await Task.sleep(for: .seconds(2))
+                startSurveying()
+            }
         }
         #endif
         .onChange(of: reduceMotion, initial: true) {
             model.globe.reduceMotion = reduceMotion
         }
+    }
+
+    private func finishIntro() {
+        model.feedback.play(.tap)
+        onboarded = true
+        model.select(.play)
+    }
+
+    /// The end of the intro: a first game with the region and level just chosen there.
+    private func startSurveying() {
+        finishIntro()
+        model.startMode(.find)
     }
 
     private var showingGameExit: Binding<Bool> {
@@ -146,17 +175,17 @@ struct RootView: View {
         case .play:
             if let session = model.session {
                 PlayPanel(session: session)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(.rise(reduceMotion: reduceMotion))
             }
         case .results:
             if let summary = model.session?.summary {
                 ResultsPanel(summary: summary)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(.rise(reduceMotion: reduceMotion))
             }
         case .lesson(let lesson):
             LessonPanel(lesson: lesson)
                 .id(lesson.slug)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .transition(.rise(reduceMotion: reduceMotion))
         }
     }
 }

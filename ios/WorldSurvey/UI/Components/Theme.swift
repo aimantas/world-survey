@@ -17,6 +17,9 @@ enum Theme {
     static let water = Color(red: 0.663, green: 0.824, blue: 0.894)
     static let waterInk = Color(red: 0.165, green: 0.408, blue: 0.576)
     static let amber = Color(red: 0.722, green: 0.525, blue: 0.043)
+    /// Amber and green for lettering: dark enough to read on card and on the soft green.
+    static let amberInk = Color(red: 0.55, green: 0.37, blue: 0)
+    static let surveyedInk = Color(red: 0.133, green: 0.325, blue: 0.165)
 
     static func grade(_ grade: Grade) -> Color {
         switch grade {

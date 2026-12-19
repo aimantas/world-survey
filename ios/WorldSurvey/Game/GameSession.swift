@@ -1,3 +1,4 @@
+import Accessibility
 import Foundation
 import Observation
 import UIKit
@@ -7,6 +8,8 @@ import UIKit
 @Observable
 final class GameSession {
     enum Phase { case asking, revealed, finished }
+    /// Why the question clock stands still.
+    enum Pause { case exitPrompt, sheet, away }
 
     let config: GameConfig
     private(set) var phase = Phase.asking
@@ -20,7 +23,8 @@ final class GameSession {
     /// Games with lives have no round limit.
     private(set) var total: Int?
     private(set) var askedAt = Date.now
-    private var exitPausedAt: Date?
+    private var pauses: Set<Pause> = []
+    private var pausedAt: Date?
     private(set) var summary: GameSummary?
     /// Medals unlocked by the last answer.
     private(set) var freshMedals: [Medal] = []
@@ -29,8 +33,8 @@ final class GameSession {
     /// When the reveal moves on to the next country by itself; nil when it waits for Next.
     private(set) var autoNextAt: Date?
 
-    /// How long the reveal stays up after an answer before the next country comes up on its own.
-    static let autoNextDelay: TimeInterval = 3
+    /// How long this card stays up, from the answer to `autoNextAt`.
+    private(set) var autoNextLength: TimeInterval = 3
     /// Called once the game ends, by a tap on Results or otherwise.
     @ObservationIgnored var onFinish: (() -> Void)?
 
@@ -70,15 +74,32 @@ final class GameSession {
     func start() {
         total = config.mode.scripted ? script.count : isEndless ? nil : config.mode.defaultRounds
         surveyedAtStart = progress.state.surveyedCount
+        restoreAnswers()
         globe.idleSpin = false
         globe.onPick = { [weak self] pick in self?.tapGlobe(pick) }
         globe.onUserInteraction = { [weak self] in self?.holdAutoNext() }
         advance()
     }
 
+    /// Today's expedition goes on where it was left: the script and its seeds give the same rounds,
+    /// and the saved answers fill them in.
+    private func restoreAnswers() {
+        for (i, answer) in config.answered.enumerated() {
+            guard let round = makeRound(number: i + 1) else { return }
+            let picked = answer.picked.flatMap { data.country($0) }
+            results.append(RoundResult(round: round, correct: answer.correct, points: answer.points, grade: answer.grade, ms: answer.ms, km: answer.km,
+                                       picked: picked, guess: answer.guess, timeBonus: answer.timeBonus, newlySurveyed: answer.newlySurveyed))
+            score += answer.points
+            streak = answer.correct ? streak + 1 : 0
+            bestStreak = max(bestStreak, streak)
+            if !answer.correct { misses += 1 }
+            if answer.newlySurveyed { surveyedAtStart -= 1 }
+        }
+    }
+
     /// Moves on from a reveal: the next question, or the results.
     func advance() {
-        guard exitPausedAt == nil else { return }
+        guard !pauses.contains(.exitPrompt) else { return }
         cancelAutoNext()
         guard phase != .finished else { return }
         if isLastRound {
@@ -96,6 +117,16 @@ final class GameSession {
         phase = .asking
         stageQuestion(next)
         askedAt = .now
+        if pausedAt != nil { pausedAt = askedAt }
+    }
+
+    /// Ends a run while it still has lives, and keeps its result like any finished run.
+    func endRun() {
+        guard isEndless, !results.isEmpty, phase != .finished else { return }
+        pauses = []
+        pausedAt = nil
+        cancelAutoNext()
+        finish(early: !isLastRound)
     }
 
     func quit() {
@@ -107,37 +138,51 @@ final class GameSession {
         globe.clear()
     }
 
-    /// An exit prompt stops the question clock. On a reveal it counts as a touch,
-    /// so even an immediate cancellation leaves the answer up until Next.
-    func pauseForExit(at now: Date = .now) {
-        guard exitPausedAt == nil else { return }
-        exitPausedAt = now
+    /// The clock stops with the first reason and runs again when the last one is gone. On a reveal a pause
+    /// counts as a touch, so even an immediate return leaves the answer up until Next.
+    func pause(_ reason: Pause, at now: Date = .now) {
+        guard pauses.insert(reason).inserted else { return }
+        if pausedAt == nil { pausedAt = now }
         cancelAutoNext()
     }
 
-    func resumeAfterExit(at now: Date = .now) {
-        guard let paused = exitPausedAt else { return }
+    func resume(_ reason: Pause, at now: Date = .now) {
+        guard pauses.remove(reason) != nil, pauses.isEmpty, let paused = pausedAt else { return }
         if phase == .asking { askedAt.addTimeInterval(max(0, now.timeIntervalSince(paused))) }
-        exitPausedAt = nil
+        pausedAt = nil
     }
 
+    func pauseForExit(at now: Date = .now) { pause(.exitPrompt, at: now) }
+    func resumeAfterExit(at now: Date = .now) { resume(.exitPrompt, at: now) }
+
     func elapsed(at now: Date) -> TimeInterval {
-        max(0, (exitPausedAt ?? now).timeIntervalSince(askedAt))
+        max(0, (pausedAt ?? now).timeIntervalSince(askedAt))
     }
 
     // MARK: - Auto next
 
-    /// Three seconds after an answer the next country comes up by itself. The last round never
-    /// does: the results wait for a tap. Off in Settings, and while VoiceOver is running, so the
-    /// card is never pulled away while it is being read.
-    private func scheduleAutoNext() {
+    /// How long the reveal stays up before the next country comes up by itself: three seconds after a right
+    /// answer, eight after a miss, when there is something to read. Nil when it waits for Next: on the last
+    /// round, with the setting off, and with VoiceOver or very large text, so the card is never pulled away
+    /// while it is being read.
+    static func autoNextDelay(correct: Bool, isLastRound: Bool, isOn: Bool, voiceOver: Bool, veryLargeText: Bool) -> TimeInterval? {
+        guard isOn, !isLastRound, !voiceOver, !veryLargeText else { return nil }
+        return correct ? 3 : 8
+    }
+
+    private func scheduleAutoNext(correct: Bool) {
         cancelAutoNext()
-        guard progress.settings.autoNext, !UIAccessibility.isVoiceOverRunning, !isLastRound else { return }
-        let deadline = Date.now.addingTimeInterval(Self.autoNextDelay)
+        guard pauses.isEmpty,
+              let delay = Self.autoNextDelay(correct: correct, isLastRound: isLastRound, isOn: progress.settings.autoNext,
+                                             voiceOver: UIAccessibility.isVoiceOverRunning,
+                                             veryLargeText: UIApplication.shared.preferredContentSizeCategory.isAccessibilityCategory)
+        else { return }
+        let deadline = Date.now.addingTimeInterval(delay)
         autoNextScheduled = .now
+        autoNextLength = delay
         autoNextAt = deadline
         autoNextTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(Self.autoNextDelay))
+            try? await Task.sleep(for: .seconds(delay))
             guard !Task.isCancelled, let self, self.phase == .revealed, self.autoNextAt == deadline else { return }
             self.advance()
         }
@@ -159,7 +204,8 @@ final class GameSession {
     // MARK: - Drawing rounds
 
     private func makeRound(number: Int) -> Round? {
-        if config.mode.scripted {
+        // A debug picture names its first country; otherwise only scripted games have a script.
+        if config.mode.scripted || script.indices.contains(number - 1) {
             guard script.indices.contains(number - 1) else { return nil }
             let item = script[number - 1]
             guard let country = data.country(item.iso3) else { return nil }
@@ -262,14 +308,16 @@ final class GameSession {
 
     /// A tap on the globe: a country for Find it and Flag hunt, a point for Capital pin.
     func tapGlobe(_ pick: GlobePick) {
-        guard exitPausedAt == nil, phase == .asking, let round else { return }
+        guard !pauses.contains(.exitPrompt), phase == .asking, let round else { return }
         switch round.kind {
         case .find, .flagHunt:
             let target = round.country
             // Small states count when their ring is under the finger, and the target wins a tie.
             let picked: Country? = (pick.country == target || pick.nearbyTiny.contains(target)) ? target : pick.country ?? pick.nearbyTiny.first
             guard let picked else {
-                nudge = String(localized: "That’s open water. Tap a country.")
+                let hint = String(localized: "That’s open water. Tap a country.")
+                nudge = hint
+                announce(hint)
                 feedback.play(.tap)
                 return
             }
@@ -290,15 +338,21 @@ final class GameSession {
     }
 
     func choose(_ option: Country) {
-        guard exitPausedAt == nil, phase == .asking, let round, !round.options.isEmpty else { return }
+        guard !pauses.contains(.exitPrompt), phase == .asking, let round, !round.options.isEmpty else { return }
         let ms = elapsedMs
         let correct = option == round.country
         let bonus = correct ? Scoring.timeBonus(ms: ms) : 0
         conclude(round, correct: correct, base: correct ? Scoring.roundMax + bonus : 0, ms: ms, km: nil, picked: option, guess: nil, timeBonus: bonus)
     }
 
+    /// "Show answer" in the map games: the round counts as a miss and the answer comes up.
+    func giveUp() {
+        guard !pauses.contains(.exitPrompt), phase == .asking, let round, round.kind.answersOnGlobe else { return }
+        conclude(round, correct: false, base: 0, ms: elapsedMs, km: nil, picked: nil, guess: nil, timeBonus: 0)
+    }
+
     func answerHigherLower(higher: Bool) {
-        guard exitPausedAt == nil, phase == .asking, let round, round.kind == .higherLower,
+        guard !pauses.contains(.exitPrompt), phase == .asking, let round, round.kind == .higherLower,
               let stat = round.stat, let other = round.other,
               let known = stat.value(other), let asked = stat.value(round.country)
         else { return }
@@ -337,19 +391,36 @@ final class GameSession {
 
         var newlySurveyed = false
         if !isHigherLower {
-            newlySurveyed = progress.answer(iso3: round.country.iso3, correct: correct, ms: correct ? ms : nil).newlySurveyed
+            newlySurveyed = progress.answer(iso3: round.country.iso3, correct: correct, ms: correct ? ms : nil, kind: round.kind).newlySurveyed
         }
         freshMedals = unlock(for: .answer(kind: round.kind, mode: config.mode, iso3: round.country.iso3, correct: correct, ms: ms, km: km, streak: streak))
 
         let result = RoundResult(round: round, correct: correct, points: points, grade: grade, ms: ms, km: km, picked: picked, guess: guess, timeBonus: correct ? timeBonus : 0, newlySurveyed: newlySurveyed)
         results.append(result)
+        saveDailyAttempt()
         lastResult = result
         nudge = nil
         phase = .revealed
         feedback.play(result.feedbackCue(livesRemaining: livesRemaining, isLast: isLastRound, earnedMedal: !freshMedals.isEmpty))
         globe.interactive = false
         stageReveal(result)
-        scheduleAutoNext()
+        announce(result.spoken(units: progress.units))
+        scheduleAutoNext(correct: correct)
+    }
+
+    /// VoiceOver says it at once, before it reads the card it moves to.
+    private func announce(_ text: String) {
+        var words = AttributedString(text)
+        words.accessibilitySpeechAnnouncementPriority = .high
+        AccessibilityNotification.Announcement(words).post()
+    }
+
+    private func saveDailyAttempt() {
+        guard config.mode == .daily, let date = config.dailyDate else { return }
+        progress.saveDailyAttempt(.init(date: date, answers: results.map { r in
+            .init(correct: r.correct, points: r.points, grade: r.grade, ms: r.ms, km: r.km, picked: r.picked?.iso3,
+                  guess: r.guess, timeBonus: r.timeBonus, newlySurveyed: r.newlySurveyed)
+        }))
     }
 
     private func unlock(for event: GameEvent) -> [Medal] {
@@ -359,7 +430,7 @@ final class GameSession {
         return earned
     }
 
-    private func finish() {
+    private func finish(early: Bool = false) {
         // Survival counts every correct answer across all three lives. Points still earn streak bonuses.
         let correctCount = results.count - misses
         let recordValue = config.mode == .survival ? correctCount : score
@@ -375,7 +446,7 @@ final class GameSession {
             let firstTries = results.filter { !$0.round.isRetry }
             lessonFirstTime = progress.finishLesson(slug: lesson.slug, right: firstTries.count { $0.correct }, total: firstTries.count)
         }
-        _ = unlock(for: .finish(rounds: results.count, misses: misses, courseTotal: data.lessons.count))
+        _ = unlock(for: .finish(rounds: results.count, misses: misses, courseTotal: data.lessons.count, endedEarly: early))
 
         let accuracy = results.isEmpty ? 0 : Double(correctCount) / Double(results.count)
         summary = GameSummary(
@@ -467,11 +538,15 @@ final class GameSession {
                 globe.fly(to: country)
             }
         case .capitalPin:
-            guard let capital = country.capitalPoint, let guess = result.guess else { return }
+            guard let capital = country.capitalPoint else { return }
             globe.dropPin(at: capital, style: .capital)
+            if let name = country.capital { globe.addLabel(name, at: capital, offset: CGPoint(x: 0, y: -20)) }
+            guard let guess = result.guess else {
+                globe.fly(to: country)
+                return
+            }
             globe.dropPin(at: guess, style: .guess)
             globe.drawArc(from: guess, to: capital, label: result.km.map { progress.units.format(km: $0) })
-            if let name = country.capital { globe.addLabel(name, at: capital, offset: CGPoint(x: 0, y: -20)) }
             globe.fly(toFit: [guess, capital], minRadius: 0.06)
         case .nameIt, .flagQuiz, .capitalQuiz:
             if round.kind == .capitalQuiz, let capital = country.capitalPoint {
@@ -485,13 +560,18 @@ final class GameSession {
 
     /// The results sheet shows the route: every country of the game, joined in the order played.
     private func stageRoute() {
+        #if DEBUG
+        let started = ContinuousClock.now
+        defer { NSLog("%@", "ROUTE \(results.count) rounds drawn in \(ContinuousClock.now - started)") }
+        #endif
         globe.clear()
         globe.setSurveyed(progress.state.surveyedCodes)
         var stops: [Country] = []
         for result in results where !stops.contains(result.round.country) { stops.append(result.round.country) }
         for (i, stop) in stops.enumerated() {
             let result = results.first { $0.round.country == stop }
-            globe.highlight(stop, style: result?.correct == true ? .correct : .wrong)
+            // Every fill is a picture of its own. A long run keeps to outlines, so the report comes up at once.
+            globe.highlight(stop, style: result?.correct == true ? .correct : .wrong, filled: stops.count <= 10)
             if i > 0 { globe.drawArc(from: stops[i - 1].label, to: stop.label) }
         }
         if stops.isEmpty {

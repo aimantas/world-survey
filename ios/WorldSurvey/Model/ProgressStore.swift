@@ -24,11 +24,25 @@ final class ProgressStore {
     init(defaults: UserDefaults = .standard, key: String = "world-survey:v1") {
         self.defaults = defaults
         self.key = key
-        if let data = defaults.data(forKey: key), let saved = try? JSONDecoder().decode(ProgressState.self, from: data) {
+        let data = defaults.data(forKey: key)
+        if let data, let saved = try? JSONDecoder().decode(ProgressState.self, from: data) {
             state = saved
         } else {
             state = ProgressState()
+            if let data { keepUnreadable(data) }
         }
+    }
+
+    /// The next save replaces the record, so one that cannot be read is put aside first.
+    private func keepUnreadable(_ data: Data) {
+        guard !unreadableKeys.contains(where: { defaults.data(forKey: $0) == data }) else { return }
+        var copy = "\(key):unreadable:\(Date.now.formatted(.iso8601))"
+        while defaults.object(forKey: copy) != nil { copy += "+" }
+        defaults.set(data, forKey: copy)
+    }
+
+    private var unreadableKeys: [String] {
+        defaults.dictionaryRepresentation().keys.filter { $0.hasPrefix("\(key):unreadable:") }
     }
 
     private func save() {
@@ -46,18 +60,34 @@ final class ProgressStore {
 
     var units: DistanceUnit { state.settings.units ?? .deviceDefault }
 
-    /// Record one answer. Mastery rises on a correct answer and drops on a miss.
+    private static let day: TimeInterval = 86400
+    /// How long each review step lasts: ten minutes after a miss, then one day, three days, two weeks.
+    private static let stepWaits: [TimeInterval] = [600, day, 3 * day, 14 * day]
+    /// An answer after a gap this long says whether the country was remembered.
+    private static let recallGap = 14 * day
+
+    /// Record one answer. A miss starts the review steps over. A right answer moves one step up once the
+    /// current step's wait has passed; practising earlier neither advances nor postpones the review.
     @discardableResult
-    func answer(iso3: String, correct: Bool, ms: Double?, now: Date = .now) -> AnswerOutcome {
+    func answer(iso3: String, correct: Bool, ms: Double?, kind: RoundKind, now: Date = .now) -> AnswerOutcome {
         let newlySurveyed = correct && !state.isSurveyed(iso3)
-        let before = state.mastery[iso3] ?? 0
+        let before = min(3, max(0, state.mastery[iso3] ?? 0))
+        if let last = state.seen[iso3]?.last, last > .distantPast {
+            let gap = now.timeIntervalSince(last)
+            if gap >= Self.recallGap {
+                state.recall.append(.init(iso3: iso3, date: now, gap: gap, correct: correct, kind: kind))
+            }
+        }
         // A mastery-only save still proves at least one previous correct answer.
         var seen = state.seen[iso3] ?? ProgressState.Seen(right: before > 0 ? 1 : 0)
+        // A step cannot have begun in the future: the phone's clock was moved back.
+        let began = min(seen.stepBegan, now)
+        let waited = now.timeIntervalSince(began) >= Self.stepWaits[before]
+        let after = !correct ? 0 : before == 0 ? 1 : waited ? min(3, before + 1) : before
+        seen.stepAt = !correct || before == 0 || waited ? now : began
         if correct { seen.right += 1 } else { seen.wrong += 1 }
         seen.last = now
         state.seen[iso3] = seen
-
-        let after = correct ? min(3, max(1, before + 1)) : max(0, before - 1)
         state.mastery[iso3] = after
         state.stats.answers += 1
         if correct {
@@ -83,6 +113,13 @@ final class ProgressStore {
 
     func saveDaily(date: String, entry: ProgressState.DailyEntry) {
         state.daily[date] = entry
+        state.dailyAttempt = nil
+        save()
+    }
+
+    /// Kept after every answer of the daily, so it can be continued.
+    func saveDailyAttempt(_ attempt: ProgressState.DailyAttempt) {
+        state.dailyAttempt = attempt
         save()
     }
 
@@ -105,21 +142,26 @@ final class ProgressStore {
 
     var streak: DayStreak { DayStreak(days: state.days) }
 
-    /// Review schedule: a country comes back sooner the less you know it.
-    /// Mastery 0 after a miss is due after ten minutes; then one day, three days, two weeks.
+    /// Review schedule: a country comes back sooner the less you know it, counted from when its step began.
     func due(in countries: [Country], now: Date = .now) -> [DueCountry] {
-        let day: TimeInterval = 86400
-        let waits: [TimeInterval] = [0, day, 3 * day, 14 * day]
         var out: [DueCountry] = []
         for c in countries {
             guard let seen = state.seen[c.iso3] else { continue }
             let mastery = min(3, max(0, state.mastery[c.iso3] ?? 0))
-            let overdue = now.timeIntervalSince(seen.last) - waits[mastery]
-            if overdue >= (mastery == 0 ? 600 : 0) {
-                out.append(DueCountry(iso3: c.iso3, mastery: mastery, overdue: overdue))
-            }
+            let overdue = now.timeIntervalSince(seen.stepBegan) - Self.stepWaits[mastery]
+            if overdue >= 0 { out.append(DueCountry(iso3: c.iso3, mastery: mastery, overdue: overdue)) }
         }
         return out.sorted { a, b in a.mastery != b.mastery ? a.mastery < b.mastery : a.overdue > b.overdue }
+    }
+
+    /// The countries of one review: least known first, with up to three places kept for the two-week
+    /// ones, which a long list of weak countries would otherwise crowd out.
+    func reviewSet(in countries: [Country], limit: Int = 10, now: Date = .now) -> [DueCountry] {
+        let due = due(in: countries, now: now)
+        let weak = due.filter { $0.mastery < 3 }
+        let known = due.filter { $0.mastery == 3 }
+        let places = min(known.count, max(min(3, limit), limit - weak.count))
+        return Array(weak.prefix(limit - places) + known.prefix(places))
     }
 
     func visit(_ iso3: String) {
@@ -136,7 +178,9 @@ final class ProgressStore {
         return true
     }
 
+    /// Erases everything but the settings, unreadable saves included.
     func reset() {
+        for copy in unreadableKeys { defaults.removeObject(forKey: copy) }
         let settings = state.settings
         state = ProgressState()
         state.settings = settings

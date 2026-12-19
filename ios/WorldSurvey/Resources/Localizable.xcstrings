@@ -477,74 +477,6 @@
         }
       }
     },
-    "%@. Change them on the Play tab.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@. Ändern kannst du beides im Tab „Spielen“."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@. Puedes cambiarlos en la pestaña Jugar."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@. Modifiables dans l’onglet « Jouer »."
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@. Juos pakeisi skirtuke „Žaisti“."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@. Mude na aba Jogar."
-          }
-        }
-      }
-    },
-    "%@. Lookalike flags uses its own set of 25 groups.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@. „Ähnliche Flaggen“ hat eigene 25 Gruppen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@. Casi gemelas usa su propio juego de 25 grupos."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@. « Drapeaux jumeaux » a ses propres 25 groupes."
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@. „Panašios vėliavos“ turi savo 25 grupes."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@. Bandeiras gêmeas usa seus próprios 25 grupos."
-          }
-        }
-      }
-    },
     "%@: %lld of %lld surveyed": {
       "localizations": {
         "de": {
@@ -2611,36 +2543,36 @@
         }
       }
     },
-    "A new expedition comes at midnight UTC. Until then:": {
+    "Next expedition at %@. Until then:": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um Mitternacht UTC kommt eine neue Expedition. Bis dahin:"
+            "value": "Nächste Expedition um %@. Bis dahin:"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "A medianoche UTC llega una nueva expedición. Mientras tanto:"
+            "value": "Próxima expedición: %@. Mientras tanto:"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une nouvelle expédition arrive à minuit UTC. D’ici là :"
+            "value": "Prochaine expédition à %@. D’ici là :"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nauja ekspedicija prasideda vidurnaktį pagal UTC. Iki tol:"
+            "value": "Kita ekspedicija prasidės %@. Iki tol:"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uma nova expedição chega à meia-noite UTC. Até lá:"
+            "value": "Próxima expedição às %@. Até lá:"
           }
         }
       }
@@ -2924,7 +2856,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch einmal"
+            "value": "Nochmal"
           }
         },
         "es": {
@@ -4629,40 +4561,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cada resposta errada é uma bandeira quase igual."
-          }
-        }
-      }
-    },
-    "Everything is measured in kilometres; miles are a display choice.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gemessen wird immer in Kilometern; Meilen sind nur eine Anzeige."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Todo se mide en kilómetros; las millas son solo una forma de mostrarlo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tout est mesuré en kilomètres ; les miles ne sont qu’un affichage."
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Viskas matuojama kilometrais; mylios – tik rodymo pasirinkimas."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tudo é medido em quilômetros; milhas são só uma opção de exibição."
           }
         }
       }
@@ -7387,40 +7285,6 @@
         }
       }
     },
-    "Next country by itself": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nächstes Land von selbst"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Siguiente país automático"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pays suivant automatique"
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kita šalis savaime"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Próximo país sozinho"
-          }
-        }
-      }
-    },
     "Next lesson": {
       "localizations": {
         "de": {
@@ -8669,6 +8533,40 @@
         }
       }
     },
+    "Practise misses · %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehler üben · %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Practicar fallos · %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revoir les erreurs · %lld"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartoti klaidas · %lld"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Praticar erros · %lld"
+          }
+        }
+      }
+    },
     "Privacy policy": {
       "localizations": {
         "de": {
@@ -9481,6 +9379,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostre para mim"
+          }
+        }
+      }
+    },
+    "Show answer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lösung zeigen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver respuesta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir la réponse"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rodyti atsakymą"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver resposta"
           }
         }
       }
@@ -11351,40 +11283,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Três dias seguidos"
-          }
-        }
-      }
-    },
-    "Three seconds after each answer the next country comes up. Touch the card or the globe to stay on it. The last round always waits, and it is off while VoiceOver is running.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Drei Sekunden nach jeder Antwort kommt das nächste Land. Berühre die Karte oder den Globus, um zu bleiben. Die letzte Runde wartet immer, und mit VoiceOver ist es aus."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tres segundos después de cada respuesta aparece el siguiente país. Toca la tarjeta o el globo para quedarte. La última ronda siempre espera, y con VoiceOver está desactivado."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trois secondes après chaque réponse, le pays suivant s’affiche. Touchez la carte ou le globe pour rester. La dernière manche attend toujours, et c’est désactivé avec VoiceOver."
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Praėjus trims sekundėms po kiekvieno atsakymo pasirodo kita šalis. Paliesk kortelę ar gaublį, kad liktum prie jos. Paskutinis raundas visada laukia, o įjungus VoiceOver ši funkcija išjungiama."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Três segundos depois de cada resposta, o próximo país aparece. Toque no cartão ou no globo para ficar nele. A última rodada sempre espera, e isso fica desligado com o VoiceOver."
           }
         }
       }
@@ -14369,36 +14267,172 @@
         }
       }
     },
-    "You won’t be able to resume this game.": {
+    "Countries you found stay on your map. This game’s score is not saved.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du kannst dieses Spiel später nicht fortsetzen."
+            "value": "Gefundene Länder bleiben auf deiner Karte. Die Punkte dieses Spiels werden nicht gespeichert."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No podrás reanudar esta partida."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Você não poderá retomar esta partida."
+            "value": "Los países que encontraste siguen en tu mapa. La puntuación de esta partida no se guarda."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous ne pourrez pas reprendre cette partie."
+            "value": "Les pays trouvés restent sur votre carte. Le score de cette partie n’est pas enregistré."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jei išeisi, šio žaidimo tęsti nebegalėsi."
+            "value": "Rastos šalys lieka tavo žemėlapyje. Šio žaidimo rezultatas neišsaugomas."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os países que você encontrou continuam no seu mapa. A pontuação desta partida não é salva."
+          }
+        }
+      }
+    },
+    "Counts as a miss": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zählt als Fehler"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuenta como fallo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compte comme une erreur"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skaičiuojama kaip klaida"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conta como erro"
+          }
+        }
+      }
+    },
+    "Your answers are saved. Finish before the next expedition starts.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Antworten sind gespeichert. Spiele zu Ende, bevor die nächste Expedition beginnt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus respuestas quedan guardadas. Termina antes de que empiece la próxima expedición."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos réponses sont enregistrées. Terminez avant le début de la prochaine expédition."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tavo atsakymai išsaugoti. Užbaik, kol neprasidėjo kita ekspedicija."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suas respostas estão salvas. Termine antes que a próxima expedição comece."
+          }
+        }
+      }
+    },
+    "End run and see report": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lauf beenden und Bericht ansehen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminar y ver el informe"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminer et voir le rapport"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baigti ir žiūrėti ataskaitą"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encerrar e ver o relatório"
+          }
+        }
+      }
+    },
+    "End the run to keep its result.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beende den Lauf, um das Ergebnis zu behalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termina la partida para guardar el resultado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminez la partie pour conserver son résultat."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baik žaidimą, kad rezultatas išliktų."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encerre a partida para salvar o resultado."
           }
         }
       }
@@ -14467,6 +14501,414 @@
           "stringUnit": {
             "state": "translated",
             "value": "Išeiti"
+          }
+        }
+      }
+    },
+    "Quit without saving": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Speichern beenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salir sin guardar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitter sans enregistrer"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Išeiti neišsaugant"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sair sem salvar"
+          }
+        }
+      }
+    },
+    "Lookalike flags uses its own set of 25 groups.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Ähnliche Flaggen“ hat eigene 25 Gruppen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Casi gemelas usa su propio juego de 25 grupos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« Drapeaux jumeaux » a ses propres 25 groupes."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Panašios vėliavos“ turi savo 25 grupes."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bandeiras gêmeas usa seus próprios 25 grupos."
+          }
+        }
+      }
+    },
+    "Stay on this card": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei dieser Karte bleiben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quedarse en esta tarjeta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rester sur cette carte"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Likti prie šios kortelės"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ficar neste cartão"
+          }
+        }
+      }
+    },
+    "Go to the next country automatically": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch weiter zum nächsten Land"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasar al siguiente país automáticamente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passer au pays suivant automatiquement"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatiškai pereiti prie kitos šalies"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ir para o próximo país automaticamente"
+          }
+        }
+      }
+    },
+    "After 3 seconds, or 8 after a miss. Touch the card to stay. Off with VoiceOver and very large text.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach 3 Sekunden, nach einem Fehler nach 8. Berühre die Karte, um zu bleiben. Mit VoiceOver und sehr großem Text ist es aus."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A los 3 segundos, o a los 8 tras un fallo. Toca la tarjeta para quedarte. Desactivado con VoiceOver y con texto muy grande."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après 3 secondes, ou 8 après une erreur. Touchez la carte pour rester. Désactivé avec VoiceOver et un texte très grand."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po 3 sekundžių, o neatspėjus – po 8. Paliesk kortelę, kad liktum prie jos. Išjungta su „VoiceOver“ ir labai dideliu tekstu."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depois de 3 segundos, ou de 8 após um erro. Toque no cartão para ficar nele. Desligado com o VoiceOver e com texto muito grande."
+          }
+        }
+      }
+    },
+    "Review %lld more": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch %lld wiederholen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repasar %lld más"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encore %lld à revoir"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartoti dar %lld"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisar mais %lld"
+          }
+        }
+      }
+    },
+    "All countries": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Länder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los países"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tous les pays"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visos šalys"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos os países"
+          }
+        }
+      }
+    },
+    "Not surveyed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht vermessen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin mapear"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non arpentés"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neišžvalgytos"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não mapeados"
+          }
+        }
+      }
+    },
+    "Due for review": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Wiederholen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para repasar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À revoir"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laukia kartojimo"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A revisar"
+          }
+        }
+      }
+    },
+    "Nothing left here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier ist nichts mehr offen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aquí no queda nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il ne reste rien ici."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čia nieko nebeliko."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não falta nada aqui."
+          }
+        }
+      }
+    },
+    "Shows the countries still to survey": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt die Länder, die noch zu vermessen sind"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra los países que faltan por mapear"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiche les pays qui restent à arpenter"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parodo dar neišžvalgytas šalis"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra os países que faltam mapear"
+          }
+        }
+      }
+    },
+    "Countries": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Länder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Países"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pays"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Šalys"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Países"
           }
         }
       }

@@ -15,8 +15,8 @@ packages:
 settings:
   base:
     DEVELOPMENT_TEAM: ""  # your Apple team ID, needed only to run on a device
-    MARKETING_VERSION: "1.1.1"
-    CURRENT_PROJECT_VERSION: "11"
+    MARKETING_VERSION: "1.1.2"
+    CURRENT_PROJECT_VERSION: "12"
     SWIFT_VERSION: "6.0"
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
     SWIFT_APPROACHABLE_CONCURRENCY: YES

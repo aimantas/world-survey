@@ -26,13 +26,21 @@ final class GameCenter {
 
     private(set) var isAuthenticated = false
     private var presentedSignIn = false
+    /// Game Center's own sheet, until Home is free to show it.
+    private var signIn: UIViewController?
+    private var homeIsFree: () -> Bool = { false }
     private weak var progress: ProgressStore?
 
-    /// Starts the quiet sign-in. Game Center shows its own sheet at most once per launch.
+    /// Starts the quiet sign-in. Game Center shows its own sheet at most once per launch, and only over
+    /// Home: one that arrives during a game waits for the next call.
     /// Call once the first-launch intro is done, so the Game Center sheet never covers it.
-    func start(progress: ProgressStore) {
-        guard self.progress == nil else { return }
+    func start(progress: ProgressStore, homeIsFree: @escaping () -> Bool) {
+        guard self.progress == nil else {
+            presentSignIn()
+            return
+        }
         self.progress = progress
+        self.homeIsFree = homeIsFree
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-wsDemo") { return }
         #endif
@@ -40,15 +48,23 @@ final class GameCenter {
             Task { @MainActor in
                 guard let self else { return }
                 if let controller, !self.presentedSignIn {
-                    self.presentedSignIn = true
-                    Self.topController()?.present(controller, animated: true)
+                    self.signIn = controller
+                    self.presentSignIn()
                     return
                 }
+                self.signIn = nil
                 self.isAuthenticated = GKLocalPlayer.local.isAuthenticated
                 GKAccessPoint.shared.isActive = false
                 if self.isAuthenticated { self.syncAll() }
             }
         }
+    }
+
+    private func presentSignIn() {
+        guard let signIn, !presentedSignIn, homeIsFree() else { return }
+        presentedSignIn = true
+        self.signIn = nil
+        Self.topController()?.present(signIn, animated: true)
     }
 
     /// Copies what this device already holds: medals earned before sign-in and the standing totals.
@@ -62,8 +78,8 @@ final class GameCenter {
         if let today = state.daily[Daily.today()] { submit(today.score, to: .daily) }
     }
 
-    /// After a finished game.
-    func gameFinished(mode: GameMode, score: Int, run: Int, surveyed: Int, newMedals: [String]) {
+    /// After a finished game. `mode` nil: a score that is too late for its board.
+    func gameFinished(mode: GameMode?, score: Int, run: Int, surveyed: Int, newMedals: [String]) {
         guard isAuthenticated else { return }
         switch mode {
         case .daily: submit(score, to: .daily)

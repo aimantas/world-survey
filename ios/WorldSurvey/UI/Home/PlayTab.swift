@@ -9,7 +9,7 @@ struct PlayTab: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        TabPanel {
+        TabPanel(share: 0.59) {
             VStack(alignment: .leading, spacing: 4) {
                 if let version = update.availableVersion {
                     HStack(spacing: 0) {
@@ -30,7 +30,7 @@ struct PlayTab: View {
                     .background(Theme.overprintSoft)
                     .padding(.bottom, 4)
                 }
-                HeroCard().padding(.bottom, 6)
+                HeroCard().padding(.bottom, 4)
                 if model.dueCount > 0 {
                     ReviewStrip(count: model.dueCount)
                 }
@@ -57,7 +57,8 @@ struct PlayTab: View {
                 }
                 .overlay(alignment: .top) { Rectangle().fill(Theme.ink).frame(height: 1) }
             }
-            .padding(16)
+            .padding([.horizontal, .bottom], 16)
+            .padding(.top, 16 - SheetRule.inset)
         }
     }
 }
@@ -67,7 +68,7 @@ private struct HeroCard: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let date = Daily.today()
+        let date = model.today
         let number = Daily.number(for: date)
         let streak = model.progress.streak.current
         if let entry = model.todaysDaily {
@@ -92,13 +93,14 @@ private struct HeroCard: View {
                         Label("Share", systemImage: "square.and.arrow.up")
                             .labelStyle(.iconOnly)
                             .font(.title3.weight(.semibold))
+                            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                             .frame(width: 48, height: 48)
                     }
                     .foregroundStyle(Theme.ink)
                     .overlay { Rectangle().strokeBorder(Theme.ink, lineWidth: 1.2) }
                     .accessibilityLabel("Share today's result")
                 }
-                Text("A new expedition comes at midnight UTC. Until then:")
+                Text("Next expedition at \(Daily.nextStart(after: model.clock).formatted(date: .omitted, time: .shortened)). Until then:")
                     .font(.note(.footnote))
                     .foregroundStyle(Theme.waterInk)
                     .fixedSize(horizontal: false, vertical: true)
@@ -112,7 +114,7 @@ private struct HeroCard: View {
             }
             .padding(.top, 4)
         } else {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Daily expedition · No. \(number)")
@@ -135,7 +137,7 @@ private struct HeroCard: View {
                 Button {
                     model.startDaily()
                 } label: {
-                    Label("Play today's expedition", systemImage: "play.fill")
+                    Label { startTitle } icon: { Image(systemName: "play.fill") }
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(InkButtonStyle(color: Theme.overprint))
@@ -144,6 +146,13 @@ private struct HeroCard: View {
     }
 
     @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// An expedition under way says how far it is; once all five are answered only the report is left.
+    private var startTitle: Text {
+        guard let answered = model.dailyAttempt?.answers.count else { return Text("Play today's expedition") }
+        let total = Daily.plan.count
+        return answered < total ? Text(verbatim: "\(String(localized: "Keep playing")) · \(answered)/\(total)") : Text("Results")
+    }
 
     private func streakLabel(_ count: Int) -> some View {
         Label("\(count)-day streak", systemImage: "flame.fill")
@@ -224,50 +233,12 @@ private struct ReviewStrip: View {
     }
 }
 
-/// Region and level in one control. Choosing a region turns the globe to it.
-private struct ScopeMenu: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        Menu {
-            Picker("Region", selection: Binding(get: { model.region }, set: { model.setRegion($0) })) {
-                ForEach(WorldData.regions, id: \.self) { region in
-                    Text(LocalizedStringKey(region)).tag(region)
-                }
-            }
-            Picker("Level", selection: Binding(get: { model.difficulty }, set: { model.setDifficulty($0) })) {
-                ForEach(Difficulty.allCases) { level in
-                    Text(level.label).tag(level)
-                }
-            }
-        } label: {
-            HStack(spacing: 5) {
-                Text(LocalizedStringKey(model.region))
-                Text("·").foregroundStyle(Theme.ink3)
-                Text(model.difficulty.label)
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.caption2.weight(.bold))
-            }
-            .font(.system(.footnote, weight: .semibold))
-            .foregroundStyle(Theme.ink)
-            .padding(.horizontal, 10)
-            .frame(minHeight: 34)
-            .background(Theme.paperDeep)
-            .frame(minHeight: 44)
-            .contentShape(.rect)
-        }
-        .accessibilityLabel("Region and level")
-        .accessibilityValue("\(WorldData.regionName(model.region)), \(model.difficulty.label)")
-        .sensoryFeedback(.selection, trigger: model.region) { _, _ in model.feedback.hapticsOn }
-        .sensoryFeedback(.selection, trigger: model.difficulty) { _, _ in model.feedback.hapticsOn }
-    }
-}
-
 /// A game as one line: its mark, its name and what you do, and your best.
 private struct GameRow: View {
     let group: ModeGroup
     let best: Int?
     let action: () -> Void
+    @ScaledMetric(relativeTo: .body) private var symbolWidth = 28.0
 
     var body: some View {
         Button(action: action) {
@@ -275,7 +246,7 @@ private struct GameRow: View {
                 Image(systemName: group.symbol)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(Theme.overprint)
-                    .frame(width: 28, height: 36)
+                    .frame(width: symbolWidth, height: 36)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(group.name)
                         .font(.system(.subheadline, weight: .bold).width(.expanded))
@@ -302,7 +273,7 @@ private struct GameRow: View {
                     .foregroundStyle(Theme.ink3)
                     .frame(width: 14)
             }
-            .padding(.vertical, 10)
+            .padding(.vertical, 6)
             .contentShape(.rect)
         }
         .buttonStyle(RowButtonStyle())

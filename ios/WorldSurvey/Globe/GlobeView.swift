@@ -10,6 +10,7 @@ struct GlobeView: UIViewRepresentable {
     func makeUIView(context: Context) -> SCNView {
         let view = SizedSceneView()
         view.onLayout = { [controller] size in controller.resize(to: size) }
+        view.onTouchDown = { [controller] point in controller.touchDown(at: point) }
         controller.attach(view)
 
         let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pan(_:)))
@@ -68,7 +69,7 @@ struct GlobeView: UIViewRepresentable {
         }
 
         @objc func tap(_ recognizer: UITapGestureRecognizer) {
-            controller.tap(at: recognizer.location(in: recognizer.view))
+            controller.tap()
         }
 
         @objc func doubleTap(_ recognizer: UITapGestureRecognizer) {
@@ -81,9 +82,19 @@ struct GlobeView: UIViewRepresentable {
     }
 }
 
-/// Reports its size, so the camera can keep the globe framed when the window changes.
+/// Reports its size, so the camera can keep the globe framed when the window changes, and the moment a
+/// finger comes down, before any gesture is recognised.
 private final class SizedSceneView: SCNView {
     var onLayout: ((CGSize) -> Void)?
+    /// Nil when another finger is already on the globe.
+    var onTouchDown: ((CGPoint?) -> Void)?
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesBegan(touches, with: event)
+        // Only the globe's own touches count: a thumb may rest on the card below.
+        let isAlone = event?.touches(for: self)?.count == 1
+        onTouchDown?(isAlone ? touches.first?.location(in: self) : nil)
+    }
 
     override func layoutSubviews() {
         super.layoutSubviews()

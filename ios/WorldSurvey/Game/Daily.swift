@@ -20,6 +20,11 @@ nonisolated enum Daily {
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
+    /// When the next expedition begins: the following midnight in UTC.
+    static func nextStart(after now: Date) -> Date {
+        utc.dateInterval(of: .day, for: now)?.end ?? now.addingTimeInterval(86400)
+    }
+
     static func number(for date: String) -> Int {
         let parts = date.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3, let day = utc.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])) else { return 1 }

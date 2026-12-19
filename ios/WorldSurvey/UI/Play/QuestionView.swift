@@ -2,6 +2,7 @@ import SwiftUI
 
 /// The question for one round, with its four options where the round has them.
 struct QuestionView: View {
+    @Environment(AppModel.self) private var model
     let session: GameSession
     let round: Round
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -46,10 +47,7 @@ struct QuestionView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(round.isRetry ? String(localized: "Once more: find") : String(localized: "Find")).fieldLabelStyle()
                 PlaceName(round.country.name)
-                Text("Tap the country on the globe. Pinch to zoom in.")
-                    .font(.note(.subheadline))
-                    .foregroundStyle(Theme.waterInk)
-                    .fixedSize(horizontal: false, vertical: true)
+                instruction("Tap the country on the globe. Pinch to zoom in.")
             }
         case .flagHunt:
             HStack(alignment: .center, spacing: 14) {
@@ -58,20 +56,14 @@ struct QuestionView: View {
                     .accessibilityLabel("A flag")
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Flag hunt").fieldLabelStyle()
-                    Text("Whose flag is this? Tap its country on the globe.")
-                        .font(.note(.body))
-                        .foregroundStyle(Theme.waterInk)
-                        .fixedSize(horizontal: false, vertical: true)
+                    instruction("Whose flag is this? Tap its country on the globe.")
                 }
             }
         case .capitalPin:
             VStack(alignment: .leading, spacing: 4) {
                 Text("Drop a pin on").fieldLabelStyle()
                 PlaceName(round.country.capital ?? round.country.name)
-                Text("Tap the globe where the city is. Closer scores more.")
-                    .font(.note(.subheadline))
-                    .foregroundStyle(Theme.waterInk)
-                    .fixedSize(horizontal: false, vertical: true)
+                instruction("Tap the globe where the city is. Closer scores more.")
             }
         case .nameIt:
             VStack(alignment: .leading, spacing: 4) {
@@ -80,6 +72,7 @@ struct QuestionView: View {
                     .font(.note(.body))
                     .foregroundStyle(Theme.waterInk)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(round.spokenClue(data: model.data))
             }
         case .flagQuiz:
             // The flag is the question, so it gets the room: large and centred above the four names.
@@ -92,7 +85,7 @@ struct QuestionView: View {
                 FlagView(country: round.country, height: typeSize.isAccessibilitySize ? 90 : 118)
                     .shadow(color: Theme.ink.opacity(0.18), radius: 6, y: 3)
                     .accessibilityHidden(false)
-                    .accessibilityLabel("A flag")
+                    .accessibilityLabel(round.spokenClue(data: model.data))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 4)
             }
@@ -104,6 +97,35 @@ struct QuestionView: View {
             }
         case .higherLower:
             EmptyView()
+        }
+    }
+
+    /// What to do on the globe, and a quiet way on for anyone who does not know the place.
+    private func instruction(_ text: LocalizedStringKey) -> some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
+            Text(text)
+                .font(.note(.subheadline))
+                .foregroundStyle(Theme.waterInk)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button {
+                session.giveUp()
+            } label: {
+                Text("Show answer")
+                    .font(.fieldLabel)
+                    .textCase(.uppercase)
+                    .tracking(1.1)
+                    .foregroundStyle(Theme.ink)
+                    .underline()
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+            }
+            .accessibilityHint("Counts as a miss")
         }
     }
 }

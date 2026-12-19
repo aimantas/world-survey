@@ -6,7 +6,10 @@ import SwiftUI
 struct OnboardingPanel: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Skip: to the Play tab.
     let finish: () -> Void
+    /// The button on the licence: into a first game with the region and level just chosen.
+    let start: () -> Void
 
     enum Step: Int, CaseIterable { case welcome, level, tryIt, flags, licence }
     @State private var step = Step.welcome
@@ -20,7 +23,7 @@ struct OnboardingPanel: View {
                 case .level: LevelStep { go(.tryIt) }
                 case .tryIt: TryItStep { go(.flags) }
                 case .flags: FlagStep { go(.licence) }
-                case .licence: LicenceStep(finish: finish)
+                case .licence: LicenceStep(start: start)
                 }
             }
             .id(step)
@@ -29,7 +32,13 @@ struct OnboardingPanel: View {
         }
         .clipped()
         .sheetCard()
-        .onAppear { stage(step) }
+        .onAppear {
+            #if DEBUG
+            // `-wsIntroStep 4` opens the intro on its last step.
+            if let first = Step(rawValue: UserDefaults.standard.integer(forKey: "wsIntroStep")) { step = first }
+            #endif
+            stage(step)
+        }
     }
 
     private var header: some View {
@@ -243,6 +252,7 @@ private struct LevelStep: View {
 private struct TryItStep: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let next: () -> Void
 
     private static let targetIso = "BRA"
@@ -289,7 +299,7 @@ private struct TryItStep: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(InkButtonStyle(color: Theme.overprint))
-                .transition(.opacity.combined(with: .move(edge: .bottom)))
+                .transition(.rise(reduceMotion: reduceMotion))
             } else if voiceOver || misses >= 3 {
                 Button {
                     if let target { succeed(target) }
@@ -325,7 +335,7 @@ private struct TryItStep: View {
         model.globe.interactive = true
         model.globe.onPick = { pick in
             guard !found, let target else { return }
-            let hit = pick.nearbyTiny.first ?? pick.country
+            let hit = pick.opened
             if hit?.iso3 == target.iso3 {
                 succeed(target)
             } else if let hit {
@@ -360,6 +370,7 @@ private struct TryItStep: View {
 /// Chad and Romania: two flags that are nearly the same. A fun first fact, right or wrong.
 private struct FlagStep: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let next: () -> Void
     @State private var answer: String?
 
@@ -384,14 +395,14 @@ private struct FlagStep: View {
                     .font(.note(.subheadline))
                     .foregroundStyle(Theme.waterInk)
                     .fixedSize(horizontal: false, vertical: true)
-                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    .transition(.rise(reduceMotion: reduceMotion))
                 Button(action: next) {
                     Label("Next", systemImage: "arrow.right")
                         .labelStyle(TrailingIconLabelStyle())
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(InkButtonStyle(color: Theme.overprint))
-                .transition(.opacity.combined(with: .move(edge: .bottom)))
+                .transition(.rise(reduceMotion: reduceMotion))
             }
         }
         .padding(16)
@@ -431,7 +442,7 @@ private struct FlagStep: View {
                         .font(.title3)
                         .foregroundStyle(isRomania ? Theme.surveyed : Theme.overprint)
                         .padding(4)
-                        .transition(.scale.combined(with: .opacity))
+                        .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
                 }
             }
             .contentShape(.rect)
@@ -446,7 +457,7 @@ private struct FlagStep: View {
 private struct LicenceStep: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let finish: () -> Void
+    let start: () -> Void
     @State private var stamped = false
 
     private let columns = [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)]
@@ -468,7 +479,7 @@ private struct LicenceStep: View {
                     }
                 }
             }
-            Button(action: finish) {
+            Button(action: start) {
                 Label("Start surveying", systemImage: "arrow.right")
                     .labelStyle(TrailingIconLabelStyle())
                     .frame(maxWidth: .infinity)
@@ -500,6 +511,8 @@ private struct LicenceStep: View {
                     Text(Rank.apprentice.name)
                         .font(.place(.title3))
                         .foregroundStyle(Theme.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                     Text("Level: \(model.difficulty.label) · 0 of 195 surveyed")
                         .font(.note(.footnote))
                         .foregroundStyle(Theme.waterInk)

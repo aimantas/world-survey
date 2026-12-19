@@ -43,6 +43,15 @@ final class GlobeController: NSObject {
     private var touching = false
     private var lastInteraction: CFTimeInterval = 0
     var idleSpin = false
+    /// A sheet hides most of the globe: it stops turning by itself.
+    var isCovered = false
+    /// The globe stands still while the app is not in front.
+    var isActive = true {
+        didSet {
+            displayLink?.isPaused = !isActive
+            lastTick = 0
+        }
+    }
     var reduceMotion = false
 
     // Layers
@@ -58,8 +67,17 @@ final class GlobeController: NSObject {
     weak var view: SCNView?
     var interactive = true
     var onPick: ((GlobePick) -> Void)?
+    /// What the finger came down on. A tap is only certain a third of a second later, when the camera may
+    /// have moved on, so the country is read at the first touch.
+    private var touchedDown: TouchDown?
     /// Called whenever the player touches the globe: a drag, a pinch, a tap or a double tap.
     var onUserInteraction: (() -> Void)?
+
+    private enum TouchDown {
+        case pick(GlobePick)
+        /// The touch only stopped a spinning globe.
+        case stop
+    }
 
     private struct Flight {
         let from: LatLng
@@ -77,17 +95,33 @@ final class GlobeController: NSObject {
         let size: CGSize
         /// Offset on screen in points, so a label can sit beside its pin.
         let offset: CGPoint
-        /// A place label: slides inward rather than run past the side of the screen.
-        let keepsOnScreen: Bool
+        let kind: MarkerKind
         /// Set while a pin is landing: it starts large and settles.
         var landedAt: CFTimeInterval?
-        init(node: SCNNode, anchor: SIMD3<Float>, size: CGSize, offset: CGPoint, keepsOnScreen: Bool) {
+        /// How far down the screen the marker has moved to make room, in points, and how far it has to go.
+        var shift: CGFloat = 0
+        var shiftTarget: CGFloat = 0
+        init(node: SCNNode, anchor: SIMD3<Float>, size: CGSize, offset: CGPoint, kind: MarkerKind) {
             self.node = node
             self.anchor = anchor
             self.size = size
             self.offset = offset
-            self.keepsOnScreen = keepsOnScreen
+            self.kind = kind
         }
+    }
+
+    private enum MarkerKind {
+        /// A place's name: slides inward rather than run past the side of the screen.
+        case name
+        /// The name of the country the player picked: it also makes room for the pin and the answer's name.
+        case pickedName
+        /// The distance on an arc: makes room for the names and the pin.
+        case measure
+        /// The player's pin.
+        case guess
+        case other
+
+        var isName: Bool { self == .name || self == .pickedName }
     }
 
     private static let landing = 0.3
@@ -213,6 +247,7 @@ final class GlobeController: NSObject {
         resize(to: view.bounds.size)
         if displayLink == nil {
             let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
+            link.isPaused = !isActive
             link.add(to: .main, forMode: .common)
             displayLink = link
         }
@@ -309,7 +344,7 @@ final class GlobeController: NSObject {
             let depth = simd_length(eye - position)
             let perPoint = Float(2 * Double(depth) * tan(halfFov) / Double(max(1, viewSize.height)))
             marker.node.simdPosition = position + right * (Float(marker.offset.x) * perPoint) + up * (Float(marker.offset.y) * perPoint)
-            if marker.keepsOnScreen { keepOnScreen(marker, eye: eye, right: right) }
+            if marker.kind.isName { keepOnScreen(marker, eye: eye, right: right) }
             var pop: Float = 1
             if let landedAt = marker.landedAt {
                 let t = Float(min(1, (CACurrentMediaTime() - landedAt) / Self.landing))
@@ -321,6 +356,50 @@ final class GlobeController: NSObject {
             marker.node.simdScale = SIMD3(Float(marker.size.width) * perPoint * pop, Float(marker.size.height) * perPoint * pop, 1)
             marker.node.simdOrientation = cameraNode.simdWorldOrientation
         }
+        makeRoom(eye: eye, right: right, up: up)
+    }
+
+    /// After a near miss the pin, both names and the distance meet in one spot. The answer's name moves off the
+    /// pin, the name of the picked country off both, then the distance off all of them. The label of a small state
+    /// keeps its place beside the ring.
+    private func makeRoom(eye: SIMD3<Float>, right: SIMD3<Float>, up: SIMD3<Float>) {
+        guard markers.contains(where: { $0.kind == .pickedName || $0.kind == .measure }) else { return }
+        let middle = CGPoint(x: viewSize.width / 2, y: viewSize.height / 2)
+        func pointsPerUnit(_ marker: Marker) -> Float {
+            Float(viewSize.height / 2) / (max(0.001, simd_dot(marker.node.simdPosition - eye, cameraNode.simdWorldFront)) * Float(tan(halfFov)))
+        }
+        /// Where the marker is before it makes room, without the empty edge of its picture.
+        func box(_ marker: Marker) -> CGRect {
+            let relative = marker.node.simdPosition - eye, scale = pointsPerUnit(marker)
+            let x = middle.x + CGFloat(simd_dot(relative, right) * scale), y = middle.y - CGFloat(simd_dot(relative, up) * scale)
+            return CGRect(x: x - marker.size.width / 2, y: y - marker.size.height / 2, width: marker.size.width, height: marker.size.height).insetBy(dx: 3, dy: 3)
+        }
+        let visible = markers.filter { $0.node.opacity > 0.5 }
+        let band = CGFloat(self.band?.top ?? 0)...max(CGFloat(self.band?.top ?? 0), CGFloat(self.band?.bottom ?? Double(viewSize.height)))
+        let pins = visible.filter { $0.kind == .guess }.map(box)
+        var names: [CGRect] = []
+        for marker in visible.filter({ $0.kind == .name }) + visible.filter({ $0.kind == .pickedName }) {
+            let place = box(marker)
+            marker.shiftTarget = marker.offset == .zero ? LabelRoom.shift(for: place, avoiding: pins + names, gap: 1, within: band) : 0
+            names.append(place.offsetBy(dx: 0, dy: marker.shiftTarget))
+        }
+        for marker in visible where marker.kind == .measure {
+            marker.shiftTarget = LabelRoom.shift(for: box(marker), avoiding: names + pins, gap: 5, within: band)
+        }
+        for marker in visible where marker.shift != 0 {
+            marker.node.simdPosition -= up * (Float(marker.shift) / pointsPerUnit(marker))
+        }
+    }
+
+    /// Labels glide to the room they found instead of jumping there. True while one is on its way.
+    private func settleLabels(dt: Double) -> Bool {
+        var moving = false
+        for marker in markers where marker.shift != marker.shiftTarget {
+            let rest = marker.shiftTarget - marker.shift
+            marker.shift = abs(rest) < 0.3 || reduceMotion ? marker.shiftTarget : marker.shift + rest * min(1, dt * 12)
+            moving = true
+        }
+        return moving
     }
 
     /// A place label whose text would run past the left or right side of the screen (a long name near the
@@ -447,6 +526,7 @@ final class GlobeController: NSObject {
         let now = link.timestamp
         let dt = lastTick == 0 ? 1.0 / 60 : min(0.1, now - lastTick)
         lastTick = now
+        var resting = false
 
         if let flight {
             let t = min(1, (CACurrentMediaTime() - flight.start) / flight.duration)
@@ -459,18 +539,36 @@ final class GlobeController: NSObject {
             if simd_length(velocity) > 0.5 {
                 move(byDegrees: velocity * dt)
                 velocity *= pow(0.012, dt)
-            } else if idleSpin, !reduceMotion, now - lastInteraction > 4 {
-                center.lng = wrap(center.lng + 3.5 * dt)
-                framing?.center = center
-                needsCameraUpdate = true
+            } else {
+                // Come to rest: close up, what is left would still count as a spinning globe.
+                velocity = .zero
+                resting = now - lastInteraction > 1
+                if idleSpin, !isCovered, !reduceMotion, now - lastInteraction > 4 {
+                    center.lng = wrap(center.lng + 3.5 * dt)
+                    framing?.center = center
+                    needsCameraUpdate = true
+                }
             }
         }
         if abs(focusTarget - focusOffset) > 0.0005 {
             focusOffset += (focusTarget - focusOffset) * min(1, dt * 9)
             needsCameraUpdate = true
+            resting = false
         }
-        if markers.contains(where: { $0.landedAt != nil }) { needsCameraUpdate = true }
+        if settleLabels(dt: dt) || markers.contains(where: { $0.landedAt != nil }) {
+            needsCameraUpdate = true
+            resting = false
+        }
         if needsCameraUpdate { applyCamera() }
+        setFrameRate(resting: resting)
+    }
+
+    /// Turning by itself the globe moves under a point a frame, so half the frames look the same.
+    private func setFrameRate(resting: Bool) {
+        let frames = resting ? 30 : 60
+        guard let view, view.preferredFramesPerSecond != frames else { return }
+        view.preferredFramesPerSecond = frames
+        displayLink?.preferredFrameRateRange = resting ? CAFrameRateRange(minimum: 30, maximum: 30, preferred: 30) : .default
     }
 
     private func wrap(_ lng: Double) -> Double {
@@ -488,7 +586,23 @@ final class GlobeController: NSObject {
 
     // MARK: - Gestures
 
+    /// Faster than this, in points a second, a touch catches the globe instead of answering.
+    private static let catchSpeed = 60.0
+
+    func touchDown(at point: CGPoint?) {
+        touchedDown = nil
+        guard let point else { return }
+        let pointsPerSecond = simd_length(velocity) / (unitsPerPoint * 180 / .pi)
+        if flight == nil, !touching, pointsPerSecond > Self.catchSpeed {
+            velocity = .zero
+            touchedDown = .stop
+        } else {
+            touchedDown = interactive ? pick(at: point).map(TouchDown.pick) : nil
+        }
+    }
+
     func panBegan() {
+        touchedDown = nil
         touching = true
         flight = nil
         framing = nil
@@ -510,8 +624,10 @@ final class GlobeController: NSObject {
     }
 
     func pinch(scale: Double) {
+        touchedDown = nil
         flight = nil
         framing = nil
+        velocity = .zero
         distance = min(maxDistance, max(minDistance, 1 + (distance - 1) / max(0.2, scale)))
         lastInteraction = CACurrentMediaTime()
         needsCameraUpdate = true
@@ -519,6 +635,7 @@ final class GlobeController: NSObject {
     }
 
     func zoomIn(at point: CGPoint) {
+        touchedDown = nil
         onUserInteraction?()
         guard let hit = surfacePoint(at: point) else { return }
         framing = nil
@@ -526,11 +643,14 @@ final class GlobeController: NSObject {
         lastInteraction = CACurrentMediaTime()
     }
 
-    func tap(at point: CGPoint) {
+    /// The touch that came down last turned out to be a tap.
+    func tap() {
         lastInteraction = CACurrentMediaTime()
         // Before the pick: a tap that answers must not hold the countdown it starts.
         onUserInteraction?()
-        guard interactive, let pick = pick(at: point) else { return }
+        let touch = touchedDown
+        touchedDown = nil
+        guard interactive, case .pick(let pick) = touch else { return }
         onPick?(pick)
     }
 
@@ -560,6 +680,9 @@ final class GlobeController: NSObject {
         return CGPoint(x: CGFloat(projected.x), y: CGFloat(projected.y))
     }
 
+    /// A small state counts when its ring is this close to the finger, in points.
+    private static let ringReach: CGFloat = 26
+
     func pick(at point: CGPoint) -> GlobePick? {
         guard let view, let place = surfacePoint(at: point) else { return nil }
         let toEye = simd_normalize(cameraNode.simdWorldPosition)
@@ -569,9 +692,11 @@ final class GlobeController: NSObject {
             guard simd_dot(unit, toEye) > 0.2 else { continue }
             let projected = view.projectPoint(SCNVector3(unit))
             let gap = hypot(CGFloat(projected.x) - point.x, CGFloat(projected.y) - point.y)
-            if gap <= 26 { tiny.append((country, gap)) }
+            if gap <= Self.ringReach { tiny.append((country, gap)) }
         }
-        return GlobePick(point: place, country: data.country(at: place), nearbyTiny: tiny.sorted { $0.1 < $1.1 }.map(\.0))
+        // The reach of a ring covers under half a degree of ground.
+        let isCloseUp = Double(Self.ringReach) * unitsPerPoint * 180 / .pi < 0.5
+        return GlobePick(point: place, country: data.country(at: place), nearbyTiny: tiny.sorted { $0.1 < $1.1 }.map(\.0), isCloseUp: isCloseUp)
     }
 
     // MARK: - Survey state
@@ -585,10 +710,11 @@ final class GlobeController: NSObject {
 
     // MARK: - Highlights and marks
 
-    func highlight(_ country: Country, style: HighlightStyle, label: Bool = false) {
+    /// `filled` false draws the outline only, for a globe with many countries marked at once.
+    func highlight(_ country: Country, style: HighlightStyle, label: Bool = false, filled: Bool = true) {
         if let polygons = data.shapes[country.iso3], !polygons.isEmpty, !country.needsRing {
             let crosses = (country.bbox.map { $0[0] > $0[2] }) ?? false
-            if style.filled, let box = GlobeArt.Box(polygons: polygons, crossesAntimeridian: crosses) {
+            if filled, style.filled, let box = GlobeArt.Box(polygons: polygons, crossesAntimeridian: crosses) {
                 let material = SCNMaterial()
                 material.lightingModel = .constant
                 material.diffuse.contents = GlobeArt.fill(polygons: polygons, box: box, crossesAntimeridian: crosses, style: style)
@@ -620,7 +746,7 @@ final class GlobeController: NSObject {
         }
         if label {
             let image = GlobeArt.placeLabel(country.name, color: style == .wrong ? Palette.overprint : Palette.ink)
-            addMarker(image: image, at: country.label, to: highlightRoot, offset: CGPoint(x: 0, y: country.needsRing ? 26 : 0), keepsOnScreen: true)
+            addMarker(image: image, at: country.label, to: highlightRoot, offset: CGPoint(x: 0, y: country.needsRing ? 26 : 0), kind: style == .wrong ? .pickedName : .name)
         }
         needsCameraUpdate = true
     }
@@ -633,7 +759,7 @@ final class GlobeController: NSObject {
     }
 
     func dropPin(at place: LatLng, style: PinStyle) {
-        let marker = addMarker(image: GlobeArt.pin(style), at: place, to: markRoot)
+        let marker = addMarker(image: GlobeArt.pin(style), at: place, to: markRoot, kind: style == .guess ? .guess : .other)
         if !reduceMotion { marker.landedAt = CACurrentMediaTime() }
     }
 
@@ -657,13 +783,13 @@ final class GlobeController: NSObject {
             highlightRibbons.append(ribbon)
         }
         if let label {
-            addMarker(image: GlobeArt.measureLabel(label), at: Geo.interpolate(a, b, 0.5), to: markRoot)
+            addMarker(image: GlobeArt.measureLabel(label), at: Geo.interpolate(a, b, 0.5), to: markRoot, kind: .measure)
         }
         needsCameraUpdate = true
     }
 
     func addLabel(_ text: String, at place: LatLng, offset: CGPoint = .zero) {
-        addMarker(image: GlobeArt.placeLabel(text), at: place, to: markRoot, offset: offset, keepsOnScreen: true)
+        addMarker(image: GlobeArt.placeLabel(text), at: place, to: markRoot, offset: offset, kind: .name)
     }
 
     func clearMarks() {
@@ -673,12 +799,14 @@ final class GlobeController: NSObject {
     }
 
     func clear() {
+        // A finger still down belongs to what was shown before.
+        touchedDown = nil
         clearHighlights()
         clearMarks()
     }
 
     @discardableResult
-    private func addMarker(image: UIImage, at place: LatLng, to parent: SCNNode, offset: CGPoint = .zero, keepsOnScreen: Bool = false) -> Marker {
+    private func addMarker(image: UIImage, at place: LatLng, to parent: SCNNode, offset: CGPoint = .zero, kind: MarkerKind = .other) -> Marker {
         let plane = SCNPlane(width: 1, height: 1)
         let material = SCNMaterial()
         material.lightingModel = .constant
@@ -691,7 +819,7 @@ final class GlobeController: NSObject {
         let node = SCNNode(geometry: plane)
         node.renderingOrder = 20
         parent.addChildNode(node)
-        let marker = Marker(node: node, anchor: place.unitF, size: image.size, offset: offset, keepsOnScreen: keepsOnScreen)
+        let marker = Marker(node: node, anchor: place.unitF, size: image.size, offset: offset, kind: kind)
         markers.append(marker)
         needsCameraUpdate = true
         return marker

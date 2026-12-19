@@ -8,13 +8,9 @@ struct RevealView: View {
     let next: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    @AccessibilityFocusState private var nameFocused: Bool
 
     private var country: Country { result.round.country }
-
-    /// Side by side normally; stacked at accessibility sizes, where a row cannot hold both.
-    private var row: AnyLayout {
-        typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
-    }
 
     private var footerRow: AnyLayout {
         typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
@@ -22,29 +18,33 @@ struct RevealView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            row {
-                HStack(alignment: .top, spacing: 12) {
-                    FlagView(country: country, height: 44)
-                    VStack(alignment: .leading, spacing: 2) {
-                        PlaceName(country.name, style: .title3)
-                        if let subregion = country.subregion {
-                            Text(model.data.subregionName(subregion))
-                                .font(.note(.subheadline))
-                                .foregroundStyle(Theme.waterInk)
-                                .fixedSize(horizontal: false, vertical: true)
+            if typeSize.isAccessibilitySize {
+                heading(lines: 3)
+                stamp
+                verdict
+                // Before the facts: with very large text they fill the panel, and nothing moves on by itself.
+                NextButton(session: session, next: next)
+            } else {
+                // A short name shares its row with the stamp. A longer one gets the full width instead of
+                // shrinking, and the stamp moves down to the verdict.
+                ViewThatFits(in: .horizontal) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(alignment: .top, spacing: 12) {
+                            heading(lines: 1)
+                            Spacer(minLength: 4)
+                            stamp.fixedSize()
+                        }
+                        verdict.frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+                    }
+                    VStack(alignment: .leading, spacing: 10) {
+                        heading(lines: 3)
+                        HStack(spacing: 12) {
+                            verdict.frame(maxWidth: .infinity, alignment: .leading)
+                            stamp.fixedSize()
                         }
                     }
-                    Spacer(minLength: 4)
                 }
-                Stamp(text: stamp.text, color: stamp.color, angle: result.correct ? -6 : 5)
-                    .padding(.top, 4)
-                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             }
-
-            Text(verdict)
-                .font(.subheadline)
-                .foregroundStyle(Theme.ink)
-                .fixedSize(horizontal: false, vertical: true)
 
             FactsGrid(country: country, units: model.progress.units, compact: true)
 
@@ -53,12 +53,13 @@ struct RevealView: View {
                     Text("+\(result.points.formatted())")
                         .font(.measure(.title2, weight: .bold))
                         .foregroundStyle(result.correct ? Theme.surveyed : Theme.ink)
+                        .fixedSize()
                     Text(pointsNote)
                         .font(.measure(.caption2, weight: .regular))
                         .foregroundStyle(Theme.ink3)
                 }
                 .accessibilityElement(children: .combine)
-                if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
                 if let url = country.pageURL {
                     Link("Country page", destination: url)
                         .font(.fieldLabel)
@@ -69,65 +70,58 @@ struct RevealView: View {
                         .lineLimit(2)
                         .multilineTextAlignment(.trailing)
                         .frame(minHeight: 44)
+                        .layoutPriority(1)
                 }
-                Button(action: next) {
-                    Label(session.isLastRound ? String(localized: "Results") : String(localized: "Next"), systemImage: "arrow.right")
-                        .labelStyle(TrailingIconLabelStyle())
-                        .lineLimit(1)
-                        .fixedSize()
-                }
-                .buttonStyle(InkButtonStyle())
-                .overlay(alignment: .bottom) {
-                    if let deadline = session.autoNextAt {
-                        CountdownRule(deadline: deadline, total: GameSession.autoNextDelay)
-                            .foregroundStyle(Theme.card.opacity(0.7))
-                    }
+                if !typeSize.isAccessibilitySize { NextButton(session: session, next: next) }
+            }
+        }
+        .task {
+            // VoiceOver goes on from the country's name, once the card has faded in.
+            try? await Task.sleep(for: .milliseconds(300))
+            nameFocused = true
+        }
+    }
+
+    private func heading(lines: Int) -> some View {
+        // The one word in any language that does not fit beside the flag: "Zentralafrikanische".
+        let longestWord = country.name.split { $0 == " " || $0 == "-" }.map(\.count).max() ?? 0
+        return HStack(alignment: .top, spacing: 12) {
+            FlagView(country: country, height: 44)
+            VStack(alignment: .leading, spacing: 2) {
+                PlaceName(country.name, style: longestWord > 17 ? .headline : .title3, lines: lines, minimumScale: lines == 1 ? 1 : 0.8)
+                    .accessibilityFocused($nameFocused)
+                if let subregion = country.subregion {
+                    Text(model.data.subregionName(subregion))
+                        .font(.note(.subheadline))
+                        .foregroundStyle(Theme.waterInk)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
     }
 
-    private var stamp: (text: String, color: Color) {
-        if result.correct { return (result.newlySurveyed ? String(localized: "Surveyed") : String(localized: "Correct"), Theme.surveyed) }
-        if result.grade == .close { return (String(localized: "stamp.close", defaultValue: "Close", comment: "Stamp on a near miss"), Theme.amber) }
-        return (String(localized: "Missed"), Theme.overprint)
+    private var stamp: some View {
+        Stamp(text: result.stampWord, color: stampColor, angle: result.correct ? -6 : 5)
+            .padding(.top, 4)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
-    private var verdict: AttributedString {
-        let units = model.progress.units
-        let seconds = Figures.decimal(result.ms / 1000)
-        var text: AttributedString
-        switch result.round.kind {
-        case .find, .flagHunt:
-            if result.correct {
-                text = AttributedString(result.newlySurveyed ? String(localized: "Found in \(seconds) s. It prints in colour from now on.") : String(localized: "Found in \(seconds) s."))
-            } else if let picked = result.picked, let km = result.km {
-                text = Phrases.pickedOff(picked, distance: units.format(km: km))
-            } else {
-                text = AttributedString(String(localized: "Not found."))
+    /// What you did. After a flag quiz miss the flag you took it for stands beside the words.
+    private var verdict: some View {
+        HStack(spacing: 8) {
+            if result.round.kind == .flagQuiz, !result.correct, let picked = result.picked {
+                FlagView(country: picked, height: 22)
             }
-        case .capitalPin:
-            text = Phrases.pinLanded(country, distance: units.format(km: result.km ?? 0))
-        case .nameIt, .flagQuiz:
-            if result.correct {
-                text = AttributedString(String(localized: "Right in \(seconds) s."))
-            } else if let picked = result.picked {
-                text = Phrases.picked(picked, answer: country)
-            } else {
-                text = AttributedString(String(localized: "Missed."))
-            }
-        case .capitalQuiz:
-            if result.correct {
-                text = Phrases.capitalRight(country)
-            } else if let picked = result.picked, picked.capital != nil {
-                text = Phrases.capitalWrong(picked: picked, answer: country)
-            } else {
-                text = AttributedString(String(localized: "Missed."))
-            }
-        case .higherLower:
-            text = AttributedString("")
+            Text(result.verdict(units: model.progress.units))
+                .font(.subheadline)
+                .foregroundStyle(Theme.ink)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        return text
+    }
+
+    private var stampColor: Color {
+        if result.correct { return Theme.surveyed }
+        return result.grade == .close ? Theme.amberInk : Theme.overprint
     }
 
     private var pointsNote: String {
@@ -139,6 +133,8 @@ struct RevealView: View {
             if result.timeBonus > 0 { parts.append(String(localized: "\(result.timeBonus.formatted()) time bonus")) }
             return parts.isEmpty ? String(localized: "points") : parts.joined(separator: " · ")
         }
-        return result.points > 0 ? String(localized: "near miss") : String(localized: "no points")
+        // The stamp gives the verdict; only a "Close" one is a near miss here too.
+        if result.grade == .close { return String(localized: "near miss") }
+        return result.points > 0 ? String(localized: "points") : String(localized: "no points")
     }
 }

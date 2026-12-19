@@ -1,31 +1,38 @@
 import SwiftUI
 
-/// The atlas, list first: every country A to Z with its flag and capital, filtered by region or by a
-/// search. A tap opens its survey card and turns the globe to it; Back returns to the list.
+/// The atlas, list first: every country A to Z with its flag and capital, by region and by what is still to
+/// survey or review, or found by a search. A tap opens its survey card and turns the globe to it; Back returns
+/// to the same place in the list.
 /// A tap on the globe opens a country here too.
 struct AtlasPanel: View {
     @Environment(AppModel.self) private var model
-    @State private var query = ""
-    @State private var region = "World"
     @FocusState private var searching: Bool
 
     var body: some View {
-        let selected = model.atlasSelection
+        @Bindable var model = model
         VStack(spacing: 0) {
-            if let selected {
+            if let selected = model.atlasSelection {
                 PanelHeader(title: String(localized: "Atlas"), detail: WorldData.regionName(selected.region), back: { model.closeAtlasCard() })
                 ScrollView {
                     CountryCard(country: selected, select: select)
                         .padding(16)
                 }
                 .scrollBounceBehavior(.basedOnSize)
-                .containerRelativeFrame(.vertical) { height, _ in height * 0.36 }
+                .scrollEndFade()
+                .containerRelativeFrame(.vertical) { height, _ in height * 0.46 }
                 .transition(.opacity)
             } else {
-                PanelHeader(title: String(localized: "Atlas"), detail: String(localized: "\(listed.count) countries"))
-                searchField
+                let countries = model.atlasCountries
+                if model.isSearchingAtlas {
+                    PanelHeader(title: String(localized: "Atlas"), detail: String(localized: "\(countries.count) countries"))
+                } else {
+                    PanelHeader(title: String(localized: "Atlas")) {
+                        filterMenu(count: countries.count, selection: $model.atlasFilter)
+                    }
+                }
+                searchField(text: $model.atlasQuery, first: countries.first)
                 regionChips
-                countryList
+                countryList(countries)
                     .containerRelativeFrame(.vertical) { height, _ in height * 0.42 }
             }
         }
@@ -33,20 +40,25 @@ struct AtlasPanel: View {
         .animation(.snappy(duration: 0.25), value: model.atlasSelection?.iso3)
     }
 
-    // MARK: - List
-
-    /// The search wins over the region; otherwise the region's countries A to Z.
-    private var listed: [Country] {
-        if !query.trimmingCharacters(in: .whitespaces).isEmpty {
-            return model.data.search(query).filter(\.sovereign)
+    private func filterMenu(count: Int, selection: Binding<AtlasFilter>) -> some View {
+        Menu {
+            Picker("Countries", selection: selection) {
+                ForEach(AtlasFilter.allCases) { filter in
+                    Text(filter.label).tag(filter)
+                }
+            }
+        } label: {
+            MenuTag(model.atlasFilter.label, count.formatted(), boxHeight: 28)
         }
-        return model.data.sovereign
-            .filter { region == "World" || $0.region == region }
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        .accessibilityLabel("Countries")
+        .accessibilityValue("\(model.atlasFilter.label), \(count)")
+        .sensoryFeedback(.selection, trigger: model.atlasFilter) { _, _ in model.feedback.hapticsOn }
     }
 
+    // MARK: - List
+
     /// Countries grouped under their first letter (accents folded), in list order.
-    private var sections: [(letter: String, countries: [Country])] {
+    private func sections(_ listed: [Country]) -> [(letter: String, countries: [Country])] {
         var out: [(letter: String, countries: [Country])] = []
         for country in listed {
             let letter = String(country.name.prefix(1)).folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current).uppercased()
@@ -55,36 +67,50 @@ struct AtlasPanel: View {
         return out
     }
 
-    private var countryList: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
-                if listed.isEmpty {
-                    Text("No country or capital matches.")
-                        .font(.note(.subheadline))
-                        .foregroundStyle(Theme.waterInk)
-                        .padding(16)
-                }
-                let searchingNow = !query.trimmingCharacters(in: .whitespaces).isEmpty
-                ForEach(sections, id: \.letter) { section in
-                    Section {
-                        ForEach(section.countries) { country in
-                            row(country)
-                        }
-                    } header: {
-                        if !searchingNow {
-                            Text(section.letter)
-                                .font(.system(.caption, weight: .bold).width(.condensed))
-                                .foregroundStyle(Theme.ink3)
-                                .padding(.horizontal, 16)
-                                .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
-                                .background(Theme.paperDeep.opacity(0.95))
-                                .accessibilityAddTraits(.isHeader)
+    private func countryList(_ countries: [Country]) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                    if countries.isEmpty {
+                        Text(model.isSearchingAtlas ? "No country or capital matches." : "Nothing left here.")
+                            .font(.note(.subheadline))
+                            .foregroundStyle(Theme.waterInk)
+                            .padding(16)
+                    }
+                    ForEach(sections(countries), id: \.letter) { section in
+                        Section {
+                            ForEach(section.countries) { country in
+                                row(country)
+                            }
+                        } header: {
+                            if !model.isSearchingAtlas {
+                                Text(section.letter)
+                                    .font(.system(.caption, weight: .bold).width(.condensed))
+                                    .foregroundStyle(Theme.ink3)
+                                    .padding(.horizontal, 16)
+                                    .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
+                                    .background(Theme.paperDeep)
+                                    .accessibilityAddTraits(.isHeader)
+                            }
                         }
                     }
                 }
             }
+            .scrollDismissesKeyboard(.immediately)
+            .scrollEndFade()
+            // Back from a card: the country it showed is in view again.
+            .onAppear {
+                if let last = model.atlasLastOpened { proxy.scrollTo(last.iso3, anchor: .center) }
+            }
+            .onChange(of: model.atlasRegion) { backToTop(proxy, countries) }
+            .onChange(of: model.atlasFilter) { backToTop(proxy, countries) }
         }
-        .scrollDismissesKeyboard(.immediately)
+    }
+
+    /// Another region or filter is another list: it starts at its first country.
+    private func backToTop(_ proxy: ScrollViewProxy, _ countries: [Country]) {
+        guard let first = countries.first else { return }
+        proxy.scrollTo(first.iso3, anchor: .bottom)
     }
 
     private func row(_ country: Country) -> some View {
@@ -119,17 +145,18 @@ struct AtlasPanel: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .id(country.iso3)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.hair).frame(height: 1).padding(.leading, 16) }
     }
 
     // MARK: - Search and region
 
-    private var searchField: some View {
+    private func searchField(text: Binding<String>, first: Country?) -> some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(Theme.ink3)
                 .accessibilityHidden(true)
-            TextField("Country or capital", text: $query)
+            TextField("Country or capital", text: text, prompt: Text("Country or capital").foregroundStyle(Theme.ink3))
                 .font(.body)
                 .foregroundStyle(Theme.ink)
                 .focused($searching)
@@ -137,11 +164,11 @@ struct AtlasPanel: View {
                 .textInputAutocapitalization(.words)
                 .submitLabel(.search)
                 .onSubmit {
-                    if let first = listed.first { select(first) }
+                    if let first { select(first) }
                 }
-            if !query.isEmpty {
+            if !text.wrappedValue.isEmpty {
                 Button("Clear search", systemImage: "xmark.circle.fill") {
-                    query = ""
+                    text.wrappedValue = ""
                 }
                 .labelStyle(.iconOnly)
                 .foregroundStyle(Theme.ink3)
@@ -157,10 +184,9 @@ struct AtlasPanel: View {
         ScrollView(.horizontal) {
             HStack(spacing: 6) {
                 ForEach(WorldData.regions, id: \.self) { r in
-                    let on = region == r
+                    let on = model.atlasRegion == r
                     Button {
-                        region = r
-                        model.globe.overview(region: r)
+                        model.setAtlasRegion(r)
                     } label: {
                         Text(WorldData.regionName(r))
                             .font(.system(.footnote, weight: .semibold))
@@ -169,22 +195,23 @@ struct AtlasPanel: View {
                             .frame(minHeight: 34)
                             .background(on ? Theme.ink : Theme.card)
                             .overlay { Rectangle().strokeBorder(Theme.ink, lineWidth: on ? 0 : 1) }
+                            .frame(minHeight: 44)
+                            .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
                 }
             }
             .padding(.horizontal, 14)
-            .padding(.vertical, 8)
+            .padding(.vertical, 3)
         }
         .scrollIndicators(.hidden)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.hair).frame(height: 1) }
-        .sensoryFeedback(.selection, trigger: region) { _, _ in model.feedback.hapticsOn }
+        .sensoryFeedback(.selection, trigger: model.atlasRegion) { _, _ in model.feedback.hapticsOn }
     }
 
     private func select(_ country: Country) {
         searching = false
-        query = ""
         model.showInAtlas(country)
     }
 }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The games inside a tile that holds several: Survival, Flags, Capitals, or the measures of Higher or lower.
-/// One tap starts the game with the region and level from the Play tab.
+/// One tap starts the game with the region and level chosen at the top, which the Play tab shares.
 struct ModePicker: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -11,9 +11,7 @@ struct ModePicker: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(context)
-                        .font(.note(.subheadline))
-                        .foregroundStyle(Theme.waterInk)
+                    scope
                         .padding(.bottom, 4)
                     if group == .survival {
                         let best = model.best(for: .survival).map { String(localized: "\($0) correct") }
@@ -54,9 +52,20 @@ struct ModePicker: View {
         .presentationDetents(group == .higherLower ? [.large] : [.medium, .large])
     }
 
-    private var context: String {
-        let level = "\(WorldData.regionName(model.region)) · \(model.difficulty.label)"
-        return group == .flags ? String(localized: "\(level). Lookalike flags uses its own set of 25 groups.") : String(localized: "\(level). Change them on the Play tab.")
+    /// The region and level every row below starts with, and that its best score belongs to.
+    private var scope: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Region and level")
+                .fieldLabelStyle()
+                .accessibilityHidden(true)
+            ScopeMenu()
+            if group == .flags {
+                Text("Lookalike flags uses its own set of 25 groups.")
+                    .font(.note(.subheadline))
+                    .foregroundStyle(Theme.waterInk)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 
     private func row(_ name: String, _ blurb: String, best: String?, hearts: Int = 0, start: @escaping () -> Void) -> some View {

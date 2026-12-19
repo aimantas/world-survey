@@ -11,6 +11,12 @@ struct ProgressTab: View {
         let order: Int
     }
 
+    private func streakNote(_ streak: DayStreak) -> String {
+        if streak.playedToday { return String(localized: "\(streak.current)-day streak") }
+        if streak.current > 0 { return String(localized: "\(streak.current)-day streak. Play today to keep it going.") }
+        return String(localized: "Play a game today to start a streak.")
+    }
+
     var body: some View {
         let state = model.progress.state
         let sovereign = model.data.sovereign
@@ -18,21 +24,21 @@ struct ProgressTab: View {
         TabPanel(title: String(localized: "Your survey"), detail: String(localized: "\(state.medals.count) / \(Medal.all.count) medals")) {
             VStack(alignment: .leading, spacing: 20) {
                 section(String(localized: "World surveyed")) {
-                    VStack(spacing: 10) {
-                        regionRow(WorldData.regionName("World"), done: state.surveyed(in: sovereign), total: sovereign.count)
+                    VStack(spacing: 0) {
+                        regionRow("World", done: state.surveyed(in: sovereign), total: sovereign.count)
                         ForEach(WorldData.courseRegions, id: \.self) { region in
                             let members = sovereign.filter { $0.region == region }
-                            regionRow(WorldData.regionName(region), done: state.surveyed(in: members), total: members.count)
+                            regionRow(region, done: state.surveyed(in: members), total: members.count)
                         }
                     }
+                    // The rows bring their own space for the finger.
+                    .padding(.vertical, -5)
                 }
                 section(String(localized: "This week")) {
                     VStack(alignment: .leading, spacing: 4) {
                         WeekStrip(streak: streak)
                             .padding(.horizontal, -16)
-                        Text(streak.current > 0
-                             ? String(localized: "\(streak.current)-day streak. Play today to keep it going.")
-                             : String(localized: "Play a game today to start a streak."))
+                        Text(streakNote(streak))
                             .font(.note(.footnote))
                             .foregroundStyle(Theme.waterInk)
                     }
@@ -85,7 +91,7 @@ struct ProgressTab: View {
                     }
                 }
             }
-            .padding(14)
+            .padding(16)
         }
     }
 
@@ -104,22 +110,41 @@ struct ProgressTab: View {
         }
     }
 
-    private func regionRow(_ name: String, done: Int, total: Int) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack {
-                Text(name)
-                    .font(.system(.subheadline, weight: .bold).width(.expanded))
-                    .foregroundStyle(Theme.ink)
-                Spacer()
-                Text("\(done) / \(total)")
-                    .font(.measure(.subheadline))
-                    .foregroundStyle(done == total ? Theme.surveyed : Theme.ink)
+    /// A region's share of the survey. A tap lists the countries still missing there.
+    private func regionRow(_ region: String, done: Int, total: Int) -> some View {
+        let name = WorldData.regionName(region)
+        return Button {
+            model.showMissing(in: region)
+        } label: {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 8) {
+                    Text(name)
+                        .font(.system(.subheadline, weight: .bold).width(.expanded))
+                        .foregroundStyle(Theme.ink)
+                        .layoutPriority(1)
+                    Spacer(minLength: 0)
+                    Text("\(done) / \(total)")
+                        .font(.measure(.subheadline))
+                        .foregroundStyle(done == total ? Theme.surveyed : Theme.ink)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Theme.ink3)
+                }
+                // One line per region at every text size, so more of them fit on the screen.
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                ProgressRule(value: Double(done) / Double(max(1, total)))
+                    .frame(height: 6)
             }
-            ProgressRule(value: Double(done) / Double(max(1, total)))
-                .frame(height: 6)
+            .padding(.vertical, 5)
+            .frame(minHeight: 44)
+            .contentShape(.rect)
         }
+        .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(name): \(done) of \(total) surveyed")
+        .accessibilityHint(done < total ? Text("Shows the countries still to survey") : Text(""))
+        .accessibilityAddTraits(.isButton)
     }
 
     private func figure(_ label: String, _ value: String) -> some View {

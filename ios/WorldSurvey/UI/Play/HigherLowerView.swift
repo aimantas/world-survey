@@ -2,6 +2,8 @@ import SwiftUI
 
 /// Higher or lower: one country's number is printed, the other's is the question.
 struct HigherLowerView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
     let session: GameSession
     let round: Round
     let next: () -> Void
@@ -11,27 +13,23 @@ struct HigherLowerView: View {
     var body: some View {
         if let stat = round.stat, let other = round.other {
             VStack(alignment: .leading, spacing: 12) {
-                Text(Phrases.hlQuestion(stat.label, round.country))
-                    .font(.note(.body))
-                    .foregroundStyle(Theme.waterInk)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                HStack(alignment: .top, spacing: 0) {
-                    side(other, stat: stat, value: stat.value(other), asked: false)
-                    Text("vs")
-                        .font(.note(.subheadline))
+                if let result, typeSize.isAccessibilitySize {
+                    // With very large text the answer and the way on take the question's place.
+                    verdictText(result)
+                    NextButton(session: session, next: next)
+                } else {
+                    Text(Phrases.hlQuestion(stat.label, round.country))
+                        .font(.note(.body))
                         .foregroundStyle(Theme.waterInk)
-                        .padding(.top, 34)
-                    side(round.country, stat: stat, value: result == nil ? nil : stat.value(round.country), asked: true)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(12)
-                .overlay { Rectangle().strokeBorder(Theme.ink, lineWidth: 1.2) }
+
+                comparison(stat: stat, other: other)
+                    .padding(12)
+                    .overlay { Rectangle().strokeBorder(Theme.ink, lineWidth: 1.2) }
 
                 if let result {
-                    Text(verdict(result, stat: stat, other: other))
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.ink)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if !typeSize.isAccessibilitySize { verdictText(result) }
                     HStack {
                         VStack(alignment: .leading, spacing: 1) {
                             Text("\(session.score)")
@@ -43,19 +41,7 @@ struct HigherLowerView: View {
                         }
                         .accessibilityElement(children: .combine)
                         Spacer()
-                        Button(action: next) {
-                            Label(session.isLastRound ? String(localized: "Results") : String(localized: "Next"), systemImage: "arrow.right")
-                                .labelStyle(TrailingIconLabelStyle())
-                                .lineLimit(1)
-                                .fixedSize()
-                        }
-                        .buttonStyle(InkButtonStyle())
-                        .overlay(alignment: .bottom) {
-                            if let deadline = session.autoNextAt {
-                                CountdownRule(deadline: deadline, total: GameSession.autoNextDelay)
-                                    .foregroundStyle(Theme.card.opacity(0.7))
-                            }
-                        }
+                        if !typeSize.isAccessibilitySize { NextButton(session: session, next: next) }
                     }
                 } else {
                     HStack(spacing: 8) {
@@ -72,23 +58,53 @@ struct HigherLowerView: View {
                             Label("More", systemImage: "arrow.up")
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(InkButtonStyle())
+                        .buttonStyle(RuledButtonStyle())
                     }
                 }
             }
         }
     }
 
+    @ViewBuilder private func comparison(stat: Stat, other: Country) -> some View {
+        let given = side(other, stat: stat, value: stat.value(other), asked: false)
+        let asked = side(round.country, stat: stat, value: result == nil ? nil : stat.value(round.country), asked: true)
+        if typeSize.isAccessibilitySize {
+            // Very large text: one country below the other, so names and numbers stay whole.
+            VStack(alignment: .leading, spacing: 10) {
+                given
+                Rectangle().fill(Theme.hair).frame(height: 1)
+                asked
+            }
+        } else {
+            // Aligned on the first line of the two names, with equal room on both sides of the rule.
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                given
+                Text("vs")
+                    .font(.note(.subheadline))
+                    .foregroundStyle(Theme.waterInk)
+                    .fixedSize()
+                    .padding(.vertical, 6)
+                    .background(Theme.card)
+                    .padding(.horizontal, 10)
+                asked
+            }
+            .background { Rectangle().fill(Theme.hair).frame(width: 1) }
+        }
+    }
+
     private func side(_ country: Country, stat: Stat, value: Double?, asked: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            FlagView(country: country, height: 30)
-            Text(country.name)
-                .font(.system(.footnote, weight: .bold).width(.expanded))
-                .textCase(.uppercase)
-                .tracking(1.2)
-                .foregroundStyle(Theme.ink)
-                .lineLimit(2)
-                .minimumScaleFactor(0.7)
+        let heading = typeSize.isAccessibilitySize ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 5))
+        return VStack(alignment: .leading, spacing: 5) {
+            heading {
+                FlagView(country: country, height: 30)
+                Text(country.name)
+                    .font(.system(.footnote, weight: .bold).width(.expanded))
+                    .textCase(.uppercase)
+                    .tracking(1.2)
+                    .foregroundStyle(Theme.ink)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.7)
+            }
             Text(value.map(stat.format) ?? "?")
                 .font(.measure(.headline, weight: .bold))
                 .foregroundStyle(asked ? Theme.overprint : Theme.ink)
@@ -100,25 +116,20 @@ struct HigherLowerView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 6)
         .accessibilityElement(children: .combine)
     }
 
-    private func verdict(_ result: RoundResult, stat: Stat, other: Country) -> AttributedString {
-        var lead = AttributedString(result.correct ? String(localized: "Right.") : String(localized: "Not this time."))
+    private func verdictText(_ result: RoundResult) -> some View {
+        Text(verdict(result))
+            .font(.subheadline)
+            .foregroundStyle(Theme.ink)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func verdict(_ result: RoundResult) -> AttributedString {
+        var lead = AttributedString(result.higherLowerLead)
         lead.font = .subheadline.weight(.bold)
         lead.foregroundColor = result.correct ? Theme.surveyed : Theme.overprint
-        guard let a = stat.value(other), let b = stat.value(round.country), a > 0, b > 0 else { return lead }
-        lead += AttributedString(" ")
-        let (big, small) = a >= b ? (other, round.country) : (round.country, other)
-        let detail: String
-        if stat == .lifeExpectancy {
-            detail = Phrases.hlYears(longer: big, than: small, years: Figures.decimal(abs(a - b)))
-        } else {
-            let ratio = max(a, b) / min(a, b)
-            let times = ratio < 10 ? Figures.decimal(ratio) : Int(ratio.rounded()).formatted()
-            detail = Phrases.hlTimes(big, small, ratio: times)
-        }
-        return lead + AttributedString(detail)
+        return lead + AttributedString(" ") + result.verdict(units: model.progress.units)
     }
 }

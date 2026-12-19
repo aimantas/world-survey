@@ -4,12 +4,7 @@ import SwiftUI
 struct RuledButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.control)
-            .textCase(.uppercase)
-            .tracking(1.6)
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .buttonLettering(tracking: 1.6)
             .foregroundStyle(Theme.ink)
             .padding(.horizontal, 16)
             .frame(minHeight: 52)

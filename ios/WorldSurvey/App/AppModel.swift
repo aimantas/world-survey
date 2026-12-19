@@ -38,7 +38,15 @@ final class AppModel {
     var sheet: Sheet?
     /// The country open in the Atlas tab.
     private(set) var atlasSelection: Country?
+    /// What the Atlas lists, kept while a survey card is open so Back finds the same list at the same place.
+    var atlasQuery = ""
+    private(set) var atlasRegion = "World"
+    var atlasFilter = AtlasFilter.all
+    private(set) var atlasLastOpened: Country?
     private(set) var session: GameSession?
+    /// The time the tabs go by: which expedition is on and what is due. It moves on when the app becomes
+    /// active, when a tab opens and when the next expedition begins.
+    private(set) var clock = Date.now
 
     init(data: WorldData, progress: ProgressStore) {
         self.data = data
@@ -52,6 +60,11 @@ final class AppModel {
     func applySettings() {
         feedback.soundOn = progress.settings.sound
         feedback.hapticsOn = progress.settings.haptics
+    }
+
+    /// Each time Home is free: signs in the first time, then shows Game Center's sheet if one is waiting.
+    func startGameCenter() {
+        gameCenter.start(progress: progress) { [weak self] in self?.screen == .home && self?.sheet == nil }
     }
 
     func refreshSurvey() {
@@ -71,11 +84,14 @@ final class AppModel {
         session.start()
     }
 
-    func startDaily() {
-        let date = Daily.today()
+    /// Today's expedition, once: a finished one stays finished, and one under way goes on where it was left.
+    func startDaily(now: Date = .now) {
+        clock = now
+        guard todaysDaily == nil else { return }
         var config = GameConfig(mode: .daily)
-        config.dailyDate = date
-        config.script = Daily.script(countries: data.countries, date: date)
+        config.dailyDate = today
+        config.script = Daily.script(countries: data.countries, date: today)
+        config.answered = dailyAttempt?.answers ?? []
         start(config)
     }
 
@@ -100,7 +116,7 @@ final class AppModel {
 
     /// Up to ten countries that are due again, least known first.
     func startReview() {
-        let due = progress.due(in: data.sovereign).prefix(10)
+        let due = progress.reviewSet(in: data.sovereign)
         guard !due.isEmpty else { return }
         let kinds: [RoundKind] = [.find, .nameIt, .flagQuiz, .capitalQuiz]
         let rand = Rand()
@@ -124,9 +140,12 @@ final class AppModel {
     private func showResults() {
         guard screen == .play, let summary = session?.summary else { return }
         screen = .results
-        gameCenter.gameFinished(mode: summary.config.mode, score: summary.score, run: summary.bestStreak,
+        refreshClock()
+        // The daily leaderboard starts over with each expedition: one finished after midnight UTC is too late for it.
+        let counts = summary.config.mode != .daily || summary.config.dailyDate == Daily.today()
+        gameCenter.gameFinished(mode: counts ? summary.config.mode : nil, score: summary.score, run: summary.bestStreak,
                                 surveyed: progress.state.surveyedCount, newMedals: summary.newMedals.map(\.id))
-        if sheet == nil { ads.gameFinished(summary) }
+        if sheet == nil { ads.gameFinished(summary, games: progress.state.stats.games) }
     }
 
     func openLesson(_ lesson: Lesson) {
@@ -152,6 +171,11 @@ final class AppModel {
             pendingGameExit = tab
             return
         }
+        // The Atlas tab itself also leads from a survey card back to the list.
+        if screen == .home, self.tab == .atlas, tab == .atlas, atlasSelection != nil {
+            closeAtlasCard()
+            return
+        }
         showTab(tab)
     }
 
@@ -167,6 +191,23 @@ final class AppModel {
         showTab(destination)
     }
 
+    /// Ends a run with lives from the exit prompt and shows its report. The prompt may have cleared itself already.
+    func endRun() {
+        guard screen == .play else { return }
+        pendingGameExit = nil
+        session?.endRun()
+    }
+
+    /// A run with lives can stop here and keep its result once it has an answer.
+    var canEndRun: Bool {
+        session.map { $0.isEndless && !$0.results.isEmpty } ?? false
+    }
+
+    /// Today's expedition keeps its answers when it is left.
+    var exitKeepsDaily: Bool {
+        session.map { $0.config.mode == .daily && $0.config.dailyDate == Daily.today() } ?? false
+    }
+
     private func showTab(_ tab: HomeTab) {
         if screen != .home {
             session?.quit()
@@ -175,7 +216,22 @@ final class AppModel {
             screen = .home
         }
         self.tab = tab
+        refreshClock()
         stageHome()
+    }
+
+    func refreshClock() {
+        clock = .now
+    }
+
+    /// Keeps the clock right while the app is active: now, and again whenever an expedition begins.
+    func followClock() async {
+        while !Task.isCancelled {
+            refreshClock()
+            let wait = Daily.nextStart(after: clock).timeIntervalSince(clock)
+            // A little past midnight, so the new date is certain.
+            try? await Task.sleep(for: .seconds(wait + 0.5))
+        }
     }
 
     /// Opens a country in the Atlas tab, from a search, a tap on the globe or a neighbour chip.
@@ -183,16 +239,52 @@ final class AppModel {
         guard screen == .home else { return }
         tab = .atlas
         atlasSelection = country
+        atlasLastOpened = country
         stageAtlas(country)
         if country.sovereign { progress.visit(country.iso3) }
         feedback.play(.tap)
     }
 
-    /// Back from a survey card to the list of all countries.
+    /// Back from a survey card to the list it was opened from.
     func closeAtlasCard() {
         atlasSelection = nil
         globe.clear()
-        globe.zoomOut()
+        globe.overview(region: atlasRegion)
+    }
+
+    func setAtlasRegion(_ region: String) {
+        atlasRegion = region
+        globe.overview(region: region)
+    }
+
+    /// The Atlas list: the countries of the region that pass the filter, A to Z. A search looks through all of them.
+    var atlasCountries: [Country] {
+        if isSearchingAtlas { return data.search(atlasQuery).filter(\.sovereign) }
+        let due = atlasFilter == .due ? Set(progress.due(in: data.sovereign, now: clock).map(\.iso3)) : []
+        return data.sovereign
+            .filter { country in
+                guard atlasRegion == "World" || country.region == atlasRegion else { return false }
+                return switch atlasFilter {
+                case .all: true
+                case .missing: !progress.state.isSurveyed(country.iso3)
+                case .due: due.contains(country.iso3)
+                }
+            }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    var isSearchingAtlas: Bool { !atlasQuery.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    /// From a region on the Progress tab: the countries still to survey there, or all of them once it is complete.
+    func showMissing(in region: String) {
+        guard screen == .home else { return }
+        let members = data.sovereign.filter { region == "World" || $0.region == region }
+        atlasSelection = nil
+        atlasLastOpened = nil
+        atlasQuery = ""
+        atlasRegion = region
+        atlasFilter = progress.state.surveyed(in: members) < members.count ? .missing : .all
+        showTab(.atlas)
     }
 
     /// Sets the globe up for the current tab. On every tab a tap on a country opens it in the Atlas.
@@ -200,7 +292,7 @@ final class AppModel {
         globe.clear()
         globe.interactive = true
         globe.onPick = { [weak self] pick in
-            guard let self, let country = pick.nearbyTiny.first ?? pick.country else { return }
+            guard let self, let country = pick.opened else { return }
             self.showInAtlas(country)
         }
         switch tab {
@@ -219,7 +311,7 @@ final class AppModel {
             }
         case .atlas:
             globe.idleSpin = false
-            if let atlasSelection { stageAtlas(atlasSelection) }
+            if let atlasSelection { stageAtlas(atlasSelection) } else { globe.overview(region: atlasRegion) }
         case .progress:
             globe.idleSpin = true
             globe.zoomOut()
@@ -310,10 +402,18 @@ final class AppModel {
     }
 
     var dueCount: Int {
-        progress.due(in: data.sovereign).count
+        progress.due(in: data.sovereign, now: clock).count
     }
 
+    /// The UTC date of the expedition that is on.
+    var today: String { Daily.today(clock) }
+
     var todaysDaily: ProgressState.DailyEntry? {
-        progress.state.daily[Daily.today()]
+        progress.state.daily[today]
+    }
+
+    /// Today's expedition when it has been started and not finished.
+    var dailyAttempt: ProgressState.DailyAttempt? {
+        progress.state.dailyAttempt.flatMap { $0.date == today && !$0.answers.isEmpty ? $0 : nil }
     }
 }
