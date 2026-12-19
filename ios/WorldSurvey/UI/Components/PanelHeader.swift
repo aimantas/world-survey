@@ -9,12 +9,14 @@ struct PanelHeader: View {
     var body: some View {
         HStack(spacing: 6) {
             if let back {
-                Button("Back", systemImage: "chevron.left", action: back)
-                    .labelStyle(.iconOnly)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(Theme.ink)
-                    .frame(width: 44, height: 44)
-                    .contentShape(.rect)
+                Button(action: back) {
+                    Label("Back", systemImage: "chevron.left")
+                        .labelStyle(.iconOnly)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Theme.ink)
+                        .frame(width: 44, height: 44)
+                        .contentShape(.rect)
+                }
             }
             Text(title)
                 .font(.system(.footnote, weight: .bold).width(.condensed))

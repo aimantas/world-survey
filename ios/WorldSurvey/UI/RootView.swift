@@ -6,6 +6,7 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @State private var update = StoreUpdate(appID: 0)
     @State private var sheetHeight: CGFloat = 800
     /// False until the first-launch steps are finished or skipped. Debug runs can pass
     /// `-wsShowOnboarding YES` to see them again (a launch argument for this key itself would pin it).
@@ -47,7 +48,7 @@ struct RootView: View {
                 Color.clear
                     .allowsHitTesting(false)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { band in
-                        model.globe.setFreeBand(top: band.minY, bottom: band.maxY)
+                        model.globe.setFreeBand(top: band.minY, bottom: band.maxY - 8)
                     }
                 Group {
                     if onboarded {
@@ -81,15 +82,27 @@ struct RootView: View {
             case .settings: SettingsSheet()
             }
         }
+        .alert("Quit this game?", isPresented: showingGameExit, presenting: model.pendingGameExit) { destination in
+            Button("Keep playing", role: .cancel) {}
+            Button("Quit game", role: .destructive) {
+                model.confirmGameExit(to: destination)
+            }
+        } message: { _ in
+            Text("You won’t be able to resume this game.")
+        }
         // A sheet over the game, or leaving the app, keeps the card up until Next.
         .onChange(of: model.sheet) {
-            if model.sheet != nil { model.session?.holdAutoNext() }
+            if model.sheet != nil { model.session?.cancelAutoNext() }
         }
         .onChange(of: scenePhase) {
             if scenePhase != .active {
                 model.feedback.stop()
-                model.session?.holdAutoNext()
+                model.session?.cancelAutoNext()
             }
+        }
+        .environment(update)
+        .task(id: canPresentAtHome) {
+            if canPresentAtHome { await update.check() }
         }
         // Only Home can present a consent form. Serialize it with Game Center sign-in.
         .task(id: canPresentAtHome) {
@@ -106,6 +119,10 @@ struct RootView: View {
         .onChange(of: reduceMotion, initial: true) {
             model.globe.reduceMotion = reduceMotion
         }
+    }
+
+    private var showingGameExit: Binding<Bool> {
+        Binding(get: { model.pendingGameExit != nil }, set: { if !$0 { model.cancelGameExit() } })
     }
 
     private var canPresentAtHome: Bool {

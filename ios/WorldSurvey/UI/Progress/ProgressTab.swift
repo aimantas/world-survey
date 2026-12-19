@@ -75,6 +75,7 @@ struct ProgressTab: View {
                     }
                 }
                 GameCenterRow()
+                RateRow()
                 section(String(localized: "Medals · \(state.medals.count) / \(Medal.all.count)")) {
                     VStack(alignment: .leading, spacing: 12) {
                         // Earned first, then the rest in their usual order.
@@ -196,5 +197,43 @@ private struct GameCenterRow: View {
         .buttonStyle(TileButtonStyle())
         .disabled(!signedIn)
         .accessibilityHint(signedIn ? Text("Opens the leaderboards") : Text(""))
+    }
+}
+
+/// A standing button to the App Store's review form, so a rating is always one tap away.
+private struct RateRow: View {
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Button {
+            openURL(ReviewPrompt.writeReviewURL) { opened in
+                if opened { ReviewPrompt.openedReviewForm() }
+            }
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "star.fill")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Theme.overprint)
+                    .frame(width: 38, height: 38)
+                    .background(Theme.overprintSoft)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Rate World Survey")
+                        .font(.system(.subheadline, weight: .bold).width(.expanded))
+                        .foregroundStyle(Theme.ink)
+                    Text("A review on the App Store helps other people find the game.")
+                        .font(.note(.footnote))
+                        .foregroundStyle(Theme.waterInk)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "arrow.up.right")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(Theme.ink3)
+            }
+            .padding(12)
+        }
+        .buttonStyle(TileButtonStyle())
+        .accessibilityHint(Text("Opens the App Store"))
     }
 }

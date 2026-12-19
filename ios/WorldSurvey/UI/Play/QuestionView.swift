@@ -18,8 +18,8 @@ struct QuestionView: View {
                             Text(round.kind == .capitalQuiz ? option.capital ?? option.name : option.name)
                                 .font(.system(.subheadline, weight: .semibold))
                                 .multilineTextAlignment(.center)
-                                .lineLimit(2)
-                                .minimumScaleFactor(0.8)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(minHeight: 38)
                         }
                         .buttonStyle(OptionButtonStyle())
                     }
@@ -84,13 +84,11 @@ struct QuestionView: View {
         case .flagQuiz:
             // The flag is the question, so it gets the room: large and centred above the four names.
             VStack(spacing: 8) {
-                HStack {
-                    Text(session.config.mode.isMixedRun ? GameMode.flagQuiz.name : session.config.mode.name).fieldLabelStyle()
-                    Spacer()
-                    Text("Whose flag is this?")
-                        .font(.note(.body))
-                        .foregroundStyle(Theme.waterInk)
-                }
+                Text("Whose flag is this?")
+                    .font(.note(.title3))
+                    .foregroundStyle(Theme.waterInk)
+                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
                 FlagView(country: round.country, height: typeSize.isAccessibilitySize ? 90 : 118)
                     .shadow(color: Theme.ink.opacity(0.18), radius: 6, y: 3)
                     .accessibilityHidden(false)

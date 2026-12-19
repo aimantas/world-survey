@@ -45,7 +45,7 @@ struct PlayCounters: View {
             Text("Time").fieldLabelStyle()
             if session.phase == .asking {
                 TimelineView(.periodic(from: session.askedAt, by: 0.1)) { context in
-                    Text(max(0, context.date.timeIntervalSince(session.askedAt)).formatted(.number.precision(.fractionLength(1))))
+                    Text(session.elapsed(at: context.date).formatted(.number.precision(.fractionLength(1))))
                         .font(.measure(.callout))
                         .foregroundStyle(Theme.ink)
                 }

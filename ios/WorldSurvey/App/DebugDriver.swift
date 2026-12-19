@@ -6,6 +6,21 @@ import Foundation
 /// `-wsReset YES` clears saved progress first; `-wsAutoNext NO` (or YES) sets the auto-next setting.
 /// `-wsCountry LTU` picks the country `atlas-pick` opens (Kenya by default).
 enum DebugDriver {
+    /// Completion previews use an isolated save so they never fill the player's map.
+    static func progressForPreview(data: WorldData) -> ProgressStore? {
+        let defaults = UserDefaults.standard
+        let demo = defaults.string(forKey: "wsDemo")
+        guard demo == "region-complete" || demo == "world-complete" else { return nil }
+        let key = "world-survey:completion-preview"
+        var state = ProgressState()
+        state.settings.region = demo == "region-complete" ? "Europe" : "World"
+        state.settings.difficulty = demo == "region-complete" ? .easy : .hard
+        let countries = Questions.pool(data.sovereign, region: state.settings.region)
+        for country in countries.dropLast() { state.mastery[country.iso3] = 1 }
+        defaults.set(try? JSONEncoder().encode(state), forKey: key)
+        return ProgressStore(defaults: defaults, key: key)
+    }
+
     static func run(_ model: AppModel) {
         let defaults = UserDefaults.standard
         if defaults.bool(forKey: "wsReset") { model.progress.reset(); model.refreshSurvey() }
@@ -55,6 +70,12 @@ enum DebugDriver {
         }
 
         switch demo {
+        case "region-complete", "world-complete":
+            model.startMode(.find)
+            for i in 0..<GameMode.find.defaultRounds {
+                answer(correct: i != 4)
+                next()
+            }
         case "setup-survival":
             model.open(.survival)
         case "survival", "survival-results":

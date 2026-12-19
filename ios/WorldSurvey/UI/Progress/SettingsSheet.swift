@@ -4,6 +4,8 @@ import SwiftUI
 struct SettingsSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(StoreUpdate.self) private var update
+    @Environment(\.openURL) private var openURL
     @State private var settings = ProgressState.Settings()
     @State private var confirmingReset = false
     @State private var privacyUnavailable = false
@@ -11,6 +13,19 @@ struct SettingsSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Button {
+                        openURL(ReviewPrompt.writeReviewURL) { opened in
+                            if opened { ReviewPrompt.openedReviewForm() }
+                        }
+                    } label: {
+                        Label("Rate World Survey on the App Store", systemImage: "star.fill")
+                    }
+                    .accessibilityAddTraits(.isLink)
+                    Link(destination: update.storeURL) {
+                        Label("Check for updates", systemImage: "arrow.down.circle")
+                    }
+                }
                 Section {
                     Toggle("Next country by itself", isOn: $settings.autoNext)
                 } header: {
@@ -70,9 +85,11 @@ struct SettingsSheet: View {
                     }
                 }
                 Section {
-                    Button("Show the intro again") {
-                        UserDefaults.standard.set(false, forKey: "wsOnboarded")
-                        dismiss()
+                    if model.screen != .play {
+                        Button("Show the intro again") {
+                            UserDefaults.standard.set(false, forKey: "wsOnboarded")
+                            dismiss()
+                        }
                     }
                     if let url = AppLanguage.current.appPage() {
                         Link("Support", destination: url)

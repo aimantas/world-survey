@@ -10,6 +10,10 @@ struct PlayPanel: View {
             PanelHeader(title: session.config.title, detail: session.config.subtitle) {
                 model.goHome()
             }
+            if let total = session.total, total > 0 {
+                ProgressRule(value: Double(session.roundNumber) / Double(total), color: Theme.overprint)
+                    .frame(height: 4)
+            }
             PanelBody {
                 Group {
                     if let round = session.round {

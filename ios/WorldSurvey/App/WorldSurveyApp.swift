@@ -22,7 +22,13 @@ struct WorldSurveyApp: App {
             .task {
                 guard model == nil else { return }
                 do {
-                    let loaded = AppModel(data: try WorldData(), progress: ProgressStore())
+                    let data = try WorldData()
+                    #if DEBUG
+                    let progress = DebugDriver.progressForPreview(data: data) ?? ProgressStore()
+                    #else
+                    let progress = ProgressStore()
+                    #endif
+                    let loaded = AppModel(data: data, progress: progress)
                     model = loaded
                     #if DEBUG
                     DebugDriver.run(loaded)

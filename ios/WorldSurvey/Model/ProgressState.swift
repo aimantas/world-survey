@@ -59,9 +59,17 @@ nonisolated struct ProgressState: Codable, Sendable, Equatable {
     var stats = Stats()
     var settings = Settings()
 
-    var surveyedCount: Int { mastery.values.count { $0 > 0 } }
+    // Mastery can fall to zero, but a first correct answer earns a permanent map color.
+    // Read the history already present in v1 saves, including earlier lost colors.
+    var surveyedCodes: Set<String> {
+        Set(mastery.filter { $0.value > 0 }.keys).union(seen.filter { $0.value.right > 0 }.keys)
+    }
 
-    func isSurveyed(_ iso3: String) -> Bool { (mastery[iso3] ?? 0) > 0 }
+    var surveyedCount: Int { surveyedCodes.count }
+
+    func isSurveyed(_ iso3: String) -> Bool {
+        (mastery[iso3] ?? 0) > 0 || (seen[iso3]?.right ?? 0) > 0
+    }
 
     func surveyed(in countries: [Country]) -> Int {
         countries.count { isSurveyed($0.iso3) }

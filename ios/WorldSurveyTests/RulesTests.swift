@@ -20,6 +20,61 @@ struct RulesTests {
         #expect(Scoring.grade(points: 0) == .miss)
     }
 
+    @Test func liveGameExitProtectsBothRoutesAndTheFinalReveal() throws {
+        let suite = "game-exit-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let progress = ProgressStore(defaults: defaults)
+        progress.settings.sound = false
+        progress.settings.haptics = false
+        let model = AppModel(data: try WorldData(), progress: progress)
+        model.select(.learn)
+        var config = GameConfig(mode: .review)
+        config.script = [ScriptItem(kind: .nameIt, iso3: "BRA"), ScriptItem(kind: .nameIt, iso3: "KEN")]
+        model.start(config)
+        let game = try #require(model.session)
+        let target = try #require(game.round?.country)
+
+        model.goHome()
+        #expect(model.pendingGameExit == .learn)
+        #expect(model.screen == .play)
+        game.choose(target)
+        #expect(game.results.isEmpty)
+        model.cancelGameExit()
+        game.choose(target)
+        model.select(.progress)
+        #expect(model.pendingGameExit == .progress)
+        #expect(game.autoNextAt == nil)
+        game.advance()
+        #expect(game.phase == .revealed && game.roundNumber == 1)
+        model.cancelGameExit()
+        #expect(game.autoNextAt == nil)
+        game.advance()
+        game.choose(try #require(game.round?.country))
+        #expect(game.isLastRound)
+        model.goHome()
+        #expect(model.pendingGameExit == .learn)
+        model.cancelGameExit()
+        game.advance()
+        #expect(model.screen == .results)
+        #expect(game.summary?.correctCount == 2)
+        model.goHome()
+        #expect(model.screen == .home && model.tab == .learn)
+
+        model.start(config)
+        let next = try #require(model.session)
+        let start = next.askedAt
+        next.pauseForExit(at: start + 3)
+        #expect(next.elapsed(at: start + 15) == 3)
+        next.resumeAfterExit(at: start + 15)
+        #expect(next.elapsed(at: start + 16) == 4)
+        model.select(.progress)
+        model.confirmGameExit(to: try #require(model.pendingGameExit))
+        #expect(model.screen == .home && model.tab == .progress)
+        #expect(model.session == nil && model.pendingGameExit == nil)
+        #expect(progress.state.stats.games == 1)
+    }
+
     @Test func survivalCountsCorrectAnswersAcrossThreeLives() throws {
         let suite = "survival-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -126,6 +181,115 @@ struct RulesTests {
         #expect(Daily.number(for: "2026-11-14") == 12)
     }
 
+    @Test func europeEasyReachesEveryCountryAcrossGames() throws {
+        let data = try WorldData()
+        let list = Questions.pool(data.sovereign, region: "Europe")
+        #expect(list.count == 45)
+        let suite = "coverage-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let globe = GlobeController(data: data)
+        let feedback = Feedback()
+        feedback.soundOn = false
+        feedback.hapticsOn = false
+        let config = GameConfig(mode: .find, region: "Europe", difficulty: .easy)
+        for gameIndex in 0..<5 {
+            let store = ProgressStore(defaults: defaults)
+            let game = GameSession(config: config, data: data, progress: store, globe: globe, feedback: feedback)
+            game.start()
+            var used: Set<String> = []
+            for question in 0..<10 {
+                let country = try #require(game.round?.country)
+                #expect(country.region == "Europe")
+                #expect(!used.contains(country.iso3))
+                used.insert(country.iso3)
+                let index = gameIndex * 10 + question
+                if index < list.count {
+                    #expect(country.tier == (index < 20 ? 1 : index < 31 ? 2 : 3))
+                }
+                game.tapGlobe(GlobePick(point: country.label, country: country, nearbyTiny: []))
+                #expect(game.lastResult?.newlySurveyed == (index < list.count))
+                game.advance()
+            }
+            #expect(game.summary?.newlySurveyed == (gameIndex < 4 ? 10 : 5))
+            #expect(game.summary?.completion?.next.region == (gameIndex < 4 ? nil : "Asia"))
+            #expect(game.summary?.completion?.total == (gameIndex < 4 ? nil : list.count))
+        }
+        #expect(ProgressStore(defaults: defaults).state.surveyedCodes == Set(list.map(\.iso3)))
+    }
+
+    @Test func missingHistoryDoesNotEraseAnEarnedCountry() throws {
+        let suite = "saved-survey-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var state = ProgressState()
+        state.mastery["LTU"] = 1
+        defaults.set(try JSONEncoder().encode(state), forKey: "t")
+        let store = ProgressStore(defaults: defaults, key: "t")
+        store.answer(iso3: "LTU", correct: false, ms: nil)
+        #expect(store.state.mastery["LTU"] == 0)
+        #expect(store.state.isSurveyed("LTU"))
+    }
+
+    @Test func completionUsesSavedCoverageAndWrapsPastFinishedRegions() throws {
+        let data = try WorldData()
+        var state = ProgressState()
+        // Earlier saves can have positive answer history even where mastery dropped to zero.
+        for country in data.sovereign where ["Europe", "Asia", "Oceania"].contains(country.region) {
+            state.seen[country.iso3] = .init(right: 1, wrong: 1)
+        }
+        for mode in [GameMode.find, .nameIt, .flagQuiz, .flagHunt, .capitalQuiz, .capitalPin, .survival, .streak] {
+            let config = GameConfig(mode: mode, region: "Oceania", difficulty: .normal)
+            let result = try #require(SurveyCompletion(config: config, progress: state, data: data))
+            #expect(result.total == 14)
+            #expect(result.next.region == "Africa")
+            #expect(result.next.difficulty == .normal)
+            #expect(result.next.mode == mode)
+        }
+        for region in ["Africa", "World", "Unknown"] {
+            let config = GameConfig(mode: .find, region: region)
+            #expect(SurveyCompletion(config: config, progress: state, data: data) == nil)
+        }
+    }
+
+    @Test func completedWorldOffersAnotherLevelOrANewChallenge() throws {
+        let data = try WorldData()
+        var state = ProgressState()
+        for country in data.sovereign { state.mastery[country.iso3] = 1 }
+        for mode in [GameMode.lesson, .daily, .review, .practice, .lookalikes, .higherLower] {
+            #expect(SurveyCompletion(config: GameConfig(mode: mode), progress: state, data: data) == nil)
+        }
+        for region in ["World", "Americas"] {
+            for level in Difficulty.allCases {
+                let config = GameConfig(mode: .find, region: region, difficulty: level)
+                let result = try #require(SurveyCompletion(config: config, progress: state, data: data))
+                #expect(result.region == "World")
+                #expect(result.total == data.sovereign.count)
+                #expect(result.next.region == "World")
+                #expect(result.next.difficulty == (level == .easy ? .normal : .hard))
+                #expect(result.next.mode == (level == .hard ? .streak : .find))
+            }
+        }
+        let streak = GameConfig(mode: .streak, difficulty: .hard)
+        #expect(SurveyCompletion(config: streak, progress: state, data: data)?.next.mode == .nameIt)
+    }
+
+    @Test func missedCountriesGetPracticeWithoutBlockingDiscovery() throws {
+        let list = Questions.pool(try WorldData().sovereign, region: "Europe", need: [.flag])
+        var state = ProgressState()
+        for c in list where c.tier == 1 {
+            state.seen[c.iso3] = .init(wrong: 1)
+        }
+        var used: Set<String> = []
+        let rand = Rand(seed: 42)
+        for index in 1...10 {
+            let country = try #require(Questions.nextCountry(list, progress: state, used: used, difficulty: .easy, rand: rand))
+            #expect(country.tier == (index.isMultiple(of: 4) ? 1 : 2))
+            used.insert(country.iso3)
+        }
+        #expect(used.count == 10)
+    }
+
     @Test func progressTracksMasteryAndReview() {
         let defaults = UserDefaults(suiteName: "tests-\(UUID().uuidString)")!
         let store = ProgressStore(defaults: defaults, key: "t")
@@ -142,6 +306,13 @@ struct RulesTests {
         #expect(store.due(in: [kenya, peru], now: start.addingTimeInterval(4 * 86400)).map(\.iso3) == ["PER", "KEN"])
         // Saved and read back.
         #expect(ProgressStore(defaults: defaults, key: "t").state.mastery["KEN"] == 2)
+        store.answer(iso3: "PER", correct: true, ms: nil)
+        store.answer(iso3: "PER", correct: false, ms: nil)
+        let reloaded = ProgressStore(defaults: defaults, key: "t")
+        #expect(reloaded.state.mastery["PER"] == 0)
+        #expect(reloaded.state.isSurveyed("PER"))
+        #expect(reloaded.state.surveyedCount == 2)
+        #expect(!reloaded.answer(iso3: "PER", correct: true, ms: nil).newlySurveyed)
     }
 
     /// A record saved before a setting existed must still load, with the new setting at its default.

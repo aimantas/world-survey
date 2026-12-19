@@ -49,12 +49,14 @@ final class ProgressStore {
     /// Record one answer. Mastery rises on a correct answer and drops on a miss.
     @discardableResult
     func answer(iso3: String, correct: Bool, ms: Double?, now: Date = .now) -> AnswerOutcome {
-        var seen = state.seen[iso3] ?? ProgressState.Seen()
+        let newlySurveyed = correct && !state.isSurveyed(iso3)
+        let before = state.mastery[iso3] ?? 0
+        // A mastery-only save still proves at least one previous correct answer.
+        var seen = state.seen[iso3] ?? ProgressState.Seen(right: before > 0 ? 1 : 0)
         if correct { seen.right += 1 } else { seen.wrong += 1 }
         seen.last = now
         state.seen[iso3] = seen
 
-        let before = state.mastery[iso3] ?? 0
         let after = correct ? min(3, max(1, before + 1)) : max(0, before - 1)
         state.mastery[iso3] = after
         state.stats.answers += 1
@@ -63,7 +65,7 @@ final class ProgressStore {
             if let ms, state.stats.fastestMs.map({ ms < $0 }) ?? true { state.stats.fastestMs = ms }
         }
         save()
-        return AnswerOutcome(newlySurveyed: correct && before == 0, before: before, after: after)
+        return AnswerOutcome(newlySurveyed: newlySurveyed, before: before, after: after)
     }
 
     /// `recordKey` nil: a lesson or review, which counts as a game played but keeps no high score.

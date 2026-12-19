@@ -20,6 +20,7 @@ final class GameSession {
     /// Games with lives have no round limit.
     private(set) var total: Int?
     private(set) var askedAt = Date.now
+    private var exitPausedAt: Date?
     private(set) var summary: GameSummary?
     /// Medals unlocked by the last answer.
     private(set) var freshMedals: [Medal] = []
@@ -77,6 +78,7 @@ final class GameSession {
 
     /// Moves on from a reveal: the next question, or the results.
     func advance() {
+        guard exitPausedAt == nil else { return }
         cancelAutoNext()
         guard phase != .finished else { return }
         if isLastRound {
@@ -105,6 +107,24 @@ final class GameSession {
         globe.clear()
     }
 
+    /// An exit prompt stops the question clock. On a reveal it counts as a touch,
+    /// so even an immediate cancellation leaves the answer up until Next.
+    func pauseForExit(at now: Date = .now) {
+        guard exitPausedAt == nil else { return }
+        exitPausedAt = now
+        cancelAutoNext()
+    }
+
+    func resumeAfterExit(at now: Date = .now) {
+        guard let paused = exitPausedAt else { return }
+        if phase == .asking { askedAt.addTimeInterval(max(0, now.timeIntervalSince(paused))) }
+        exitPausedAt = nil
+    }
+
+    func elapsed(at now: Date) -> TimeInterval {
+        max(0, (exitPausedAt ?? now).timeIntervalSince(askedAt))
+    }
+
     // MARK: - Auto next
 
     /// Three seconds after an answer the next country comes up by itself. The last round never
@@ -130,7 +150,7 @@ final class GameSession {
         cancelAutoNext()
     }
 
-    private func cancelAutoNext() {
+    func cancelAutoNext() {
         autoNextTask?.cancel()
         autoNextTask = nil
         autoNextAt = nil
@@ -160,7 +180,8 @@ final class GameSession {
             used.removeAll(keepingCapacity: true)
             candidates.removeAll { $0 == round?.country }
         }
-        guard let country = Questions.nextCountry(candidates, progress: progress.state, used: used, rand: rand) else { return nil }
+        let level = config.mode == .lookalikes ? Difficulty.hard : config.difficulty
+        guard let country = Questions.nextCountry(candidates, progress: progress.state, used: used, difficulty: level, rand: rand) else { return nil }
         used.insert(country.iso3)
         return build(kind, country, number: number, rand: rand, isRetry: false)
     }
@@ -175,7 +196,7 @@ final class GameSession {
         case .capitalPin: [.capitalPoint]
         default: []
         }
-        return Questions.pool(data.sovereign, region: config.region, difficulty: config.difficulty, need: need)
+        return Questions.pool(data.sovereign, region: config.region, need: need)
     }
 
     private func build(_ kind: RoundKind, _ country: Country, number: Int, rand: Rand, isRetry: Bool) -> Round {
@@ -197,7 +218,7 @@ final class GameSession {
 
     /// The country just asked about becomes the known one, so each round builds on the last.
     private func makeHigherLower(number: Int) -> Round? {
-        let list = Questions.pool(data.sovereign, region: config.region, difficulty: config.difficulty)
+        let list = Questions.comparisonPool(data.sovereign, region: config.region, difficulty: config.difficulty)
         let neighboursOnly = config.preset == .neighbours
         for _ in 0..<40 {
             guard let stat = config.preset.stat ?? rand.pick(Stat.allCases) else { return nil }
@@ -241,7 +262,7 @@ final class GameSession {
 
     /// A tap on the globe: a country for Find it and Flag hunt, a point for Capital pin.
     func tapGlobe(_ pick: GlobePick) {
-        guard phase == .asking, let round else { return }
+        guard exitPausedAt == nil, phase == .asking, let round else { return }
         switch round.kind {
         case .find, .flagHunt:
             let target = round.country
@@ -269,7 +290,7 @@ final class GameSession {
     }
 
     func choose(_ option: Country) {
-        guard phase == .asking, let round, !round.options.isEmpty else { return }
+        guard exitPausedAt == nil, phase == .asking, let round, !round.options.isEmpty else { return }
         let ms = elapsedMs
         let correct = option == round.country
         let bonus = correct ? Scoring.timeBonus(ms: ms) : 0
@@ -277,14 +298,14 @@ final class GameSession {
     }
 
     func answerHigherLower(higher: Bool) {
-        guard phase == .asking, let round, round.kind == .higherLower,
+        guard exitPausedAt == nil, phase == .asking, let round, round.kind == .higherLower,
               let stat = round.stat, let other = round.other,
               let known = stat.value(other), let asked = stat.value(round.country)
         else { return }
         conclude(round, correct: higher ? asked >= known : asked <= known, base: 1, ms: elapsedMs, km: nil, picked: nil, guess: nil, timeBonus: 0)
     }
 
-    private var elapsedMs: Double { Date.now.timeIntervalSince(askedAt) * 1000 }
+    private var elapsedMs: Double { elapsed(at: .now) * 1000 }
 
     private func conclude(_ round: Round, correct: Bool, base: Int, ms: Double, km: Double?, picked: Country?, guess: LatLng?, timeBonus: Int) {
         let isHigherLower = round.kind == .higherLower
@@ -368,6 +389,7 @@ final class GameSession {
             previousRecord: record.previous,
             newMedals: medals,
             newlySurveyed: max(0, progress.state.surveyedCount - surveyedAtStart),
+            completion: SurveyCompletion(config: config, progress: progress.state, data: data),
             lessonFirstTime: lessonFirstTime,
             shareText: share
         )
@@ -423,7 +445,7 @@ final class GameSession {
     private func stageReveal(_ result: RoundResult) {
         let round = result.round
         let country = round.country
-        globe.setSurveyed(surveyedSet)
+        globe.setSurveyed(progress.state.surveyedCodes)
         if round.kind == .higherLower { return }
 
         globe.clear()
@@ -464,7 +486,7 @@ final class GameSession {
     /// The results sheet shows the route: every country of the game, joined in the order played.
     private func stageRoute() {
         globe.clear()
-        globe.setSurveyed(surveyedSet)
+        globe.setSurveyed(progress.state.surveyedCodes)
         var stops: [Country] = []
         for result in results where !stops.contains(result.round.country) { stops.append(result.round.country) }
         for (i, stop) in stops.enumerated() {
@@ -477,9 +499,5 @@ final class GameSession {
         } else {
             globe.fly(toFit: stops, minRadius: 0.2, duration: 1.4)
         }
-    }
-
-    private var surveyedSet: Set<String> {
-        Set(progress.state.mastery.filter { $0.value > 0 }.keys)
     }
 }

@@ -34,6 +34,7 @@ final class AppModel {
 
     var screen = Screen.home
     private(set) var tab = HomeTab.play
+    private(set) var pendingGameExit: HomeTab?
     var sheet: Sheet?
     /// The country open in the Atlas tab.
     private(set) var atlasSelection: Country?
@@ -54,7 +55,7 @@ final class AppModel {
     }
 
     func refreshSurvey() {
-        globe.setSurveyed(Set(progress.state.mastery.filter { $0.value > 0 }.keys))
+        globe.setSurveyed(progress.state.surveyedCodes)
     }
 
     // MARK: - Starting games
@@ -138,16 +139,35 @@ final class AppModel {
 
     /// Back to the tabs from a game, its results or a lesson, on the tab it was started from.
     func goHome() {
-        session?.quit()
-        session = nil
-        refreshSurvey()
-        screen = .home
-        stageHome()
+        select(tab)
     }
 
     // MARK: - Tabs
 
     func select(_ tab: HomeTab) {
+        // Back and the survey counter both discard a live game, including its last reveal.
+        if screen == .play, let session {
+            guard pendingGameExit == nil else { return }
+            session.pauseForExit()
+            pendingGameExit = tab
+            return
+        }
+        showTab(tab)
+    }
+
+    func cancelGameExit() {
+        guard pendingGameExit != nil else { return }
+        pendingGameExit = nil
+        session?.resumeAfterExit()
+    }
+
+    func confirmGameExit(to destination: HomeTab) {
+        guard screen == .play else { return }
+        pendingGameExit = nil
+        showTab(destination)
+    }
+
+    private func showTab(_ tab: HomeTab) {
         if screen != .home {
             session?.quit()
             session = nil

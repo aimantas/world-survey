@@ -21,19 +21,11 @@ nonisolated enum Difficulty: String, Codable, CaseIterable, Identifiable, Sendab
         }
     }
 
-    var maxTier: Int {
+    var startTier: Int {
         switch self {
         case .easy: 1
         case .normal: 2
         case .hard: 3
-        }
-    }
-
-    var harder: Difficulty? {
-        switch self {
-        case .easy: .normal
-        case .normal: .hard
-        case .hard: nil
         }
     }
 }

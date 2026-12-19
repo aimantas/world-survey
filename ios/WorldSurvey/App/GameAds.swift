@@ -135,6 +135,9 @@ final class GameAds: NSObject, FullScreenContentDelegate {
         }
     }
 
+    /// True while the after-game interstitial covers the screen (the rating sheet waits for it).
+    var isShowingAd: Bool { presenting != nil }
+
     func gameFinished(_ summary: GameSummary) {
         guard gameBreak.allowsAd(mode: summary.config.mode, answers: summary.results.count, now: .now),
               let loaded, Date.now.timeIntervalSince(loaded.date) < 3600,
