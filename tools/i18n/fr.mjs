@@ -183,6 +183,10 @@ export const navLearn = 'Apprendre';
 export const navAtlas = 'Atlas';
 export const navAbout = 'À propos';
 export const navSiteMap = 'Plan du site';
+// The footer's contact link (an email address) and the link to /privacy/.
+export const navContact = 'Contact';
+export const navPrivacy = 'Confidentialité';
+export const navApp = 'App iPhone';
 // Buttons and links to the index pages.
 export const navAllLists = 'Toutes les listes';
 export const navAllLanguages = 'Toutes les langues';
@@ -677,12 +681,14 @@ export const regionDeck = ({ place, n }) => `Les ${n} pays ${ofRegion(place)}\u0
 // { place, n, centre }: the caption under the region map (HTML); `centre` is printed.
 export const regionMapCaption = ({ place, n, centre }) => `Les ${n} pays ${esc(ofRegion(place))} en grisé et délimités\u202f; les petits États dans un cercle. Projection orthographique centrée sur <b>${centre}</b>\u202f; l’échelle graphique est exacte au centre.`;
 // { place, n, subregions, area }: the first paragraph (HTML). `subregions` is [{ name, n }], most countries first.
-export const regionLead = ({ place, n, subregions, area }) => `${upperFirst(esc(theRegion(place)))} ${manyRegion(place) ? 'comptent' : 'compte'} ${n} des 195 pays de cet atlas, répartis en ${subregions.length} sous-régions\u00a0: ${et(subregions.map((s) => `${esc(s.name)} (${s.n})`))}. Ensemble, ils couvrent ${figArea(area)}.`;
+export const regionLead = ({ place, n, subregions, area }) => `${upperFirst(esc(theRegion(place)))} ${manyRegion(place) ? 'comptent' : 'compte'} ${n} des 195 pays de cet atlas, répartis en ${subregions.length} sous-régions\u00a0: ${et(subregions.map((s) => `${s.a} (${s.n})`))}. Ensemble, ils couvrent ${figArea(area)}.`;
 // { largest, largestArea, smallest, smallestArea, most, mostPop, mostYear, fewest, fewestPop }: the extremes (HTML).
 export const regionExtremes = ({ largest, largestArea, smallest, smallestArea, most, mostPop, mostYear, fewest, fewestPop }) => `${LeA(largest)} ${vb(largest, 'est', 'sont')} le plus grand pays par la superficie (${figArea(largestArea)}) et ${leA(smallest)}, le plus petit (${figArea(smallestArea)}). ${LeA(most)} ${vb(most, 'compte', 'comptent')} le plus d’habitants, ${figPeople(mostPop)} en ${mostYear}\u202f; ${leA(fewest)} en ${vb(fewest, 'compte', 'comptent')} le moins parmi les pays disposant de données de la Banque mondiale, ${figPeople(fewestPop)}.`;
 // { n, landlocked, islands }: how many are landlocked and how many are islands (HTML). Each list is named
 // when it has eight countries at most.
 export function regionShape({ n, landlocked, islands }) {
+  if (landlocked.length === n) return `Aucun de ces ${count(n)} pays n’a d’accès à la mer.`;
+  if (islands.length === n) return `Ces ${count(n)} pays sont tous insulaires, sans frontière terrestre.`;
   const shape = [];
   if (landlocked.length) shape.push(`${landlocked.length} ${landlocked.length === 1 ? 'n’a pas' : 'n’ont pas'} d’accès à la mer${landlocked.length <= 8 ? ` (${lesA(landlocked)})` : ''}`);
   if (islands.length) shape.push(`${islands.length} ${islands.length === 1 ? 'est un pays insulaire' : 'sont des pays insulaires'} sans frontière terrestre${islands.length <= 8 ? ` (${lesA(islands)})` : ''}`);
@@ -691,7 +697,7 @@ export function regionShape({ n, landlocked, islands }) {
 export const regionTableCaption = 'Population\u00a0: Banque mondiale, dernière valeur (année sous chaque chiffre), CC BY 4.0. Superficie et capitales\u00a0: world-countries (ODbL 1.0).';
 export const regionLearnHeading = 'Apprendre et jouer';
 // { lessons, quizzes }: beside that heading.
-export const regionLearnSub = ({ lessons, quizzes }) => `${lessons} leçons, ${quizzes} quiz`;
+export const regionLearnSub = ({ lessons, quizzes }) => `${lessons} ${more(lessons, 'leçon', 'leçons')}, ${quizzes} quiz`;
 // { n }: after the link to the region's part of the course (« : 6 leçons »).
 export const regionLessons = ({ n }) => `\u00a0: ${n} leçons`;
 // { number, countries }: under a lesson's name (HTML); `countries` is the printed list of its countries.
@@ -708,14 +714,48 @@ export const regionOpenAtlas = 'Ouvrir l’atlas';
 export const countriesOf = ({ place }) => `Pays ${ofRegion(place)}`;
 // { place }: the same where English wants an article (« Pays d’Amérique »).
 export const countriesOfThe = ({ place }) => `Pays ${ofRegion(place)}`;
-export const indexTitle = 'Pays du monde\u00a0: cartes, drapeaux et chiffres · World Survey';
+export const indexTitle = 'Pays du monde par région et de A à Z · World Survey';
 // { regions }: the description of the country index; `regions` is [{ name, n }], most countries first.
 export const indexDesc = ({ regions }) => `Les 195 pays par région\u00a0: ${regions.map((r) => `${r.name} ${r.n}`).join(', ')}. Pour chacun\u00a0: carte, drapeau, capitale, voisins et chiffres clés.`;
 export const indexSheet = 'Index des feuilles · 195 pays';
-export const indexRegions = '5 régions';
+export const indexRegions = '5 régions · 24 sous-régions';
 export const indexH1 = 'Pays du monde';
 export const indexDeck = 'Une feuille de relevé pour chaque pays\u00a0: carte de localisation, drapeau, capitale, voisins et place dans les classements';
 export const indexLead = 'Cet atlas couvre 195 pays\u00a0: les 193 États membres des Nations unies et les deux États observateurs auprès de l’ONU, le Vatican et la Palestine. Chaque feuille ci-dessous comprend une carte de localisation, le drapeau, l’essentiel en bref, les chiffres de la Banque mondiale avec leur année lorsque celle-ci en publie, et un lien pour trouver le pays sur le globe de World Survey.';
+
+export const indexJump = 'Sur cette page';
+export const indexByRegion = 'Pays par région';
+export const indexAZ = 'Pays de A à Z';
+export const indexTopics = 'Pays par thème';
+
+// ---------- Pages des sous-régions ----------
+
+export const subregionTitle = ({ place, tier }) => tierOf(tier, [`Pays ${ofRegion(place)}\u00a0: carte et capitales · World Survey`, `${place.regionName}\u00a0: pays et capitales · World Survey`]);
+export const subregionDesc = ({ place, n, largest, populous, tier }) => tierOf(tier, [
+  `Les ${n} pays ${ofRegion(place)} sur une carte\u00a0: drapeaux, capitales, population, superficie. ${largest.name === populous.name ? `Le plus grand et le plus peuplé\u00a0: ${largest.name}` : `Le plus grand\u00a0: ${largest.name}\u202f; le plus peuplé\u00a0: ${populous.name}`}.`,
+  `Les ${n} pays ${ofRegion(place)} sur une carte\u00a0: drapeaux, capitales, population et superficie.`,
+]);
+export const subregionLead = ({ place, parent, n, countries, area }) => `${upperFirst(esc(theRegion(place)))} (${parent.a}) ${manyRegion(place) ? 'comptent' : 'compte'} ${n} des 195 pays de cet atlas\u00a0: ${lesA(countries)}. Ensemble, ils couvrent ${figArea(area)}.`;
+export const subregionSheet = ({ n }) => `Feuille sous-régionale · ${n} pays`;
+export const subregionNote = 'La répartition des pays en sous-régions suit world-countries, la table de pays ouverte sur laquelle repose cet atlas. Les Nations unies et d’autres sources classent certains pays autrement.';
+export const subregionLessons = 'Leçons avec ces pays';
+export const subregionsOf = ({ place }) => `Sous-régions ${ofRegion(place)}`;
+export const subregionOthers = ({ place }) => `Autres parties ${ofRegion(place)}`;
+export const openOnGlobe = ({ place }) => `Voir ${theRegion(place)} sur le globe`;
+
+// ---------- La recherche dans l’en-tête ----------
+
+export const findLabel = 'Chercher un pays';
+export const findPlaceholder = 'Pays, capitale ou région';
+export const findNone = 'Aucun résultat.';
+export const findClose = 'Fermer';
+export const findCapital = ({ c }) => `Capitale ${du(c)}`;
+export const findKind_region = 'Région';
+export const findKind_subregion = 'Sous-région';
+export const findKind_list = 'Liste';
+export const findKind_language = 'Langue';
+export const findKind_currency = 'Monnaie';
+export const findKind_organisation = 'Organisation';
 
 // ---------- Langues et monnaies dans une phrase (non exportés) ----------
 
@@ -2319,7 +2359,6 @@ export const shellOtherMeasures = 'Autres indicateurs';
 export const shellCourseByRegion = 'Le cours par région';
 export const shellMoreCourse = 'Suite du cours';
 export const shellLearn = 'Apprendre';
-export const shellCountryPages = 'Fiches pays';
 export const shellPlay = 'Jouer';
 export const shellExplore = 'Explorer';
 export const shellMoreLessons = 'Autres leçons';
@@ -2409,14 +2448,22 @@ export const lessonNext = ({ lesson }) => `Leçon suivante\u00a0: ${lesson}`;
 export const lessonRegionAll = ({ h1, n }) => `${h1}\u00a0: les ${n} leçons`;
 
 // A country's shell in the atlas.
-export const atlasH1 = ({ c }) => `${c.name} sur le globe`;
+// Since 30 November 2026 the shell answers the question people type: where is France? (« Où se trouve … »).
+const ouSeTrouve = (c) => `Où se ${vb(c, 'trouve', 'trouvent')} ${le(c)}\u202f?`;
+export const atlasH1 = ({ c }) => ouSeTrouve(c);
 // { c }: the title of a country's atlas shell. Text.
-export const atlasTitle = ({ c }) => `${c.name} sur le globe · World Survey`;
+export const atlasTitle = ({ c, tier }) => tierOf(tier, [
+  `${ouSeTrouve(c)} Carte sur un globe 3D · World Survey`,
+  `${ouSeTrouve(c)} Carte sur globe 3D · World Survey`,
+  `${ouSeTrouve(c)} Carte sur un globe 3D`,
+  `${ouSeTrouve(c)} · World Survey`,
+  ouSeTrouve(c),
+]);
 // { c }: its description. Text.
 export const atlasDesc = ({ c, tier }) => tierOf(tier, [
-  `${Le(c)} sur un globe 3D en relief\u00a0: drapeau, capitale${c.capital ? ` (${c.capital})` : ''}, voisins et chiffres clés, dans l’atlas gratuit de World Survey.`,
-  `${Le(c)} sur un globe 3D en relief\u00a0: drapeau, capitale, voisins et chiffres clés, dans l’atlas gratuit de World Survey.`,
-  `${Le(c)} sur un globe 3D en relief, dans l’atlas gratuit de World Survey.`,
+  `${ouSeTrouve(c)} Voyez ${ceKind(c)} sur un globe 3D en relief\u00a0: contour des voisins, capitale${c.capital ? ` (${c.capital})` : ''} et drapeau, dans l’atlas gratuit de World Survey.`,
+  `${ouSeTrouve(c)} Voyez ${ceKind(c)} sur un globe 3D en relief, avec ses voisins, sa capitale et son drapeau, dans l’atlas gratuit de World Survey.`,
+  `${ouSeTrouve(c)} Voyez ${ceKind(c)} sur un globe 3D en relief, dans l’atlas gratuit de World Survey.`,
 ]);
 // { c, place }: its intro. Oceania's subregions (Micronesia, Australasia) read badly after a country name,
 // so those say « en Océanie ».

@@ -139,7 +139,8 @@ else {
   const L = await loadLocale(DEFAULT_LOCALE);
   let again = null;
   try { again = renderCompanion({ root, shards, C: makeChrome(L), css: versionedAsset('entitymap.css'), buildDate: String(root.generated).slice(0, 10), formatDate: L.F.date, int: L.F.int }); } catch (err) { fail(`${where}: cannot be made again from the JSON files (${err.message})`); }
-  if (again != null && again !== html) fail(`${where}: differs from what tools/entitymap/html.mjs makes from the JSON files (it must not be edited by hand)`);
+  // build.py adds one robots tag to every indexable page after this page is written.
+  if (again != null && again !== html.replace(/<meta name="robots" content="index, follow[^"]*">\n/, '')) fail(`${where}: differs from what tools/entitymap/html.mjs makes from the JSON files (it must not be edited by hand)`);
   if (!(await exists(path.join(OUT, 'assets/entitymap.css')))) fail('assets/entitymap.css is not in the folder');
 }
 
@@ -177,7 +178,10 @@ const homeJs = await read('src/ui/home.js');
 if (!homeJs?.includes(`href="${ENTITY_MAP_HTML}">${FOOTER_LABEL}</a>`)) fail(`src/ui/home.js: the footer links of the home sheet lack ${FOOTER_LINK}`);
 const notFound = await read('404.html');
 if (!notFound?.includes(FOOTER_LINK)) fail(`404.html: no ${FOOTER_LINK}`);
-if (notFound && !/querySelectorAll\('main a\[data-i18n\]'\)/.test(notFound)) fail('404.html: its script would put a language prefix on the EntityMap link');
+// The 404 page's script gives its page links the language of the address: the links it names by a key of the
+// game catalog (data-i18n) or by a word of the page catalogs (data-word). The EntityMap link carries neither.
+if (notFound && !/querySelectorAll\('main a\[data-i18n\], main a\[data-word\]\[href\^="\/"\]'\)/.test(notFound)) fail('404.html: its script would put a language prefix on the EntityMap link');
+if (notFound && !notFound.includes(`<a href="${ENTITY_MAP_HTML}">${FOOTER_LABEL}</a>`)) fail('404.html: the EntityMap link carries an attribute the script localises links by');
 
 const robots = await read('robots.txt');
 if (!robots?.split('\n').includes(ROBOTS_LINE)) fail(`robots.txt: no line "${ROBOTS_LINE}"`);

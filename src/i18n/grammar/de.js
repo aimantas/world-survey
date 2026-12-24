@@ -106,6 +106,8 @@ export const COUNTRY_FORMS = {
   VGB: [row('Britische Jungferninseln', 'p', { on: true, nom: 'Britischen Jungferninseln', dat: 'Britischen Jungferninseln', gen: 'Britischen Jungferninseln' })],
   VIR: [row('Amerikanische Jungferninseln', 'p', { on: true, nom: 'Amerikanischen Jungferninseln', dat: 'Amerikanischen Jungferninseln', gen: 'Amerikanischen Jungferninseln' })],
   XKX: [row('Kosovo', 'm')],
+  HMD: [row('Heard und McDonaldinseln', 'p', { on: true })],
+  KAS: [row('Siachen-Gletscher', 'm')],
 };
 
 // The row written for this name. Without a name the first row stands in, with its own name.

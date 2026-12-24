@@ -4,7 +4,8 @@
 // --locale limits the run to some. Per language: page counts and slugs, internal links (game routes against
 // src/routes.js, lessons against the course, lists and comparisons against tools/reference/urls.mjs), unique
 // titles and descriptions, JSON-LD parses, the Questions section equal to its FAQPage JSON-LD, the shared footer,
-// no script other than JSON-LD and one Speculation Rules block, no external requests, no private markers, sitemap
+// no script other than JSON-LD, one Speculation Rules block, the analytics loader and the search box (its index
+// names every country, region and subregion, and only pages of the site), no external requests, no private markers, sitemap
 // coverage, page sizes; and the Facts and figures section against data/facts.json: every figure with its year
 // and source, a rank only where the data has one, links to the country's languages, currencies and organisations.
 // And what makes a page a page of its language: <html lang>, og:locale, a canonical to itself, the full hreflang
@@ -18,6 +19,7 @@ import path from 'node:path';
 import { ROOT, SITE, REGIONS, MIN_RANK_YEAR, slug, esc, faqOf, unesc, textOf } from './lib.mjs';
 import { fromBottom } from './prose.mjs';
 import { buildRoutes } from '../../src/routes.js';
+import { SUBREGIONS, subregionsOf } from '../../src/subregions.js';
 import { buildCourse } from '../../src/game/course.js';
 import { referencePaths, comparePath, listPath, languagePath, currencyPath, listOfFact, footNav, COMPARE_INDEX, SITE_MAP, ENTITY_MAP_HTML, ORGANISATIONS } from '../reference/urls.mjs';
 import { FIELDS } from '../facts/registry.mjs';
@@ -60,7 +62,10 @@ if (maps?.problems.length) { console.log(`FAILED: sitemap: ${maps.problems.join(
 const locs = maps ? maps.urls.map((u) => u.loc) : [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 const reports = [];
 // The version every page's stylesheet link must carry: the hash of the file in the folder being checked.
-const cssHash = createHash('sha256').update(await readFile(path.join(out, 'assets/encyclopedia.css'))).digest('hex').slice(0, 8);
+const hashOf = async (file) => createHash('sha256').update(await readFile(path.join(out, file))).digest('hex').slice(0, 8);
+const cssHash = await hashOf('assets/encyclopedia.css');
+// The search box: one script for every page, one index per language, both by their hash.
+const FIND_TAG = `<script src="/assets/find.js?v=${await hashOf('assets/find.js')}" defer></script>`;
 
 async function verifyLocale(locale) {
   const L = await loadLocale(locale);
@@ -73,7 +78,7 @@ async function verifyLocale(locale) {
   const byIso = new Map(countries.map((c) => [c.iso3, c]));
   const sov = countries.filter((c) => c.sovereign).sort((a, b) => F.compare(a.name, b.name));
   const ref = (iso3) => countryRef(byIso.get(iso3));
-  const expected = new Map([['/countries/', 'index'], ...REGIONS.map((r) => [`/countries/${slug(r)}/`, 'region']), ...sov.map((c) => [c.url, 'country'])]);
+  const expected = new Map([['/countries/', 'index'], ...REGIONS.map((r) => [`/countries/${slug(r)}/`, 'region']), ...SUBREGIONS.map((s) => [s.path, 'subregion']), ...sov.map((c) => [c.url, 'country'])]);
   const ROUTE_BY_PATH = new Map(buildRoutes(L.app).map((r) => [r.path, r]));
   // Pages other steps write: lessons (tools/seo) and the reference pages. Links to them are checked against
   // their URL contracts here, and against the files by tools/seo/verify.mjs once everything is built.
@@ -89,8 +94,25 @@ async function verifyLocale(locale) {
     pages.push({ url, kind, file, raw: await readFile(file, 'utf8') });
   }
   if (!(await exists(path.join(OUT_L, 'countries')))) { lfail('no countries/ folder: this language was not built'); return; }
-  const dirs = (await readdir(path.join(OUT_L, 'countries'), { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => `/countries/${d.name}/`);
+  const under = async (at) => (await readdir(path.join(OUT_L, at), { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => `${at}${d.name}/`);
+  const top = await under('/countries/');
+  const dirs = [...top, ...(await Promise.all(top.map(under))).flat()];
   for (const d of dirs) if (!expected.has(d)) lfail(`unexpected page ${d}`);
+
+  // The search index of this language: every country, region and subregion, and no address without a page.
+  const findFile = `assets/find/${locale}.json`;
+  if (!(await exists(path.join(out, findFile)))) { lfail(`no ${findFile}`); return; }
+  const findControl = `href="/countries/#az" data-find="/${findFile}?v=${await hashOf(findFile)}"`;
+  {
+    // [name, note, address, flag, spellings]. A capital leads to its country, so an address may come twice.
+    const items = JSON.parse(await readFile(path.join(out, findFile), 'utf8')).items.map(([name, , address]) => ({ name, ...splitLocale(address) }));
+    const found = new Set(items.map((x) => x.path));
+    for (const x of items) if (x.locale !== locale) lfail(`${findFile}: "${x.name}" leads outside this language`);
+    for (const u of expected.keys()) if (u !== '/countries/' && !found.has(u)) lfail(`${findFile}: does not name ${u}`);
+    for (const u of found) if (!expected.has(u) && !refPaths.has(u)) lfail(`${findFile}: ${u} is not a page of the site`);
+    if (new Set(items.map((x) => `${x.name} ${x.path}`)).size !== items.length) lfail(`${findFile}: an entry is listed twice`);
+    for (const c of sov) if (items.find((x) => x.path === c.url)?.name !== c.name) lfail(`${findFile}: ${c.url} is not under its name in this language, ${c.name}`);
+  }
 
   const titles = new Map(), descs = new Map();
   const outbound = new Map();
@@ -160,7 +182,9 @@ async function verifyLocale(locale) {
     }
     const analytics = h.split(ANALYTICS_TAG).length - 1;
     if (analytics !== 1) lfail(`${p.url}: ${analytics} analytics tags, expected one`);
-    if ((h.match(/<script/g) ?? []).length !== lds.length + spec.length + analytics) lfail(`${p.url}: has a script that is not JSON-LD, speculation rules or the analytics loader`);
+    if (h.split(FIND_TAG).length !== 2) lfail(`${p.url}: the search script is missing, repeated or of another version`);
+    if ((h.match(/<script/g) ?? []).length !== lds.length + spec.length + analytics + 1) lfail(`${p.url}: has a script that is not JSON-LD, speculation rules, the analytics loader or the search box`);
+    if (h.split(findControl).length !== 2) lfail(`${p.url}: no search control with the index of this language (${findControl})`);
     if (!h.includes(FOOTER)) lfail(`${p.url}: footer navigation is missing or changed`);
     if (/[?&](?:amp;)?region=/.test(h)) lfail(`${p.url}: a "?region=" link (region quizzes are paths)`);
 
@@ -224,12 +248,42 @@ async function verifyLocale(locale) {
   {
     const inOrder = (names) => names.every((n, i) => i === 0 || F.compare(names[i - 1], n) <= 0);
     const indexHtml = pages.find((p) => p.kind === 'index')?.html ?? '';
-    const groups = [...indexHtml.matchAll(/<section class="reg wide" id="([^"]+)">[\s\S]*?<ul class="clist">([\s\S]*?)<\/ul>/g)];
-    if (groups.length !== REGIONS.length) lfail(`/countries/: ${groups.length} region lists, expected ${REGIONS.length}`);
-    for (const m of groups) if (!inOrder([...m[2].matchAll(/<span>([^<]*)<\/span>/g)].map((x) => unesc(x[1])))) lfail(`/countries/: the ${m[1]} list is not in alphabetical order for ${locale}`);
-    for (const p of pages.filter((x) => x.kind === 'region')) {
+    const linksOf = (html) => [...html.matchAll(/<a href="(\/countries\/[^"#]+)"/g)].map((m) => m[1]);
+    const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+    const membersOf = (key) => sov.filter((c) => c.subregion === key).map((c) => c.url);
+    // The index: each region with its subregions in the order of src/subregions.js, each subregion with its
+    // countries A to Z; then all of them A to Z, under the letters the page jumps to.
+    const parts = [...indexHtml.matchAll(/<div class="part"><h4><a href="([^"]+)">([^<]*)<\/a> <span class="num">(\d+)<\/span><\/h4><ul class="clist">([\s\S]*?)<\/ul>/g)];
+    if (!same(parts.map((m) => m[1]), SUBREGIONS.map((s) => s.path))) lfail(`/countries/: ${parts.length} subregion lists, expected the ${SUBREGIONS.length} of src/subregions.js in their order`);
+    parts.forEach((m, i) => {
+      const want = membersOf(SUBREGIONS[i]?.key);
+      if (!same(linksOf(m[4]), want) || Number(m[3]) !== want.length) lfail(`/countries/: the list of ${m[1]} is not its ${want.length} countries in alphabetical order for ${locale}`);
+    });
+    for (const r of REGIONS) if (!indexHtml.includes(`<div class="reg" id="${slug(r)}"><h3 class="h2"><a href="/countries/${slug(r)}/">`)) lfail(`/countries/: no heading for ${r}`);
+    const az = indexHtml.match(/<section[^>]* id="az">([\s\S]*?)<\/section>/)?.[1] ?? '';
+    if (!same(linksOf(az), sov.map((c) => c.url))) lfail(`/countries/: the A to Z does not list the ${sov.length} countries in alphabetical order for ${locale}`);
+    const letters = [...az.matchAll(/<div class="letter" id="([^"]+)">/g)].map((m) => m[1]);
+    if (!letters.length || !same([...az.matchAll(/<a href="#([^"]+)"/g)].map((m) => m[1]), letters)) lfail('/countries/: the letters do not match the A to Z');
+    // A region and a subregion: a table of their countries, A to Z, and the way to their parts and their parent.
+    for (const p of pages.filter((x) => x.kind === 'region' || x.kind === 'subregion')) {
       const names = [...p.html.matchAll(/<th scope="row" data-sort="([^"]*)"/g)].map((x) => unesc(x[1]));
-      if (!names.length || !inOrder(names)) lfail(`${p.url}: the table is not in alphabetical order for ${locale}`);
+      const s = SUBREGIONS.find((x) => x.path === p.url);
+      const want = s ? membersOf(s.key) : sov.filter((c) => `/countries/${slug(c.region)}/` === p.url);
+      if (names.length !== want.length || !inOrder(names)) lfail(`${p.url}: the table is not its ${want.length} countries in alphabetical order for ${locale}`);
+      const links = new Set(linksOf(p.html));
+      const near = s ? [`/countries/${slug(s.region)}/`, ...subregionsOf(s.region).map((x) => x.path)] : subregionsOf(REGIONS.find((r) => `/countries/${slug(r)}/` === p.url)).map((x) => x.path);
+      for (const u of near) if (u !== p.url && !links.has(u)) lfail(`${p.url}: no link to ${u}`);
+      if (!p.html.includes(`href="/atlas/#${p.url.split('/').at(-2)}"`)) lfail(`${p.url}: no link to its view in the atlas`);
+    }
+    // A country: the rest of its subregion, itself marked, and the trail region > subregion > country.
+    for (const c of sov) {
+      const p = pages.find((x) => x.url === c.url), s = SUBREGIONS.find((x) => x.key === c.subregion);
+      if (!p) continue;
+      const sec = p.html.match(/<section class="section measure" id="subregion">([\s\S]*?)<\/section>/)?.[1] ?? '';
+      if (!same(linksOf(sec.match(/<ul class="clist">([\s\S]*?)<\/ul>/)?.[1] ?? ''), membersOf(c.subregion))) lfail(`${p.url}: does not list the countries of ${s.name}`);
+      if (sec.split(`<a href="${c.url}" aria-current="page"`).length !== 2) lfail(`${p.url}: is not marked in the list of its subregion`);
+      const crumbs = linksOf(p.html.match(/<nav class="crumbs"[\s\S]*?<\/nav>/)?.[0] ?? '');
+      if (!same(crumbs, [`/countries/${slug(c.region)}/`, s.path])) lfail(`${p.url}: the breadcrumb runs ${crumbs.join(' > ')}`);
     }
     // Every page loads the stylesheet by the hash of the file that was built with it.
     for (const p of pages) if (!p.html.includes(`<link rel="stylesheet" href="/assets/encyclopedia.css?v=${cssHash}">`)) lfail(`${p.url}: the stylesheet link does not carry the version ${cssHash}`);

@@ -46,7 +46,9 @@
 //                                        later calls spread the colour out from each country's label point.
 //                                        null = survey mode off (all land in full colour, the default).
 //   setRegionFocus(region|null) -> Promise   dims land outside the region and frames it
-//   showLabels([{ iso3, text?, latLng?, strong? }] | 'auto' | null)
+//   setSubregionFocus(subregion, view) -> Promise   the same for a subregion of the data; view is flyTo's target
+//   showLabels([{ iso3, text?, latLng?, strong?, spare? }] | 'auto' | null)   spare = may step aside or be left
+//                                        out where names would cover each other
 //   idle(bool)                           slow rotation (ignored under prefers-reduced-motion)
 //   setQuality('low'|'high'|'auto')
 //   dispose()
@@ -791,19 +793,27 @@ export class Globe {
   }
   _surveyValueNow(i) { return this._prog[i] >= 1 ? this._sTo[i] : lerp(this._sFrom[i], this._sTo[i], this._prog[i]); }
 
+  // Dims the land that `inside` leaves out; null lifts it.
+  _dimOutside(inside) {
+    if (this.idxToIso) {
+      for (let i = 1; i < this.idxToIso.length; i++) this._dimT[i] = inside && !inside(this.data.byIso.get(this.idxToIso[i])) ? 1 : 0;
+    }
+    this._dimDefaultTarget = inside ? 1 : 0;
+    this.invalidate();
+  }
+
   setRegionFocus(region) {
     this._regionFocus = region || null;
-    if (this.idxToIso) {
-      for (let i = 1; i < this.idxToIso.length; i++) {
-        const c = this.data.byIso.get(this.idxToIso[i]);
-        this._dimT[i] = region && c?.region !== region ? 1 : 0;
-      }
-    }
-    this._dimDefaultTarget = region ? 1 : 0;
-    this.invalidate();
+    this._dimOutside(region ? (c) => c?.region === region : null);
     const f = region && REGION_FRAMES[region];
     if (!f) return Promise.resolve({ completed: true });
     return this._flyTo(latLngToVec3(f.lat, f.lng), this._fitGap(f.halfLat, f.halfLng, 0.9, this._headingGoal()));
+  }
+
+  setSubregionFocus(subregion, view) {
+    this._regionFocus = null;
+    this._dimOutside((c) => c?.subregion === subregion);
+    return this.flyTo(view);
   }
 
   showLabels(list) {

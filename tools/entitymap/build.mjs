@@ -24,6 +24,7 @@ import {
   MAX_CHUNK, textOf, titleOf, decode, leadingPassage, sentences, validateMap,
 } from './lib.mjs';
 import { renderCompanion } from './html.mjs';
+import { restampEntry } from '../seo/lastmod.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const outArg = process.argv.slice(2).find((a) => !a.startsWith('--'));
@@ -128,7 +129,7 @@ const MODES = [
   ['flag_blitz', '/play/flagblitz/', 'Flag blitz', 'a game mode'], ['flag_hunt', '/play/flags/', 'Flag hunt', 'a game mode'],
   ['flag_match', '/play/flagmatch/', 'Flag match', 'a game mode'], ['higher_or_lower', '/higher-or-lower/', 'Higher or lower', 'a game mode'],
   ['streak', '/play/streak/', 'Streak', 'a game mode'], ['daily_expedition', '/daily/', 'Daily expedition', 'the daily game'],
-  ['atlas', '/atlas/', 'Atlas', 'the reference view'], ['review', '/review/', 'Review', 'the review of missed countries'],
+  ['atlas', '/atlas/', 'World atlas', 'the reference view'], ['review', '/review/', 'Review', 'the review of missed countries'],
 ];
 const modes = new Map();
 for (const [id, urlPath, expected, kind] of MODES) {
@@ -265,4 +266,9 @@ await writeFile(path.join(OUT, ENTITY_MAP_HTML.slice(1)), html);
 
 const kb = async (rel) => `${((await stat(path.join(OUT, rel))).size / 1024).toFixed(1)} KB`;
 const types = Object.entries(stats.byType).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${n} ${t}`).join(', ');
+// The sitemap entry of the page just written: the seo step, which ran before, could only date the page that
+// was in the folder then. Its lastmod is the day the page last changed (tools/seo/lastmod.mjs); the timestamp
+// it prints beside every passage is not counted as a change.
+const stamped = await restampEntry(OUT, ENTITY_MAP_HTML, BUILD_DATE);
 console.log(`entitymap: ${stats.entities} entities (${types}), ${stats.chunks} passages from ${pages.size} pages, ${stats.relations} relations; entitymap.json ${await kb('entitymap.json')} with ${rootEntities.length} entities, ${shardDocs.length} shards (${(await Promise.all(shardDocs.map(async (s) => `${s.path.slice(1)} ${s.doc.entities.length} entities ${await kb(s.path.slice(1))}`))).join('; ')}), entitymap.html ${await kb('entitymap.html')}; ${VERIFICATION_STATUS}, generated ${GENERATED}`);
+if (stamped) console.log(`entitymap lastmod: ${stamped.lastmod} (${stamped.state})`);

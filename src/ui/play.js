@@ -1,13 +1,13 @@
 // One game: builds rounds, asks on the globe, scores, reveals, and ends in the results sheet.
 import { CHALLENGE_MODES, recordKey } from '../game/modes.js';
-import { pool, nextCountry, distractors, DIFFICULTIES, STATS, statValue, statYear } from '../game/questions.js';
+import { pool, comparisonPool, nextCountry, distractors, DIFFICULTIES, STATS, statValue, statYear } from '../game/questions.js';
 import { timeBonus, nearMissPoints, pinPoints, streakMultiplier, grade } from '../game/scoring.js';
 import { distanceKm, distanceToPolygonsKm } from '../game/geo.js';
 import { gameClock } from '../game/clock.js';
-import { progress } from '../game/progress.js';
+import { progress, surveyMap } from '../game/progress.js';
 import { evaluate } from '../game/achievements.js';
 import { dailyRounds, todayUTC, expeditionNumber } from '../game/daily.js';
-import { LOOKALIKE_GROUPS, lookalikesOf } from '../game/lookalikes.js';
+import { LOOKALIKE_ISOS, lookalikesOf } from '../game/lookalikes.js';
 import { shuffle, pick, mulberry32 } from '../game/rng.js';
 import { newSeed, roundRand, encodeChallenge } from '../game/challenge.js';
 import { esc, fmt, icon, placeSize, cardPlaceSize, normalise, searchKeys, plainText, isNarrow } from './dom.js';
@@ -68,25 +68,23 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
     alive: true,
     hlA: null,
     prevA: null,
-    lastGroup: -1,
     newlySurveyed: 0,
     seed: session?.seed || newSeed(),
     asked: [],
   };
 
-  const masteryBefore = { ...progress.get().mastery };
+  const surveyBefore = surveyMap(progress.get());
   const daily = isDaily ? dailyRounds(data.countries) : null;
   // A script fixes the rounds in advance; a lesson can grow it by asking a missed country again.
   const script = session?.script ? session.script.slice() : daily;
   if (script) g.total = script.length;
   const pools = {};
-  const poolFor = (sub, tierCap) => {
-    const key = `${sub}:${tierCap ?? difficulty}`;
-    if (!pools[key]) {
-      const d = tierCap ? (tierCap === 1 ? 'easy' : tierCap === 2 ? 'normal' : 'hard') : difficulty;
-      pools[key] = pool(data.countries, { region: regionLabel, difficulty: d, need: MODES[sub]?.needs || [] });
+  const poolFor = (sub) => {
+    if (!pools[sub]) {
+      const list = pool(data.countries, { region: regionLabel, need: MODES[sub]?.needs || [] });
+      pools[sub] = sub === 'higherlower' ? comparisonPool(list, difficulty) : list;
     }
-    return pools[key];
+    return pools[sub];
   };
 
   globe.idle(false);
@@ -108,9 +106,15 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
     if (mode === 'streak') {
       const sub = pick(['find', 'name', 'flagmatch', 'flagquiz', 'flags', 'find']);
       const tier = g.streak < 5 ? 1 : g.streak < 15 ? 2 : 3;
-      return build(sub, nextCountry(poolFor(sub, tier), progress.get(), g.used));
+      let list = poolFor(sub);
+      if (list.length > 1 && list.every((c) => g.used.has(c.iso3))) {
+        g.used.clear();
+        list = list.filter((c) => c.iso3 !== g.round?.country.iso3);
+      }
+      return build(sub, nextCountry(list, progress.get(), g.used, { startTier: tier }));
     }
-    return build(mode, nextCountry(poolFor(mode), progress.get(), g.used), roundRand(g.seed, g.index));
+    const country = nextCountry(poolFor(mode), progress.get(), g.used, { startTier: diff.startTier });
+    return build(mode, country, roundRand(g.seed, g.index));
   }
 
   function build(sub, country, rand = Math.random, d = null) {
@@ -129,13 +133,9 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
   }
 
   function buildLookalike() {
-    let gi;
-    do gi = Math.floor(Math.random() * LOOKALIKE_GROUPS.length);
-    while (gi === g.lastGroup);
-    g.lastGroup = gi;
-    const group = LOOKALIKE_GROUPS[gi].map((iso) => data.get(iso)).filter((c) => c?.flag);
-    const fresh = group.filter((c) => !g.used.has(c.iso3));
-    const country = pick(fresh.length ? fresh : group);
+    const previous = lookalikesOf(g.round?.country.iso3);
+    const list = LOOKALIKE_ISOS.map((iso) => data.get(iso)).filter((c) => c?.flag && !previous.includes(c.iso3));
+    const country = nextCountry(list, progress.get(), g.used);
     g.used.add(country.iso3);
     const others = shuffle(lookalikesOf(country.iso3).map((iso) => data.get(iso)).filter((c) => c?.flag)).slice(0, 3);
     const fill = others.length < 3 ? distractors(country, data.countries.filter((c) => c.flag && !others.includes(c)), 3 - others.length) : [];
@@ -792,7 +792,9 @@ export function startGame(app, { mode, region, difficulty, preset, session = nul
 
     const body = showResults(app, {
       mode,
-      before: masteryBefore,
+      region: kind === 'game' && !isHL && mode !== 'lookalikes' ? regionLabel : null,
+      difficulty,
+      before: surveyBefore,
       results: g.results,
       bestStreak: g.bestStreak,
       newlySurveyed: g.newlySurveyed,

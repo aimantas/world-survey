@@ -12,6 +12,7 @@
 import { SITE, REGIONS, slug, esc } from '../encyclopedia/lib.mjs';
 import { footNav } from './urls.mjs';
 import { finishPage, PICKER_SLOT, stylesheetHref } from '../i18n/pages.mjs';
+import { makeFind } from '../encyclopedia/find.mjs';
 import { HEAD_LINK as ENTITY_MAP_LINK } from '../entitymap/lib.mjs';
 
 // The Speculation Rules block every pre-rendered page carries (prerender static pages, prefetch game pages).
@@ -43,6 +44,7 @@ export const licLink = (s) => (s.licenceUrl ? `<span>(<a href="${s.licenceUrl}">
 export function makeChrome(L) {
   const { T, locale } = L;
   const speculation = speculationTagFor(locale);
+  const find = makeFind(L);
   const WORDMARK = `<a class="wordmark" href="/" aria-label="${esc(T.wordmarkLabel)}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12.5"/><path d="M3.5 16h25M16 3.5c-4 3.6-6 7.8-6 12.5s2 8.9 6 12.5M16 3.5c4 3.6 6 7.8 6 12.5s-2 8.9-6 12.5"/><path class="tri" d="M16 11.5l3.6 6.3h-7.2z"/></svg><span>${esc(T.siteName)}</span></a>`;
 
   // `assets` carries the versioned URLs of reference.css / reference.js (content hash, so a deploy is never stale).
@@ -77,17 +79,19 @@ ${ENTITY_MAP_LINK}
 <link rel="stylesheet" href="${stylesheetHref()}">${assets?.css ? `\n<link rel="stylesheet" href="${assets.css}">` : ''}
 <script type="application/ld+json">${ld}</script>${speculation ? `\n${speculation}` : ''}${script && assets?.js ? `\n<script src="${assets.js}" defer></script>` : ''}
 <script src="/assets/analytics.js" defer></script>
+${find.script}
 </head>
 <body>
 <div class="neat" aria-hidden="true"></div>`;
   }
 
-  // The country pages' masthead: Countries and the five regions, the language picker, the button into the game.
+  // The country pages' masthead: Countries and the five regions, the search, the language picker, the button into
+  // the game.
   // Lists and Compare are reached from the breadcrumbs and the footer, as on every other static page.
   const MAST_NAV = [[T.navCountries, '/countries/'], ...REGIONS.map((r) => [L.regionName(r), regionUrl(r)])];
   function mast(current) {
     const nav = MAST_NAV.map(([t, u]) => `<a href="${u}"${current === u ? ' aria-current="page"' : ''}>${esc(t)}</a>`).join('');
-    return `<header class="mast">${WORDMARK}<nav aria-label="${esc(T.mastLabel)}">${nav}</nav>${PICKER_SLOT}<a class="btn play" href="/">${ICON.play}${esc(T.navPlay)}</a></header>`;
+    return `<header class="mast">${WORDMARK}<nav aria-label="${esc(T.mastLabel)}">${nav}</nav>${find.control}${PICKER_SLOT}<a class="btn play" href="/">${ICON.play}${esc(T.navPlay)}</a></header>`;
   }
 
   // The footer is the same on every static page, so it marks no link as current. Its links are footNav in urls.mjs.

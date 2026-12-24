@@ -26,7 +26,7 @@ export const DEFAULTS = {
   grid: '🟩🟨🟧⬛🟩',
   // links
   url: 'https://geography.aimantas.com/daily/',
-  learnUrl: '/learn/', reviewUrl: '/review/', countriesUrl: '/countries/', listsUrl: '/lists/', sitemapUrl: '/sitemap/',
+  learnUrl: '/learn/', reviewUrl: '/review/', countriesUrl: '/countries/', listsUrl: '/lists/', sitemapUrl: '/sitemap/', repoUrl: 'https://github.com/aimantas/world-survey', privacyUrl: '/privacy/',
   findUrl: '/play/find/americas/', flagquizUrl: '/play/flagquiz/americas/',
 };
 
@@ -47,6 +47,8 @@ export const CASES = [
   [/^blitz\.line$/, [{ named: 14, missed: 0, seconds: 0 }, { named: 9, missed: 2, seconds: 6 }]],
   [/^lesson\.hint$/, [{ count: 4 }, { count: 5 }, { count: 6 }]],
   [/^lesson\.where\.next$/, [{ neighbours: ['Chile'], neighbourIso3: ['CHL'], more: 0 }, { neighbours: ['Chile', 'Bolivia', 'Brazil', 'Ecuador'], neighbourIso3: ['CHL', 'BOL', 'BRA', 'ECU'], more: 1 }]],
+  [/^atlas\.topics$/, [{ listsUrl: '/lists/', languagesUrl: '/languages/', currenciesUrl: '/currencies/', organisationsUrl: '/organisations/', compareUrl: '/compare/' }]],
+  [/^atlas\.countries$/, [{ count: 2 }, { count: 17 }, { count: 195 }]],
   [/^atlas\.record$/, [{ answered: 1, right: 1, surveyed: true }, { answered: 4, right: 2, surveyed: false }]],
   [/^facts\.borders$/, [{ countries: 0, territories: 0 }, { countries: 1, territories: 0 }, { countries: 5, territories: 0 }, { countries: 0, territories: 1 }, { countries: 2, territories: 3 }]],
   [/^home\.week\.(days|keep)$/, [{ days: 1 }, { days: 4 }]],

@@ -9,13 +9,14 @@ index.html, 404.html     app shell, one page with real paths (/play/find/europe/
 styles.css               the whole sheet: paper, ink, title block, stamps, panels
 src/main.js              boot: load data, create the globe, start the router
 src/routes.js            every URL the game answers, with its title and description
+src/subregions.js        the 24 subregions: name, region and page address, shared by the game and the page generators
 src/data.js              loads data/countries.json and data/world.json, indexes shapes, countryAt()
 src/globe/               the globe engine (three.js)
 src/game/                rules: modes, questions, scoring, daily seed, course, progress, medals
 src/ui/                  screens: home, play, results, learn, atlas, pages, panels
 src/sfx.js               synthesized sound (WebAudio), no audio files
 data/                    built data (see the contract below)
-assets/                  relief and elevation rasters, flags, fonts, icons
+assets/                  relief and elevation rasters, flags, fonts, icons, the script of the static pages' search box
 vendor/                  three.js and topojson-client, vendored so nothing loads from a CDN
 tools/                   data build, rasters, static page generators, service worker
 build.py, serve.py       production build into dist/, local server

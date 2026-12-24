@@ -34,14 +34,16 @@ import { fileURLToPath } from 'node:url';
 import { ROUTES, SITE, REGION_SLUGS, REGION_COUNT, regionSlug, buildRoutes } from '../../src/routes.js';
 import { buildCourse } from '../../src/game/course.js';
 import { FLAG_PRESETS, CAPITAL_PRESETS } from '../../src/game/modes.js';
+import { SUBREGIONS, subregionsOf, subregionPath } from '../../src/subregions.js';
 import { REGIONS, MIN_RANK_YEAR, slug, esc, unesc as unescText, textOf, faqOf } from '../encyclopedia/lib.mjs';
 import { fromBottom } from '../encyclopedia/prose.mjs';
-import { LISTS, LISTS_INDEX, COMPARE_INDEX, SITE_MAP, APP_PAGES, APP_HELP, APP_PRIVACY, ENTITY_MAP_HTML, LANGUAGES_INDEX, CURRENCIES_INDEX, ORGANISATIONS_INDEX, ORGANISATIONS, REFERENCE_SECTIONS, footNav, listPath, listLabel, comparePath, referencePaths, singleCountryHubPaths, languagePath, currencyPath, listOfFact } from '../reference/urls.mjs';
+import { LISTS, LISTS_INDEX, COMPARE_INDEX, SITE_MAP, APP_HELP, APP_PRIVACY, PRIVACY, OWN_PAGES, ownPageSource, GOVERNING_LINK, CONTACT, ENTITY_MAP_HTML, LANGUAGES_INDEX, CURRENCIES_INDEX, ORGANISATIONS_INDEX, ORGANISATIONS, REFERENCE_SECTIONS, footNav, listPath, listLabel, comparePath, referencePaths, singleCountryHubPaths, languagePath, currencyPath, listOfFact } from '../reference/urls.mjs';
 import { SITEMAP_INDEX, sitemapPath, readSitemaps } from './sitemaps.mjs';
+import { readStamps } from './lastmod.mjs';
 import { FIELDS } from '../facts/registry.mjs';
 import { applyCorrections } from '../facts/corrections.mjs';
 import { loadLocale, LOCALES, DEFAULT_LOCALE, LOCALE_NAMES, localePath } from '../i18n/load.mjs';
-import { localizeCountries, countryRef, regionPlace } from '../i18n/data.mjs';
+import { localizeCountries, countryRef, regionPlace, tiers, fit } from '../i18n/data.mjs';
 import { OG_LOCALE } from '../i18n/format.mjs';
 import { outDir, isPagePath, alternateUrls, readAlternates, readPicker, stripLanguageAdditions, localizeLinks, unfinishOwnPage } from '../i18n/pages.mjs';
 import { splitLocale } from '../../src/i18n/locales.js';
@@ -58,12 +60,16 @@ const warn = (m) => warnings.push(m);
 const PRIVATE = /\/Users\/|localhost|127\.0\.0\.1|@gmail/i;
 const ANALYTICS_SCRIPT = '';
 const ANALYTICS_TAG = '<script src="/assets/analytics.js" defer></script>';
+const FIND_TAG = /<script src="\/assets\/find\.js\?v=[0-9a-f]{8}" defer><\/script>/;
 const ALLOWED_HOSTS = new Set([
+  'apps.apple.com', // the iPhone app on the App Store (app/ pages)
   'geography.aimantas.com', 'aimantas.com', 'schema.org', 'www.sitemaps.org', 'www.google.com', 'www.w3.org',
   'www.naturalearthdata.com', 'github.com', 'opendatacommons.org', 'data.worldbank.org', 'creativecommons.org',
   'www.wikidata.org', 'registry.opendata.aws', 'www.worldbank.org', 'cldr.unicode.org',
   'entitymap.org', // the standard entitymap.html and entitymap.json follow, linked and named as their schema
   'www.apple.com', // the iPhone app's privacy page (app/privacy/) links Apple's privacy policy
+  'policies.google.com', // the app's privacy page links Google's explanation of AdMob data use
+  'www.cloudflare.com', // the site's privacy page (privacy/) links the privacy policy of its host
 ]);
 const CRAWLERS = ['Googlebot', 'Bingbot', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-User', 'Claude-SearchBot', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot', 'Applebot-Extended', 'CCBot', 'DuckDuckBot'];
 // The soft target was 15 KB while the site had twelve lists; the hubs, the names of the fact lists and the
@@ -125,8 +131,9 @@ for (const r of REGIONS) if (!byPathEn.has(`/learn/${slug(r)}/`)) fail(`src/rout
 // Reference pages: part of the output only once their generator has run.
 const HAS_LISTS = await exists(path.join(OUT, 'lists'));
 const HAS_COMPARE = await exists(path.join(OUT, 'compare'));
-// The iPhone app's help and privacy pages: in the folder whenever build.py made it.
-const HAS_APP = await exists(path.join(OUT, 'app', 'index.html'));
+// The pages written by hand (the iPhone app's help and privacy pages, the site's privacy page): in the folder
+// whenever build.py made it.
+const HAS_OWN = await exists(path.join(OUT, 'app', 'index.html'));
 const HAS_HUBS = await exists(path.join(OUT, 'languages'));
 const HUB_INDEXES = [LANGUAGES_INDEX, CURRENCIES_INDEX, ORGANISATIONS_INDEX];
 // A link into a section the reference generator owns: /lists/, /compare/ or one of the hubs.
@@ -160,7 +167,7 @@ const SCHEMA = {
   ListItem: ['@type', 'position', 'name', 'item', 'url'],
   Person: ['@type', 'name', 'url'],
   Thing: ['@type', 'name'],
-  Place: ['@type', 'name', 'containedInPlace'],
+  Place: ['@type', 'name', 'url', 'containedInPlace', 'containsPlace'],
   Country: [...TP, 'alternateName', 'image', 'geo', 'containedInPlace', 'containsPlace'],
   City: ['@type', 'name', 'geo'],
   GeoCoordinates: ['@type', 'latitude', 'longitude'],
@@ -238,13 +245,14 @@ async function verifyLocale(locale) {
   for (const c of sov) expected.set(`/atlas/${c.slug}/`, { kind: 'atlas', noindex: false, canonical: `/atlas/${c.slug}/`, country: c });
   expected.set('/countries/', { kind: 'encyclopedia', noindex: false, canonical: '/countries/' });
   for (const r of REGIONS) expected.set(`/countries/${slug(r)}/`, { kind: 'encyclopedia', noindex: false, canonical: `/countries/${slug(r)}/`, region: r });
+  for (const s of SUBREGIONS) expected.set(s.path, { kind: 'encyclopedia', noindex: false, canonical: s.path, subregion: s });
   for (const c of sov) expected.set(countryPath(c), { kind: 'encyclopedia', noindex: false, canonical: countryPath(c), country: c });
   if (HAS_LISTS || HAS_COMPARE) for (const p of refPaths) expected.set(p, { kind: 'reference', noindex: false, canonical: p });
   for (const [u, e] of expected) if (e.noindex !== NOINDEX.includes(u)) lfail(`${u}: ${e.noindex ? 'is noindex, but only' : 'must be noindex: only'} ${NOINDEX.join(' and ')} are kept out of search`);
   expected.set(SITE_MAP, { kind: 'sitemap', noindex: false, canonical: SITE_MAP });
-  // The iPhone app's help page and privacy policy: written by hand in each language, indexable like the rest.
-  if (HAS_APP) for (const u of APP_PAGES) expected.set(u, { kind: 'app', noindex: false, canonical: u });
-  const want = { app: HAS_APP ? APP_PAGES.length : 0, sitemap: 1, route: routes.length, lesson: course.total, atlas: sov.length, encyclopedia: 1 + REGIONS.length + sov.length, reference: HAS_LISTS || HAS_COMPARE ? refPaths.length : 0 };
+  // The pages written by hand in each language (the iPhone app's two, the privacy page): indexable like the rest.
+  if (HAS_OWN) for (const u of OWN_PAGES) expected.set(u, { kind: 'own', noindex: false, canonical: u });
+  const want = { own: HAS_OWN ? OWN_PAGES.length : 0, sitemap: 1, route: routes.length, lesson: course.total, atlas: sov.length, encyclopedia: 1 + REGIONS.length + SUBREGIONS.length + sov.length, reference: HAS_LISTS || HAS_COMPARE ? refPaths.length : 0 };
 
   const pages = [];
   for (const [url, meta] of expected) {
@@ -313,10 +321,10 @@ async function verifyLocale(locale) {
   const titles = new Map(), descs = new Map();
   const otherFooter = [];
   let ldBlocks = 0, shellLinks = 0, faqPages = 0, faqQuestions = 0, ogOwn = 0, longTitles = 0, oddDescs = 0, pickers = 0, hreflangSets = 0, unprefixed = 0;
-  const kindCount = { app: 0, sitemap: 0, route: 0, lesson: 0, atlas: 0, encyclopedia: 0, reference: 0 };
+  const kindCount = { own: 0, sitemap: 0, route: 0, lesson: 0, atlas: 0, encyclopedia: 0, reference: 0 };
   const listBack = new Map(); // list path -> country paths that say they are on it
   const inbound = new Map(); // page path -> the pages that link to it (for the orphan check)
-  let factRanksChecked = 0, hubLinksChecked = 0, atlasAround = 0;
+  let factRanksChecked = 0, hubLinksChecked = 0, atlasAround = 0, atlasLongTitles = 0;
 
   for (const p of pages) {
     const raw = p.raw;
@@ -325,9 +333,9 @@ async function verifyLocale(locale) {
 
     // ---------- Language: what the page says about itself, on the page as written ----------
     if (!raw.includes(`<html lang="${locale}">`)) lfail(`${p.url}: no <html lang="${locale}">`);
-    // (An app page carries no Open Graph at all: it is the App Store's support or privacy link, not a card.)
+    // (A hand-written page carries no Open Graph at all: a help or policy page, not a card.)
     const ogLocale = attr(raw, /<meta property="og:locale" content="([^"]*)"/);
-    if (p.kind !== 'app' && ogLocale !== OG_LOCALE[locale]) lfail(`${p.url}: og:locale ${ogLocale}, expected ${OG_LOCALE[locale]}`);
+    if (p.kind !== 'own' && ogLocale !== OG_LOCALE[locale]) lfail(`${p.url}: og:locale ${ogLocale}, expected ${OG_LOCALE[locale]}`);
     const canon = attr(raw, /<link rel="canonical" href="([^"]*)"/);
     if (canon !== SITE + at(p.canonical)) lfail(`${p.url}: canonical ${canon}, expected ${SITE + at(p.canonical)}`);
     // hreflang: the full set on an indexable page, none on a noindex one.
@@ -358,19 +366,20 @@ async function verifyLocale(locale) {
     }
     // Without the picker and the hreflang links, a page in another language links no unprefixed page.
     let own = stripLanguageAdditions(raw);
-    if (p.kind === 'app') {
-      // An app page is its author's page with the hreflang set, the picker and the picker's style added: taken
-      // out again, it is the source file to the byte.
+    if (p.kind === 'own') {
+      // A hand-written page is its author's page with the hreflang set, the picker and the picker's style
+      // added: taken out again, it is the source file to the byte.
       own = unfinishOwnPage(raw);
-      const source = path.join(HERE, '..', '..', 'app', locale === DEFAULT_LOCALE ? '' : locale, p.url.slice(APP_HELP.length), 'index.html');
-      if (!(await exists(source))) lfail(`${p.url}: no source file ${path.relative(path.join(HERE, '..', '..'), source)}`);
-      else if (own !== await readFile(source, 'utf8')) lfail(`${p.url}: differs from ${path.relative(path.join(HERE, '..', '..'), source)} in more than the hreflang set, the picker and its style`);
-      // A translated privacy policy says that the English one governs, and links it: the one link an app page
-      // may have to a page of another language. It is set aside before the links are read.
+      const rel = ownPageSource(p.url, locale === DEFAULT_LOCALE ? null : locale), source = path.join(HERE, '..', '..', rel);
+      if (!(await exists(source))) lfail(`${p.url}: no source file ${rel}`);
+      else if (own !== await readFile(source, 'utf8')) lfail(`${p.url}: differs from ${rel} in more than the hreflang set, the picker and its style`);
+      // A translated privacy page says that the English one governs, and links it: the one link a hand-written
+      // page may have to a page of another language (the app's policy must, the site's may). It is set aside
+      // before the links are read.
       if (locale !== DEFAULT_LOCALE) {
-        const english = /<a href="\/app\/privacy\/"(?: hreflang="en")?>/g;
-        const governing = (own.match(english) ?? []).length;
-        if (governing !== (p.url === APP_PRIVACY ? 1 : 0)) lfail(`${p.url}: ${governing} links to the English privacy policy as the governing version, expected ${p.url === APP_PRIVACY ? 'one' : 'none'}`);
+        const english = new RegExp(`<a href="${p.url.replace(/[/.]/g, '\\$&')}"(?: hreflang="en")?>`, 'g');
+        const governing = (own.match(english) ?? []).length, { min, max } = GOVERNING_LINK.get(p.url) ?? { min: 0, max: 0 };
+        if (governing < min || governing > max) lfail(`${p.url}: ${governing} links to its English page as the governing version, expected ${min === max ? (max ? 'one' : 'none') : `${min} to ${max}`}`);
         own = own.replace(english, '<a href="#english">');
       }
     }
@@ -420,12 +429,14 @@ async function verifyLocale(locale) {
       if (!inbound.has(target)) inbound.set(target, new Set());
       inbound.get(target).add(p.url);
     }
-    // An app page: one h1, no script, and the help page leads to the privacy policy. It has no Open Graph, no
-    // JSON-LD and none of the site's chrome; what it says is its author's.
-    if (p.kind === 'app') {
+    // A hand-written page: one h1, no script; the app's help page leads to its privacy policy and the site's
+    // privacy page to the app's. It has no Open Graph, no JSON-LD and none of the site's chrome; what it says
+    // is its author's.
+    if (p.kind === 'own') {
       if ((h.match(/<h1[\s>]/g) ?? []).length !== 1) lfail(`${p.url}: expected one h1`);
-      if (/<script\b/.test(h)) lfail(`${p.url}: an app page carries a script`);
+      if (/<script\b/.test(h)) lfail(`${p.url}: a hand-written page carries a script`);
       if (p.url === APP_HELP && !h.includes(`<a href="${APP_PRIVACY}">`)) lfail(`${p.url}: no link to ${APP_PRIVACY}`);
+      if (p.url === PRIVACY && !h.includes(`<a href="${APP_PRIVACY}">`)) lfail(`${p.url}: no link to ${APP_PRIVACY}, the iPhone app's own policy`);
       if (!/<style data-added="languages">/.test(raw)) lfail(`${p.url}: the picker's style element is missing`);
       p.html = h;
       continue;
@@ -445,7 +456,7 @@ async function verifyLocale(locale) {
       for (const m of lds) {
         try { const j = JSON.parse(m[1]); ldBlocks++; checkSchema(j['@graph'] ?? [j], `${tag}${p.url}`); checkLanguage(j, locale, `${tag}${p.url}`); } catch (e) { lfail(`${p.url}: JSON-LD does not parse: ${e.message}`); }
       }
-      if ((h.match(/<script/g) ?? []).length !== 3) lfail(`${p.url}: has a script that is not JSON-LD, speculation rules or the analytics loader`);
+      if ((h.match(/<script/g) ?? []).length !== 4 || !FIND_TAG.test(h)) lfail(`${p.url}: its scripts are not JSON-LD, speculation rules, the analytics loader and the search box`);
       checkSpeculation(p);
       p.html = h;
       continue;
@@ -504,7 +515,7 @@ async function verifyLocale(locale) {
       for (const k of ['name', 'description', 'url', 'genre', 'gamePlatform', 'applicationCategory', 'operatingSystem', 'isAccessibleForFree', 'inLanguage', 'author', 'publisher', 'image']) if (game?.[k] == null) lfail(`/: VideoGame has no ${k}`);
       if (game && (game.author?.name !== 'Aimantas' || game.publisher?.name !== 'Aimantas')) lfail('/: VideoGame author/publisher is not Aimantas');
     } else if (shell) {
-      const wp = node('WebPage');
+      const wp = node(p.url === '/atlas/' ? 'CollectionPage' : 'WebPage');
       if (!wp || !types.includes('BreadcrumbList')) lfail(`${p.url}: JSON-LD types ${types}`);
       if (wp && wp.isPartOf?.['@type'] !== 'WebSite') lfail(`${p.url}: WebPage is not isPartOf the WebSite`);
       if (wp && wp.url !== SITE + p.url) lfail(`${p.url}: WebPage url ${wp.url}`);
@@ -553,7 +564,13 @@ async function verifyLocale(locale) {
       }
       for (const iso of l.iso3) if (!desc?.includes(byIso.get(iso).name)) lfail(`${p.url}: description does not name ${byIso.get(iso).name}`);
     }
-    if (p.kind === 'atlas' && node('WebPage')?.about?.['@id'] !== `${SITE}${countryPath(p.country)}#country`) lfail(`${p.url}: WebPage about is not its country`);
+    if (p.kind === 'atlas') {
+      // Named by its heading ("Where is Cuba?") and about the country of its country page: a reference to that
+      // page's Country node and nothing more.
+      const wp = node('WebPage'), want = `${SITE}${countryPath(p.country)}#country`;
+      if (wp?.name !== T.atlasH1({ c: countryRef(p.country) })) lfail(`${p.url}: WebPage name "${wp?.name}" is not the page's heading`);
+      if (wp?.about?.['@id'] !== want || Object.keys(wp.about).length !== 1) lfail(`${p.url}: WebPage about is ${JSON.stringify(wp?.about)}, expected {"@id":"${want}"}`);
+    }
 
     const importmap = h.match(/<script type="importmap">([\s\S]*?)<\/script>/)?.[1];
     if (importmap) {
@@ -573,6 +590,17 @@ async function verifyLocale(locale) {
       if (region) {
         for (const m of ['find', 'flagquiz', 'capitals']) if (!hrefs.has(`${modePath(m)}${slug(region)}/`)) lfail(`${p.url}: no link to ${modePath(m)}${slug(region)}/`);
       }
+      // The way down and up: the index links every region, subregion and country; a region its subregions and
+      // countries; a subregion its countries, its region and the lessons that teach them; a country both.
+      const inside = p.subregion ? sov.filter((c) => c.subregion === p.subregion.key) : p.region ? sov.filter((c) => c.region === p.region) : p.country ? [] : sov;
+      const steps = [
+        ...inside.map(countryPath),
+        ...(p.country ? [subregionPath(p.country.subregion), `/countries/${slug(p.country.region)}/`, '/countries/'] : []),
+        ...(p.region ? [...subregionsOf(p.region).map((s) => s.path), '/countries/'] : []),
+        ...(p.subregion ? [`/countries/${slug(p.subregion.region)}/`, '/countries/', `/play/find/${slug(p.subregion.region)}/`, ...inside.map((c) => lessonOf.get(c.iso3).path)] : []),
+        ...(p.url === '/countries/' ? [...REGIONS.map((r) => `/countries/${slug(r)}/`), ...SUBREGIONS.map((s) => s.path)] : []),
+      ];
+      for (const x of new Set(steps)) if (!hrefs.has(x)) lfail(`${p.url}: no link to ${x}`);
       if (p.region) {
         for (const l of course.byRegion(p.region)) if (!hrefs.has(l.path)) lfail(`${p.url}: no link to lesson ${l.path}`);
         for (const l of LISTS) if (!hrefs.has(listPath(l.slug))) lfail(`${p.url}: no link to ${listPath(l.slug)}`);
@@ -716,6 +744,12 @@ async function verifyLocale(locale) {
         // for, where the country sits and the countries around it, each a link to that country's atlas view.
         if (h1 !== T.atlasH1({ c: countryRef(c) })) lfail(`${p.url}: h1 "${h1}" is not the atlas heading`);
         if (h1 === c.name) lfail(`${p.url}: the h1 is the country page's`);
+        // Its title is the longest version the catalog offers that fits 60 characters (the shortest when none
+        // does), its description the same within 160: the question the view answers leads both.
+        const wantTitle = fit(60, tiers(T.atlasTitle, { c: countryRef(c) })), wantDesc = fit(160, tiers(T.atlasDesc, { c: countryRef(c) }));
+        if (p.title !== wantTitle) lfail(`${p.url}: title "${p.title}", expected "${wantTitle}"`);
+        if (p.desc !== wantDesc) lfail(`${p.url}: description is not the catalog's for this length`);
+        if (wantTitle.length > 60) atlasLongTitles++;
         if (!block.includes(`<p>${esc(byPath.get('/atlas/').intro)}</p>`)) lfail(`${p.url}: the block does not say what the atlas view shows`);
         if (!block.includes(`<h2>${esc(T.whereHeading)}</h2>`) || !block.includes(`<li>${esc(T.labelRegion)}${esc(F.colon)}`)) lfail(`${p.url}: no "${T.whereHeading}" list with the region`);
         if (c.capital && c.capitalLatLng && !block.includes(`<li>${esc(T.labelCapital)}${esc(F.colon)}${esc(c.capital)}, ${T.figLatLng(c.capitalLatLng, 2)}</li>`)) lfail(`${p.url}: the capital is not placed (${c.capital})`);
@@ -730,9 +764,20 @@ async function verifyLocale(locale) {
         if (!countryHtml.includes(`href="${at(p.url)}"`)) lfail(`${countryPath(c)}: no link to its atlas view ${p.url}`);
       }
       // The atlas itself links the atlas view of every country.
+      // It lists the page of every country under its region and subregion, too.
       if (p.kind === 'route' && p.route.path === '/atlas/') {
         const want = sov.map((c) => `/atlas/${c.slug}/`);
-        if (!same(itemLinks, want)) lfail(`${p.url}: lists the atlas view of ${itemLinks.length} countries, expected all ${want.length} in the language's order`);
+        const views = links.filter((l) => /^\/atlas\/[a-z0-9-]+\/$/.test(l));
+        if (!same(views, want)) lfail(`${p.url}: lists the atlas view of ${views.length} countries, expected all ${want.length} in the language's order`);
+        for (const g of REGIONS) {
+          const at = block.indexOf(`<h3><a href="/countries/${slug(g)}/">${esc(L.regionName(g))}</a></h3>`);
+          if (at < 0) { lfail(`${p.url}: no heading for the region ${g}`); continue; }
+          const rows = [...(block.slice(at).match(/<ul class="[^"]*seo-shell__list--parts">([\s\S]*?)<\/ul>/)?.[1] ?? '').matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => [...m[1].matchAll(/<a href="([^"]+)">/g)].map((x) => x[1]).join(' '));
+          const wantRows = subregionsOf(g).map((s) => [s.path, ...sov.filter((c) => c.subregion === s.key).map(countryPath)].join(' '));
+          if (!same(rows, wantRows)) lfail(`${p.url}: the countries of ${g} are not listed by subregion`);
+        }
+        const items = node('ItemList')?.itemListElement ?? [];
+        if (!same(items.map((x) => x.url), want.map((u) => SITE + u))) lfail(`${p.url}: the ItemList names ${items.length} countries, expected the ${want.length} the page lists`);
       }
     }
   }
@@ -744,8 +789,10 @@ async function verifyLocale(locale) {
   for (const k of Object.keys(want)) if (kindCount[k] !== want[k]) lfail(`${kindCount[k]} ${k} pages, expected ${want[k]}`);
   // Kept out of search: the two pages of a player's own progress and nothing else. Read from the files, not
   // from what was expected: no page of the language may carry a robots tag but these.
-  const robotsTagged = pages.filter((p) => /<meta name="robots"/.test(p.raw)).map((p) => p.url);
-  if (!same(robotsTagged.slice().sort(), NOINDEX.slice().sort())) lfail(`pages with a robots tag: ${robotsTagged.join(', ') || 'none'}; expected exactly ${NOINDEX.join(' and ')}`);
+  const robotsTagged = pages.filter((p) => /<meta name="robots" content="[^"]*noindex/.test(p.raw)).map((p) => p.url);
+  if (!same(robotsTagged.slice().sort(), NOINDEX.slice().sort())) lfail(`pages with a noindex robots tag: ${robotsTagged.join(', ') || 'none'}; expected exactly ${NOINDEX.join(' and ')}`);
+  // Every other page carries the tag build.py adds, exactly once.
+  for (const p of pages) if (!NOINDEX.includes(p.url) && ((p.raw.match(/<meta name="robots"/g) || []).length !== 1 || attr(p.raw, /<meta name="robots" content="([^"]*)"/) !== 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1')) lfail(`${p.url}: robots tag is not "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"`);
   for (const p of pages) if (NOINDEX.includes(p.url) && attr(p.raw, /<meta name="robots" content="([^"]*)"/) !== 'noindex,follow') lfail(`${p.url}: robots is not noindex,follow`);
 
   // A country page that says "see it in this list" must be on that list: the list page links back to it.
@@ -770,7 +817,7 @@ async function verifyLocale(locale) {
     const from = [...(inbound.get(p.url) ?? [])].filter((u) => u !== SITE_MAP);
     if (!from.length) lfail(`${p.url}: orphan page, linked from no page other than the site map`);
   }
-  const s = { locale, pages, kindCount, want, titles: titles.size, descs: descs.size, ldBlocks, shellLinks, faqPages, faqQuestions, ogOwn, speculationChecked, hubLinksChecked, factRanksChecked, orphansChecked, refLinks, backChecked, longTitles, oddDescs, pickers, hreflangSets, unprefixed, atlasAround, noindexPages: robotsTagged.length, single: pages.filter((p) => SINGLE.has(p.url)).length, own: L.own.size, course, routes };
+  const s = { locale, pages, kindCount, want, titles: titles.size, descs: descs.size, ldBlocks, shellLinks, faqPages, faqQuestions, ogOwn, speculationChecked, hubLinksChecked, factRanksChecked, atlasLongTitles, orphansChecked, refLinks, backChecked, longTitles, oddDescs, pickers, hreflangSets, unprefixed, atlasAround, noindexPages: robotsTagged.length, single: pages.filter((p) => SINGLE.has(p.url)).length, own: L.own.size, course, routes };
   stats.push(s);
   return s;
 }
@@ -829,7 +876,7 @@ if (locSet.size !== locs.length) fail('sitemap: a URL is listed twice');
 const pageOf = new Map(); // absolute URL -> { page, locale }
 for (const s of stats) for (const p of s.pages) pageOf.set(SITE + localePath(s.locale, p.url), { p, locale: s.locale });
 const refPriority = (u) => (u.startsWith('/lists/') ? '0.7' : HUB_INDEXES.includes(u) ? '0.6' : u === COMPARE_INDEX || !u.startsWith('/compare/') ? '0.5' : '0.4');
-const wantPriority = (p) => (p.kind === 'lesson' ? '0.6' : p.kind === 'reference' ? refPriority(p.url) : p.kind === 'atlas' || p.kind === 'app' ? '0.5' : null);
+const wantPriority = (p) => (p.kind === 'lesson' || p.subregion ? '0.6' : p.kind === 'reference' ? refPriority(p.url) : p.kind === 'atlas' || p.kind === 'own' ? '0.5' : null);
 const perLocale = Object.fromEntries(LOCALES.map((l) => [l, 0]));
 const SITE_FILES = new Set([SITE + ENTITY_MAP_HTML]);
 let siteFiles = 0;
@@ -863,6 +910,38 @@ for (const u of urls) {
 for (const s of stats) for (const p of s.pages) if (!p.noindex && !locSet.has(SITE + localePath(s.locale, p.url))) fail(`sitemap misses ${localePath(s.locale, p.url)}`);
 if (new Set(Object.values(perLocale)).size !== 1) fail(`sitemap: the languages do not have the same number of URLs (${LOCALES.map((l) => `${l} ${perLocale[l]}`).join(', ')})`);
 if (siteFiles !== SITE_FILES.size) fail(`sitemap: ${siteFiles} of ${SITE_FILES.size} files of the whole site are listed (${[...SITE_FILES].join(', ')})`);
+
+// ---------- lastmod: the day a page last changed, not the day of the build ----------
+// tools/seo/lastmod.json is the record of the build that is live: every sitemap page's hash and lastmod. A page
+// whose hash is the recorded one keeps the recorded date. The pages that changed, and the new ones, all carry
+// one date, the day of this build, and never an earlier one than the record had. In the index each file
+// carries the newest date among its pages. (tools/seo/lastmod.mjs says what the hash leaves out.)
+const stamped = await readStamps(OUT);
+const movedDates = new Set();
+for (const r of stamped.rows) {
+  if (!r.hash) continue; // a URL without a file is reported above
+  if (r.state === 'kept') {
+    if (r.lastmod !== r.was.lastmod) fail(`sitemap: ${r.path} has not changed since the record but its lastmod is ${r.lastmod}, recorded ${r.was.lastmod}`);
+  } else {
+    movedDates.add(r.lastmod);
+    if (r.was && r.lastmod < r.was.lastmod) fail(`sitemap: ${r.path} changed but its lastmod ${r.lastmod} is earlier than the recorded ${r.was.lastmod}`);
+  }
+}
+if (movedDates.size > 1) fail(`sitemap: the pages that changed or are new carry ${movedDates.size} dates (${[...movedDates].sort().join(', ')}); they are of one build and carry its day`);
+const buildDay = [...movedDates][0] ?? null;
+if (buildDay) for (const r of stamped.rows) if (r.state === 'kept' && r.lastmod > buildDay) fail(`sitemap: ${r.path} keeps ${r.lastmod}, later than the day the changed pages carry (${buildDay})`);
+for (const f of maps.files) {
+  const newest = f.urls.map((u) => u.lastmod).sort().pop();
+  const inIndex = maps.index.entries.find((e) => e.loc === f.loc)?.lastmod;
+  if (inIndex !== newest) fail(`sitemap: the index dates ${f.path} ${inIndex}, its newest page is of ${newest}`);
+}
+if (!Object.keys(stamped.record.pages).length) warn('tools/seo/lastmod.json holds no page: every sitemap URL is dated by this build. Record the live build with node tools/seo/lastmod.mjs record <dist>');
+// The hash leaves the hreflang links, the picker and the "?v=" of a stylesheet out. Nothing else on a page may
+// change from one build to the next without the page changing: no page prints the service worker's version.
+{
+  const swVersion = (await exists(path.join(OUT, 'sw.js'))) ? (await readFile(path.join(OUT, 'sw.js'), 'utf8')).match(/const VERSION = '([0-9a-f]+)'/)?.[1] : null;
+  if (swVersion) for (const s of stats) for (const p of s.pages) if (p.raw.includes(swVersion)) fail(`${localePath(s.locale, p.url)}: prints the service worker's version (${swVersion}); its hash for lastmod would change with every build`);
+}
 // The HTML site map of each language links every sitemap URL of that language and nothing outside it
 // (sitemap.xml itself aside).
 for (const s of stats) {
@@ -937,6 +1016,7 @@ else {
   }
   for (const r of ROUTES.filter((x) => !x.noindex && x.path !== '/about/')) if (!llms.includes(`](${SITE}${r.path})`)) fail(`llms.txt: no link to ${r.path}`);
   for (const r of REGIONS) if (!llms.includes(`](${SITE}/countries/${slug(r)}/)`)) fail(`llms.txt: no link to region ${r}`);
+  if (!SUBREGIONS.some((s) => llms.includes(SITE + s.path))) fail('llms.txt: gives no subregion address');
   if (!llms.includes(`${SITE}${course.lessons[0].path}`)) fail('llms.txt: the course section gives no lesson address');
   // The entry points, one per language, each named in its own language.
   const langSection = llms.slice(llms.indexOf('\n## Languages\n'), llms.indexOf('\n## Data sources\n'));
@@ -1056,6 +1136,26 @@ for (const f of textFiles) {
     }
   }
 }
+// The 404 page: one file for every language. Its Contact and Privacy links read as the English catalog has
+// them, and carry the words of every other language for the page to put in when it loads.
+{
+  const file = path.join(OUT, '404.html');
+  if (!(await exists(file))) fail('404.html is missing');
+  else {
+    const html = await readFile(file, 'utf8');
+    const TEN = (await loadLocale(DEFAULT_LOCALE)).T;
+    if (!html.includes(`<a href="${CONTACT}" data-word="contact">${esc(TEN.navContact)}</a>`)) fail(`404.html: no Contact link to ${CONTACT} reading "${TEN.navContact}"`);
+    if (!html.includes(`<a href="${PRIVACY}" data-word="privacy">${esc(TEN.navPrivacy)}</a>`)) fail(`404.html: no Privacy link to ${PRIVACY} reading "${TEN.navPrivacy}"`);
+    let words = null;
+    try { words = JSON.parse(html.match(/<script type="application\/json" id="words">([^<]*)<\/script>/)?.[1] ?? 'null'); } catch { /* reported below */ }
+    if (!words) fail('404.html: no readable <script type="application/json" id="words">');
+    else for (const l of LOCALES.filter((x) => x !== DEFAULT_LOCALE)) {
+      const T = (await loadLocale(l)).T;
+      if (words[l]?.contact !== T.navContact || words[l]?.privacy !== T.navPrivacy) fail(`404.html: the words for ${l} are ${JSON.stringify(words[l])}, the catalog has "${T.navContact}" and "${T.navPrivacy}"`);
+    }
+    if (words && Object.keys(words).some((l) => !LOCALES.includes(l) || l === DEFAULT_LOCALE)) fail(`404.html: words for ${Object.keys(words).join(', ')}, expected ${LOCALES.filter((x) => x !== DEFAULT_LOCALE).join(', ')}`);
+  }
+}
 // The game's own modules: document-relative asset strings break on nested routes such as /play/find/.
 const srcFiles = allFiles.filter((f) => f.endsWith('.js') && path.relative(OUT, f).startsWith(`src${path.sep}`));
 const relRefs = [];
@@ -1070,7 +1170,7 @@ if (relRefs.length) warn(`document-relative asset URLs in src/ (break under nest
 const sumOf = (k) => stats.reduce((n, s) => n + s[k], 0);
 const allSame = (k) => new Set(stats.map((s) => JSON.stringify(typeof k === 'function' ? k(s) : s[k]))).size === 1;
 const refState = HAS_LISTS || HAS_COMPARE ? `${EN.kindCount.reference} reference` : 'reference pages not built';
-console.log(`languages: ${LOCALES.join(', ')}; pages per language: ${EN.kindCount.route} route, ${EN.kindCount.lesson} lesson, ${EN.kindCount.atlas} atlas, ${EN.kindCount.encyclopedia} encyclopedia, ${refState}, ${EN.kindCount.app} app, 1 site map (expected ${EN.want.route} / ${EN.want.lesson} / ${EN.want.atlas} / ${EN.want.encyclopedia}${EN.want.reference ? ` / ${EN.want.reference}` : ''})${allSame('kindCount') ? ', the same in every language' : ''}`);
+console.log(`languages: ${LOCALES.join(', ')}; pages per language: ${EN.kindCount.route} route, ${EN.kindCount.lesson} lesson, ${EN.kindCount.atlas} atlas, ${EN.kindCount.encyclopedia} encyclopedia, ${refState}, ${EN.kindCount.own} written by hand, 1 site map (expected ${EN.want.route} / ${EN.want.lesson} / ${EN.want.atlas} / ${EN.want.encyclopedia}${EN.want.reference ? ` / ${EN.want.reference}` : ''})${allSame('kindCount') ? ', the same in every language' : ''}`);
 console.log(`titles and descriptions unique within each language: ${stats.map((s) => `${s.locale} ${s.titles}/${s.descs} of ${s.pages.length}`).join(', ')}; JSON-LD blocks parsed: ${sumOf('ldBlocks')}; shell links checked: ${sumOf('shellLinks')}`);
 console.log(`course: ${course.total} lessons teach ${lessonOfEn.size} countries; region quiz pages: ${REGION_QUIZ.length}; regions ${REGIONS.map((r) => `${r} ${REGION_COUNT[r]}`).join(', ')} match the data`);
 console.log(`questions: ${sumOf('faqQuestions')} on ${sumOf('faqPages')} country pages, each equal to its FAQPage JSON-LD; speculation rules checked on ${sumOf('speculationChecked')} pages; pages with their own share image: ${sumOf('ogOwn')}`);
@@ -1078,6 +1178,12 @@ console.log(`country pages: ${sumOf('hubLinksChecked')} links to language, curre
 console.log(`links to /lists/, /compare/ and the hubs: ${sumOf('refLinks')}, all in the URL contract${HAS_LISTS || HAS_COMPARE ? ' and resolving' : ' (files not built, so not resolved)'}${HAS_LISTS ? `; ${sumOf('backChecked')} list memberships confirmed on the list pages` : ''}; "?region=" links: ${regionQueries}`);
 console.log(`hreflang: ${sumOf('hreflangSets')} indexable pages carry the full set (${LOCALES.join(', ')}, x-default), ${reciprocal} alternates read back from their targets; pickers: ${sumOf('pickers')} with ${LOCALES.length} links and the current one marked; unprefixed page links on pages of the other languages: ${sumOf('unprefixed')}`);
 console.log(`kept out of search: ${stats.map((s) => `${s.locale} ${s.noindexPages}`).join(', ')} pages (${NOINDEX.join(' and ')} in each language, a player's own progress); indexed with a canonical to themselves and the hreflang set: ${EN.kindCount.atlas} atlas views per language (${sumOf('atlasAround')} links to the atlas view of a neighbouring country) and ${EN.single} language and currency pages with one country`);
+{
+  const n = (state) => stamped.rows.filter((r) => r.state === state).length;
+  const kept = {}; for (const r of stamped.rows) if (r.state === 'kept') kept[r.lastmod] = (kept[r.lastmod] ?? 0) + 1;
+  console.log(`lastmod: ${n('kept')} pages unchanged since the record of ${stamped.record.recorded ?? 'no day'} keep their date (${Object.keys(kept).sort().map((d) => `${d} ${kept[d]}`).join(', ') || 'none'}); ${n('changed')} changed and ${n('new')} new carry ${buildDay ?? 'no date'}; each file of the index carries its newest`);
+  console.log(`atlas views: titles over 60 characters with no shorter version in the catalog: ${stats.map((s) => `${s.locale} ${s.atlasLongTitles}`).join(', ')}`);
+}
 console.log(`sitemap: an index of ${maps.files.length} files (${maps.files.map((f) => `${f.path.slice(1)} ${f.urls.length} URLs ${(f.bytes / 1024).toFixed(0)} KB`).join(', ')}); ${urls.length} URLs in all (${LOCALES.map((l) => `${l} ${perLocale[l]}`).join(', ')}${siteFiles ? `, and ${siteFiles} for the whole site: /entitymap.html` : ''}; ${urls.filter((u) => u.images.length).length} with an image), all resolve, none is noindex, each with the alternates its page carries; every language's HTML site map is in parity with its file`);
 console.log(`page catalogs: ${stats.map((s) => `${s.locale} ${s.locale === DEFAULT_LOCALE ? 'source' : `${s.own} exports of its own`}`).join(', ')}; titles over 60 characters / descriptions outside 50-160: ${stats.map((s) => `${s.locale} ${s.longTitles}/${s.oddDescs}`).join(', ')}`);
 console.log(`robots.txt: ${CRAWLERS.length} named crawlers + *; llms.txt ${(Buffer.byteLength(llms) / 1024).toFixed(1)} KB; llms-full.txt ${(Buffer.byteLength(full) / 1024).toFixed(1)} KB; IndexNow: ${indexNow}; service worker: ${swState}`);

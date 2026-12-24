@@ -13,9 +13,10 @@
 //                                       their lessons. The shell's own text (data-i18n) is pre-rendered
 //   learn/<lesson>/index.html           one shell per lesson, indexable, self-canonical
 //   atlas/<slug>/index.html             195 atlas shells: the atlas view of one country, indexable, self-canonical
-//   app/index.html, app/privacy/…       the iPhone app's help page and privacy policy, written by hand in each
-//                                       language (app/, app/<code>/) and copied here by build.py: this step adds
-//                                       their hreflang set and the language picker, nothing else
+//   app/index.html, app/privacy/…,      the iPhone app's help page and privacy policy and the site's privacy
+//   privacy/index.html                  page, written by hand in each language (app/, privacy/ and their
+//                                       <code>/ folders) and copied here by build.py: this step adds their
+//                                       hreflang set and the language picker, nothing else
 //   sitemap/index.html                  the HTML site map: a link to every sitemap URL of the language
 // and once for the whole site:
 //   <dist>/sitemap.xml                  every indexable page in every language, each with its hreflang
@@ -29,22 +30,24 @@
 // everything this layer adds from the page catalog (tools/i18n/<code>.mjs).
 //
 // Idempotent: it strips what it added before, so running it twice gives the same files. No network.
-// SOURCE_DATE_EPOCH (seconds) pins the build date used for <lastmod> and "Generated".
+// SOURCE_DATE_EPOCH (seconds) pins the build date: the <lastmod> of a page that changed, and "Generated".
 import { readFile, writeFile, mkdir, copyFile, readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROUTES, SITE, REGION_SLUGS, REGION_COUNT, regionSlug, buildRoutes } from '../../src/routes.js';
+import { SUBREGIONS, subregionsOf, subregionPath } from '../../src/subregions.js';
 import { buildCourse } from '../../src/game/course.js';
 import { FLAG_PRESETS, CAPITAL_PRESETS } from '../../src/game/modes.js';
 import { SITE as ENC_SITE, REGIONS, slug, esc } from '../encyclopedia/lib.mjs';
 import { speculationTagFor } from '../encyclopedia/speculation.mjs';
-import { LISTS, LISTS_INDEX, COMPARE_INDEX, SITE_MAP, APP_PAGES, APP_HELP, LANGUAGES_INDEX, CURRENCIES_INDEX, ORGANISATIONS_INDEX, ORGANISATIONS, listPath, listLabel, comparePairs, referencePaths, languageHubs, currencyHubs } from '../reference/urls.mjs';
+import { LISTS, LISTS_INDEX, COMPARE_INDEX, SITE_MAP, APP_PAGES, APP_HELP, PRIVACY, OWN_PAGES, ownPageSource, LANGUAGES_INDEX, CURRENCIES_INDEX, ORGANISATIONS_INDEX, ORGANISATIONS, listPath, listLabel, comparePairs, referencePaths, languageHubs, currencyHubs } from '../reference/urls.mjs';
 import { makeChrome, breadcrumbLd as staticCrumbLd } from '../reference/chrome.mjs';
 import { applyCorrections } from '../facts/corrections.mjs';
 import { loadLocale, LOCALES, DEFAULT_LOCALE, LOCALE_NAMES, localePath } from '../i18n/load.mjs';
-import { localizeCountries, countryRef, placeOf, regionPlace, tiers, fit } from '../i18n/data.mjs';
+import { localizeCountries, countryRef, placeOf, regionPlace, subregionPlace, tiers, fit } from '../i18n/data.mjs';
 import { localizeLinks, hreflangTags, alternateUrls, outDir, finishOwnPage } from '../i18n/pages.mjs';
 import { SITEMAP_INDEX, sitemapPath, MAX_URLS, indexXml, urlsetXml } from './sitemaps.mjs';
+import { lastmodStamper } from './lastmod.mjs';
 import { ENTITY_MAP_JSON, ENTITY_MAP_HTML, FOOTER_LABEL as ENTITY_MAP_LABEL, ROBOTS_LINE as ENTITY_MAP_ROBOTS } from '../entitymap/lib.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -212,8 +215,9 @@ const refMissing = [];
 for (const l of LOCALES) for (const p of refAll) if (!(await exists(path.join(outDir(OUT, l), p, 'index.html')))) refMissing.push(localePath(l, p));
 if (refMissing.length) console.error(`warning: ${refMissing.length} reference pages are in the URL contract but not in <dist> (${refMissing.slice(0, 3).join(', ')}${refMissing.length > 3 ? ' …' : ''}); the sitemap lists them and verify will fail`);
 const HAS_HUBS = refPaths.includes(LANGUAGES_INDEX);
-// The iPhone app's help and privacy pages (app/ in the source): in the build whenever build.py made it.
-const HAS_APP = await exists(path.join(OUT, APP_HELP, 'index.html'));
+// The pages written by hand (the iPhone app's help and privacy pages, the site's privacy page): in the build
+// whenever build.py made it.
+const HAS_OWN = await exists(path.join(OUT, APP_HELP, 'index.html'));
 const unescText = (s) => s.replace(/&nbsp;/g, '\u00a0').replace(/&shy;/g, '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const langHubs = languageHubs(cj.countries), curHubs = currencyHubs(cj.countries);
 const pairsEn = comparePairs(cj.countries);
@@ -288,7 +292,7 @@ async function buildLocale(locale, entries) {
       };
     }
     if (r.path === '/review/') return { label: T.shellLearn, items: [Lk(LEARN), ...maybe('/daily/'), Lk('/', T.shellAllGames)] };
-    if (r.path === '/atlas/') return { label: T.shellCountryPages, items: [Lk('/countries/', T.shellAllCountries), ...REGIONS.map((g) => Lk(regionUrl(g), T.countriesOfThe({ place: place(g) }))), Lk(LISTS_INDEX, T.shellListsAndRankings), ...maybe('/play/find/')] };
+    if (r.path === '/atlas/') return { label: T.shellExplore, items: [Lk('/countries/', T.shellAllCountries), Lk(LISTS_INDEX, T.shellListsAndRankings), Lk(COMPARE_INDEX, T.shellCompareNeighbours), Lk(LANGUAGES_INDEX, T.homeLanguages), Lk(CURRENCIES_INDEX, T.homeCurrencies), Lk(ORGANISATIONS_INDEX, T.homeOrganisations), ...maybe('/play/find/')] };
     if (r.path === '/medals/') return { label: T.shellPlay, items: [...maybe('/daily/'), ...maybe('/play/find/'), Lk(LEARN), Lk('/atlas/'), Lk('/', T.shellAllGames)] };
     if (r.path === '/about/') return { label: T.shellExplore, items: [Lk('/', T.shellPlayWorldSurvey), Lk('/countries/', T.shellAllCountries), Lk(LISTS_INDEX, T.shellListsAndRankings), Lk(LEARN), Lk('/atlas/'), Lk(SITE_MAP, T.shellSiteMap)] };
     return { label: T.shellGames, items: [Lk('/', T.shellAllGames)] };
@@ -324,8 +328,12 @@ async function buildLocale(locale, entries) {
       }
       return `<h2>${esc(T.shellCountriesOf({ n: members.length, place: of }))}</h2>\n<ul class="seo-shell__list">${members.map((c) => `<li><a href="${countryUrl(c)}">${esc(c.name)}</a></li>`).join('')}</ul>\n`;
     }
-    // The atlas: a direct link to the atlas view of every country, so each is one link from here.
-    if (r.path === '/atlas/') return `<h2>${esc(T.shellAllCountriesAZ({ n: sov.length }))}</h2>\n<ul class="seo-shell__list">${sov.map((c) => `<li><a href="${atlasUrl(c)}">${esc(c.name)}</a></li>`).join('')}</ul>\n`;
+    // The atlas, browsed without the game the two ways its panel offers: the country pages by region and
+    // subregion, then the atlas view of every country, A to Z.
+    if (r.path === '/atlas/') {
+      const byRegion = REGIONS.map((g) => `<h3><a href="${regionUrl(g)}">${esc(L.regionName(g))}</a></h3>\n<ul class="seo-shell__list seo-shell__list--parts">${subregionsOf(g).map((s) => `<li><a href="${s.path}">${esc(L.subregionName(s.key))}</a>${esc(F.colon)}${sov.filter((c) => c.subregion === s.key).map((c) => `<a href="${countryUrl(c)}">${esc(c.name)}</a>`).join(', ')}</li>`).join('')}</ul>\n`).join('');
+      return `<h2>${esc(T.indexByRegion)}</h2>\n${byRegion}<h2>${esc(T.shellAllCountriesAZ({ n: sov.length }))}</h2>\n<ul class="seo-shell__list">${sov.map((c) => `<li><a href="${atlasUrl(c)}">${esc(c.name)}</a></li>`).join('')}</ul>\n`;
+    }
     if (r.path === LEARN) {
       return LEARN_REGIONS.map((p) => {
         const x = byPath.get(p);
@@ -399,6 +407,12 @@ async function buildLocale(locale, entries) {
         '@type': 'Syllabus', '@id': sectionId(r), name: plainTitle(r), description: r.description, url,
         inLanguage: locale, isAccessibleForFree: true, spatialCoverage: placeLd(r.region), isPartOf: courseRef(),
         hasPart: course.byRegion(r.region).map(lessonRef),
+      });
+    } else if (r.path === '/atlas/') {
+      // The atlas collects the views of the countries, in the order the page lists them.
+      graph.push({ ...webPage(url, r.title, r.description), '@type': 'CollectionPage' }, {
+        '@type': 'ItemList', name: T.shellAllCountriesAZ({ n: sov.length }), numberOfItems: sov.length,
+        itemListElement: sov.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, url: SITE + atlasUrl(c) })),
       });
     } else {
       graph.push(webPage(url, r.title, r.description));
@@ -526,14 +540,17 @@ async function buildLocale(locale, entries) {
   function atlasExtra(c) {
     const e = enc[c.iso3], x = e.extremes, h = e.hemispheres;
     const where = [
-      row(T.labelRegion, esc(c.subregionName && c.subregionName !== c.regionName ? `${c.regionName} · ${c.subregionName}` : c.regionName)),
+      row(T.labelRegion, `<a href="${regionUrl(c.region)}">${esc(c.regionName)}</a> · <a href="${subregionPath(c.subregion)}">${esc(c.subregionName)}</a>`),
       h ? row(T.whereHemispheres, T.whereHemisphereList({ main: h.main, extra: h.all.length > h.main.length ? h.all.filter((k) => !h.main.includes(k)) : [] }).replace(/<br>/g, ' ')) : '',
       c.capital && c.capitalLatLng ? row(T.labelCapital, `${esc(c.capital)}, ${T.figLatLng(c.capitalLatLng, 2)}`) : '',
       ...(x ? [row(T.whereNorth, T.figLat(x.north, 2)), row(T.whereSouth, T.figLat(x.south, 2)), row(T.whereWest, T.figLng(x.west, 2)), row(T.whereEast, T.figLng(x.east, 2)), row(T.whereSpan, T.whereAbout({ km: x.spanNorthSouthKm }))] : []),
     ].filter(Boolean).join('');
     // Around it: the countries it shares a land border with, nearest capital first, or the nearest capitals
     // of a country without a land border. Each opens that country's atlas view.
-    const item = (o, km) => `<li><a href="${atlasUrl(o)}">${esc(atlasLabel(o))}</a>${km != null ? `${esc(F.colon)}${T.figKm(km)}${c.capital && o.capital ? ` (${T.nbCapitals({ from: esc(c.capital), to: esc(o.capital), measured: true })})` : ''}` : ''}</li>`;
+    // The link is that view's own heading, a question ("Where is Jamaica?"): the distance follows it without
+    // the colon a plain label takes.
+    const after = (label) => (/[?？]\s*$/.test(label) ? ' ' : esc(F.colon));
+    const item = (o, km) => `<li><a href="${atlasUrl(o)}">${esc(atlasLabel(o))}</a>${km != null ? `${after(atlasLabel(o))}${T.figKm(km)}${c.capital && o.capital ? ` (${T.nbCapitals({ from: esc(c.capital), to: esc(o.capital), measured: true })})` : ''}` : ''}</li>`;
     const land = e.neighbours.filter((n) => n.sovereign && all.get(n.iso3)?.sovereign);
     const near = land.length || c.borders.length ? [] : (e.nearestCapitals ?? []).filter((n) => all.get(n.iso3)?.sovereign);
     const around = land.length
@@ -546,8 +563,10 @@ async function buildLocale(locale, entries) {
     const p = atlasUrl(c);
     if (byPath.has(p)) fail(`atlas slug ${c.slug} collides with a route`);
     const me = countryRef(c);
+    // The view answers "Where is <country>?": that question is its heading, leads its title (the longest
+    // version that fits 60 characters) and opens its description. The country page answers "what is it?".
     const h1 = T.atlasH1({ c: me });
-    const title = T.atlasTitle({ c: me });
+    const title = fit(60, tiers(T.atlasTitle, { c: me }));
     const description = fit(160, tiers(T.atlasDesc, { c: me }));
     const intro = T.atlasIntro({ c: me, place: placeOf(c, L) });
     const crumbs = [[T.siteName, '/'], [T.navAtlas, '/atlas/'], [c.name, p]];
@@ -557,7 +576,8 @@ async function buildLocale(locale, entries) {
       ld: {
         '@context': 'https://schema.org',
         '@graph': [
-          webPage(SITE + p, title, description, { about: { '@type': 'Country', '@id': `${SITE}${countryUrl(c)}#country`, name: c.name } }),
+          // Named by its heading, and about the country its country page describes (that page's Country node).
+          webPage(SITE + p, h1, description, { about: { '@id': `${SITE}${countryUrl(c)}#country` } }),
           breadcrumbLd(crumbs),
         ],
       },
@@ -565,6 +585,7 @@ async function buildLocale(locale, entries) {
         label: T.atlasMore({ c: me }),
         items: [
           Lk(countryUrl(c), T.atlasCountryLink({ c: me })),
+          Lk(subregionPath(c.subregion), T.countriesOfThe({ place: subregionPlace(c.subregion, L) })),
           Lk(regionUrl(c.region), T.countriesOfThe({ place: place(c.region) })),
           ...regionQuizzes((x) => x.region === c.region && x.mode === 'find').map((q) => Lk(q)),
           Lk(lesson.path, T.atlasLesson({ number: lesson.number, lesson: lesson.name })),
@@ -576,22 +597,23 @@ async function buildLocale(locale, entries) {
 
   for (const p of pages) await writePage(OUT_L, p.path, render(p));
 
-  // ---------- 4a. The iPhone app's two pages ----------
-  // Written by hand in every language and copied into this folder by build.py; here each gets the hreflang
-  // set and the language picker (finishOwnPage in tools/i18n/pages.mjs adds those and nothing else). The site
-  // map names each by its own <title>, and the pair by the h1 of the help page.
-  const appPages = new Map();
-  if (HAS_APP) {
-    for (const p of APP_PAGES) {
+  // ---------- 4a. The pages written by hand ----------
+  // The iPhone app's help page and privacy policy, and the site's own privacy page: written by hand in every
+  // language and copied into this folder by build.py. Here each gets the hreflang set and the language picker
+  // (finishOwnPage in tools/i18n/pages.mjs adds those and nothing else). The site map names the app's two by
+  // their own <title>, under the h1 of the help page, and the privacy page by its h1.
+  const ownPages = new Map();
+  if (HAS_OWN) {
+    for (const p of OWN_PAGES) {
       const file = path.join(OUT_L, p, 'index.html');
-      if (!(await exists(file))) fail(`${localePath(locale, p)} is not in the build: the iPhone app pages exist in every language (app/${L.isDefault ? '' : `${locale}/`}…)`);
+      if (!(await exists(file))) fail(`${localePath(locale, p)} is not in the build: a hand-written page exists in every language (${ownPageSource(p, L.isDefault ? null : locale)})`);
       let html;
       try { html = finishOwnPage(await readFile(file, 'utf8'), { url: p, locale, label: L.t('lang.label') }); } catch (err) { fail(err.message); }
       await writeFile(file, html);
       const text = (rx) => unescText((html.match(rx)?.[1] ?? '').replace(/<[^>]+>/g, '')).trim();
       const page = { title: text(/<title>([\s\S]*?)<\/title>/), h1: text(/<h1[^>]*>([\s\S]*?)<\/h1>/) };
       if (!page.title || !page.h1) fail(`${localePath(locale, p)}: no title or no h1`);
-      appPages.set(p, page);
+      ownPages.set(p, page);
     }
   }
 
@@ -606,6 +628,7 @@ async function buildLocale(locale, entries) {
     for (const r of routes) if (!label.has(r.path)) label.set(r.path, r.h1);
     for (const l of course.lessons) label.set(l.path, T.siteMapLesson({ number: l.number, lesson: l.name }));
     for (const r of REGIONS) label.set(regionUrl(r), T.countriesOfThe({ place: place(r) }));
+    for (const s of SUBREGIONS) label.set(s.path, T.countriesOfThe({ place: subregionPlace(s.key, L) }));
     for (const c of sov) label.set(countryUrl(c), c.name);
     for (const c of sov) label.set(atlasUrl(c), atlasLabel(c));
     for (const l of LISTS) label.set(listPath(l.slug), listLabel(T, l));
@@ -616,7 +639,7 @@ async function buildLocale(locale, entries) {
     const curCode = new Map(sov.flatMap((c) => enc[c.iso3].currencies.map((x) => [x.name, x.code])));
     for (const h of curHubs) label.set(h.path, L.heading(T.currencyLabel({ currency: { name: L.currencyName({ code: curCode.get(h.name), name: h.name }), en: h.name, code: curCode.get(h.name) } })));
     for (const o of ORGANISATIONS) label.set(o.path, T[`orgName_${o.id}`]);
-    for (const [p, page] of appPages) label.set(p, page.title);
+    for (const [p, page] of ownPages) label.set(p, p === PRIVACY ? page.h1 : page.title);
 
     const listed = [...entries.keys()].filter((p) => p !== SITE_MAP);
     const left = new Set(listed);
@@ -626,8 +649,9 @@ async function buildLocale(locale, entries) {
     const flagOf = new Map(sov.map((c) => [countryUrl(c), c]));
     const sections = [
       { id: 'countries', title: T.siteMapSection_countries, paths: take(sov.map(countryUrl)) },
-      { id: 'regions', title: T.siteMapSection_regions, paths: take(['/countries/', ...REGIONS.map(regionUrl)]) },
-      { id: 'games', title: T.siteMapSection_games, paths: take(routes.filter((r) => !r.region && r.view !== 'learn').map((r) => r.path)) },
+      { id: 'regions', title: T.siteMapSection_regions, paths: take(['/countries/', ...REGIONS.flatMap((r) => [regionUrl(r), ...subregionsOf(r).map((s) => s.path)])]) },
+      // The games and the pages about the site: the routes, then the privacy page beside About.
+      { id: 'games', title: T.siteMapSection_games, paths: take([...routes.filter((r) => !r.region && r.view !== 'learn').map((r) => r.path), ...(ownPages.has(PRIVACY) ? [PRIVACY] : [])]) },
       // The atlas view of each country, in the order of the country list above.
       { id: 'atlas', title: T.navAtlas, paths: take(sov.map(atlasUrl)) },
       { id: 'region-quizzes', title: T.siteMapSection_regionQuizzes, paths: take(REGION_QUIZ.map((r) => r.path)) },
@@ -638,7 +662,7 @@ async function buildLocale(locale, entries) {
       { id: 'currencies', title: T.siteMapSection_currencies, paths: take([CURRENCIES_INDEX, ...byLabel(curHubs.map((h) => h.path))]) },
       { id: 'organisations', title: T.siteMapSection_organisations, paths: take([ORGANISATIONS_INDEX, ...byLabel(ORGANISATIONS.map((o) => o.path))]) },
       // The iPhone app's help page and privacy policy, under the name the help page gives the app.
-      { id: 'app', title: appPages.get(APP_HELP)?.h1 ?? '', paths: take([...appPages.keys()]) },
+      { id: 'app', title: ownPages.get(APP_HELP)?.h1 ?? '', paths: take(APP_PAGES.filter((p) => ownPages.has(p))) },
     ].filter((x) => x.paths.length);
     if (left.size) fail(`the site map has no section for ${left.size} sitemap URLs (first: ${[...left][0]})`);
     for (const p of listed) if (!label.has(p)) fail(`the site map has no label for ${p}`);
@@ -687,51 +711,46 @@ ${C.colophon}`;
 }
 
 // ---------- 4. The pages of the sitemap ----------
-// The same paths in every language. Route and lesson entries carry the build date. Country pages keep the
-// lastmod the encyclopedia gave them. The reference pages are listed when they have been built into this folder;
-// they are made from the same data as the country pages, so they carry the data's date. A language or currency
-// page with a single country is listed like the rest.
+// The same paths in every language. The reference pages are listed when they have been built into this folder;
+// a language or currency page with a single country is listed like the rest. What a page's <lastmod> is, is
+// decided once every page is written (4c): the day the page last changed, not the day of this build.
 //
-// The country pages and their dates come from the sitemap the encyclopedia step wrote: one <urlset> at
-// /sitemap.xml. When this script runs again on a folder it has already finished, that file is the index it
-// wrote, and the same entries are read from the English file.
+// The country pages come from the sitemap the encyclopedia step wrote: one <urlset> at /sitemap.xml. When
+// this script runs again on a folder it has already finished, that file is the index it wrote, and the same
+// entries are read from the English file.
 const readIfThere = async (rel) => ((await exists(path.join(OUT, rel))) ? readFile(path.join(OUT, rel), 'utf8') : '');
 let prevSitemap = await readIfThere(SITEMAP_INDEX.slice(1));
 if (/<sitemapindex[\s>]/.test(prevSitemap)) prevSitemap = await readIfThere(sitemapPath(DEFAULT_LOCALE).slice(1));
-const prev = [...prevSitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => ({
-  loc: m[1].match(/<loc>([^<]+)<\/loc>/)?.[1],
-  lastmod: m[1].match(/<lastmod>([^<]+)<\/lastmod>/)?.[1],
-})).filter((e) => e.loc?.startsWith(`${SITE}/countries/`));
+const prev = [...prevSitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => ({ loc: m[1].match(/<loc>([^<]+)<\/loc>/)?.[1] })).filter((e) => e.loc?.startsWith(`${SITE}/countries/`));
 if (!prev.length) console.error('warning: no encyclopedia sitemap entries found in <dist>/sitemap.xml; writing routes only');
 
 const countryUrlEn = (c) => `/countries/${slug(c.name)}/`;
 const byCountryPath = new Map(sovEn.map((c) => [countryUrlEn(c), c]));
 const regionPaths = new Set(REGIONS.map(regionUrl));
+const subregionPaths = new Set(SUBREGIONS.map((s) => s.path));
 const lessonPaths = new Set(courseEn.lessons.map((l) => l.path));
 const listPaths = new Set([LISTS_INDEX, ...LISTS.map((l) => listPath(l.slug))]);
 const hubIndexes = new Set([LANGUAGES_INDEX, CURRENCIES_INDEX, ORGANISATIONS_INDEX]);
-// Pages made from data/facts.json carry its date; the other reference pages the date of the older data.
-const fromFacts = new Set([...LISTS.filter((l) => l.from === 'facts').map((l) => listPath(l.slug)), ORGANISATIONS_INDEX, ...ORGANISATIONS.map((o) => o.path)]);
 const priority = (p) => {
   if (p === '/') return '1.0';
   if ([...CORE, ...HUBS, LEARN, '/atlas/', '/countries/'].includes(p)) return '0.8';
   if (regionPaths.has(p) || parentOf.has(p) || listPaths.has(p)) return '0.7';
   if (hubIndexes.has(p)) return '0.6';
-  if (byCountryPath.has(p) || lessonPaths.has(p)) return '0.6';
+  if (subregionPaths.has(p) || byCountryPath.has(p) || lessonPaths.has(p)) return '0.6';
   if (p.startsWith(COMPARE_INDEX) && p !== COMPARE_INDEX) return '0.4';
   return '0.5';
 };
-const entries = new Map(); // unprefixed path -> { lastmod, priority }
-const add = (p, lastmod) => { if (!entries.has(p)) entries.set(p, { path: p, lastmod, priority: priority(p) }); };
-for (const r of ROUTES) if (!r.noindex) add(r.path, BUILD_DATE);
-for (const l of courseEn.lessons) add(l.path, BUILD_DATE);
-for (const e of prev) add(e.loc.slice(SITE.length), e.lastmod || BUILD_DATE);
-for (const p of refPaths) add(p, (fromFacts.has(p) ? factsDoc.generated : encDoc.generated) || BUILD_DATE);
-// The atlas view of every country: part of the game, so it carries the build's date like the other shells.
-for (const c of sovEn) add(`/atlas/${slug(c.name)}/`, BUILD_DATE);
-// The iPhone app's help and privacy pages, where the build has them.
-if (HAS_APP) for (const p of APP_PAGES) add(p, BUILD_DATE);
-add(SITE_MAP, BUILD_DATE);
+const entries = new Map(); // unprefixed path -> { path, priority }
+const add = (p) => { if (!entries.has(p)) entries.set(p, { path: p, priority: priority(p) }); };
+for (const r of ROUTES) if (!r.noindex) add(r.path);
+for (const l of courseEn.lessons) add(l.path);
+for (const e of prev) add(e.loc.slice(SITE.length));
+for (const p of refPaths) add(p);
+// The atlas view of every country.
+for (const c of sovEn) add(`/atlas/${slug(c.name)}/`);
+// The pages written by hand, where the build has them.
+if (HAS_OWN) for (const p of OWN_PAGES) add(p);
+add(SITE_MAP);
 
 // ---------- 1 to 3 and 4b, per language ----------
 const built = new Map();
@@ -739,6 +758,25 @@ for (const locale of LOCALES) built.set(locale, await buildLocale(locale, entrie
 const EN = built.get(DEFAULT_LOCALE);
 const { T: TEN, F: FEN } = EN.L;
 const byPath = EN.byPath, course = EN.course, sov = EN.sov;
+
+// ---------- The 404 page: the words of its Contact and Privacy links ----------
+// One 404.html serves every language and puts itself in the language of the address when it loads, from the
+// game catalog. Contact and Privacy are words of the page catalogs, which it cannot load, so they are written
+// into it here for every language. English is the page as written.
+{
+  const file = path.join(OUT, '404.html');
+  if (await exists(file)) {
+    const html = await readFile(file, 'utf8');
+    const SLOT = '<script type="application/json" id="words">{}</script>';
+    const filled = /<script type="application\/json" id="words">[^<]*<\/script>/;
+    if (!filled.test(html)) fail('404.html has no <script type="application/json" id="words"> for the words of its Contact and Privacy links');
+    for (const [word, text] of [['contact', TEN.navContact], ['privacy', TEN.navPrivacy]]) {
+      if (!html.includes(` data-word="${word}">${esc(text)}</a>`)) fail(`404.html: its ${word} link does not read "${text}", the English catalog's word`);
+    }
+    const words = Object.fromEntries(LOCALES.filter((l) => l !== DEFAULT_LOCALE).map((l) => [l, { contact: built.get(l).L.T.navContact, privacy: built.get(l).L.T.navPrivacy }]));
+    await writeFile(file, html.replace(filled, () => SLOT.replace('{}', () => JSON.stringify(words).replace(/</g, '\\u003c'))));
+  }
+}
 
 // ---------- 4c. The sitemaps: an index at /sitemap.xml and one file per language ----------
 // Each language's file lists its pages, every URL with its hreflang alternates and its image. The English
@@ -751,18 +789,31 @@ const imageFor = (p) => {
   return c?.flag ? `${SITE}/${c.flag}` : null;
 };
 const xmlEsc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+// <lastmod>: the day each page last changed. Every page of every language is in the folder now; each is
+// hashed and compared with the record of the build that is live (tools/seo/lastmod.json, see lastmod.mjs).
+// A page with the recorded hash keeps the recorded date; a changed or a new page carries the day of this
+// build. One date per page per language: a translation that changed does not move the other versions.
+const stamp = await lastmodStamper(OUT, BUILD_DATE);
+const stamps = new Map(); // the page's address in its language -> { lastmod, state }
+for (const locale of LOCALES) for (const e of entries.values()) stamps.set(localePath(locale, e.path), await stamp(localePath(locale, e.path)));
 // The EntityMap page (tools/entitymap, the step after this one) is one file for the whole site: a single
-// English URL without alternates, with the priority and change frequency its standard asks for.
-const ENTITY_MAP_URL = `  <url><loc>${SITE}${ENTITY_MAP_HTML}</loc><lastmod>${BUILD_DATE}</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>`;
+// English URL without alternates, with the priority and change frequency its standard asks for. That step
+// writes the page and then dates this entry (restampEntry); until then it carries the date of the page that
+// is in the folder, or today's when there is none yet.
+const entityMapStamp = await stamp(ENTITY_MAP_HTML);
+const ENTITY_MAP_URL = `  <url><loc>${SITE}${ENTITY_MAP_HTML}</loc><lastmod>${entityMapStamp.lastmod}</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>`;
 const alternatesXml = (p) => alternateUrls(p).map(([lang, href]) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${xmlEsc(href)}"/>`).join('');
 const urlXml = (locale, e) => {
   const img = imageFor(e.path);
-  return `  <url><loc>${xmlEsc(SITE + localePath(locale, e.path))}</loc><lastmod>${e.lastmod}</lastmod><priority>${e.priority}</priority>${img ? `<image:image><image:loc>${xmlEsc(img)}</image:loc></image:image>` : ''}${alternatesXml(e.path)}</url>`;
+  return `  <url><loc>${xmlEsc(SITE + localePath(locale, e.path))}</loc><lastmod>${stamps.get(localePath(locale, e.path)).lastmod}</lastmod><priority>${e.priority}</priority>${img ? `<image:image><image:loc>${xmlEsc(img)}</image:loc></image:image>` : ''}${alternatesXml(e.path)}</url>`;
 };
-const newest = [...entries.values()].map((e) => e.lastmod).concat(BUILD_DATE).sort().pop();
-const sitemapFiles = LOCALES.map((locale) => ({ locale, path: sitemapPath(locale), urls: [...[...entries.values()].map((e) => urlXml(locale, e)), ...(locale === DEFAULT_LOCALE ? [ENTITY_MAP_URL] : [])] }));
+// In the index each file carries the newest date among its pages.
+const newestOf = (locale) => [...[...entries.values()].map((e) => stamps.get(localePath(locale, e.path)).lastmod), ...(locale === DEFAULT_LOCALE ? [entityMapStamp.lastmod] : [])].sort().pop();
+const sitemapFiles = LOCALES.map((locale) => ({ locale, path: sitemapPath(locale), lastmod: newestOf(locale), urls: [...[...entries.values()].map((e) => urlXml(locale, e)), ...(locale === DEFAULT_LOCALE ? [ENTITY_MAP_URL] : [])] }));
 for (const f of sitemapFiles) await writeFile(path.join(OUT, f.path.slice(1)), urlsetXml(f.urls));
-await writeFile(path.join(OUT, SITEMAP_INDEX.slice(1)), indexXml(sitemapFiles.map((f) => ({ loc: SITE + f.path, lastmod: newest }))));
+await writeFile(path.join(OUT, SITEMAP_INDEX.slice(1)), indexXml(sitemapFiles.map((f) => ({ loc: SITE + f.path, lastmod: f.lastmod }))));
+const stampCount = (state) => [...stamps.values()].filter((x) => x.state === state).length;
+const lastmodLine = `lastmod: ${stampCount('kept')} pages as recorded, ${stampCount('changed')} changed and ${stampCount('new')} new dated ${BUILD_DATE} (the record is the build that is live; after deploying this one run: node tools/seo/lastmod.mjs record ${path.relative(process.cwd(), OUT) || '.'})`;
 
 const CRAWLERS = [
   'Googlebot', 'Bingbot', 'DuckDuckBot', 'Applebot',
@@ -851,7 +902,7 @@ const llms = `# World Survey
 
 > A free geography game on a 3D relief globe, made by Aimantas. Players find countries, pin capitals, match flags and compare country statistics, and every answer is given on the globe. It also has a static atlas with a page for each of the 195 countries. No account and no ads; progress stays in the player's browser.
 
-World Survey covers 195 countries: the 193 member states of the United Nations plus the two UN observer states, Vatican City and Palestine (${regionCounts}). Every game mode, quiz region, lesson, country, list and comparison has its own address, and every address ends with a slash. Statistics are the latest World Bank value for each country, so years can differ between countries; every figure on the country pages shows its year.
+World Survey covers 195 countries: the 193 member states of the United Nations plus the two UN observer states, Vatican City and Palestine. Every game mode, quiz region, lesson, country, list and comparison has its own address, and every address ends with a slash. Statistics are the latest World Bank value for each country, so years can differ between countries; every figure on the country pages shows its year.
 
 ## Game modes
 
@@ -876,6 +927,8 @@ The course has ${course.total} lessons of four to six neighbouring countries. Ea
 
 ${md('Countries of the world', `${SITE}/countries/`, await pageDesc('/countries/'))}
 ${(await Promise.all(REGIONS.map(async (r) => md(r, SITE + regionUrl(r), await pageDesc(regionUrl(r)))))).join('\n')}
+
+Subregions have pages too, such as ${SITE}${subregionPath('Caribbean')}.
 
 Every country has a page at ${SITE}/countries/<name>/ (for example ${SITE}/countries/peru/) with a locator map, flag, capital, population, area, neighbours, World Bank figures with their year, rankings and sources.
 
@@ -976,4 +1029,5 @@ if (await exists(keyFile)) {
 const count = (kind) => EN.pages.filter((p) => p.kind === kind).length;
 const missingLinks = ['rel="manifest"', 'rel="apple-touch-icon"'].filter((t) => !SHELL.includes(t));
 if (missingLinks.length) console.log(`note: index.html has no ${missingLinks.join(' / ')} link yet (see tools/seo/README.md)`);
-console.log(`seo: ${LOCALES.length} languages (${LOCALES.join(', ')}), each ${count('route')} route shells (incl. /), ${count('lesson')} lesson shells, ${count('atlas')} atlas shells and a site map page; sitemap index with ${sitemapFiles.length} files, ${TOTAL_URLS + 1} URLs (the EntityMap page and ${entries.size} per language: ${prev.length} country pages kept from the encyclopedia's sitemap, ${sovEn.length} atlas pages, ${refPaths.length} reference pages${HAS_REFERENCE ? '' : ': /lists/ not built'}${HAS_APP ? `, ${APP_PAGES.length} app pages` : ''}), IndexNow key file ${indexNowKey ? 'written' : 'missing'}, robots ${CRAWLERS.length} named crawlers, llms.txt ${(Buffer.byteLength(llms) / 1024).toFixed(1)} KB, llms-full.txt ${sovEn.length} countries ${(Buffer.byteLength(llmsFull) / 1024).toFixed(1)} KB, manifest + ${ICONS.length} icons, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+console.log(`seo: ${LOCALES.length} languages (${LOCALES.join(', ')}), each ${count('route')} route shells (incl. /), ${count('lesson')} lesson shells, ${count('atlas')} atlas shells and a site map page; sitemap index with ${sitemapFiles.length} files, ${TOTAL_URLS + 1} URLs (the EntityMap page and ${entries.size} per language: ${prev.length} country pages kept from the encyclopedia's sitemap, ${sovEn.length} atlas pages, ${refPaths.length} reference pages${HAS_REFERENCE ? '' : ': /lists/ not built'}${HAS_OWN ? `, ${OWN_PAGES.length} hand-written pages` : ''}), IndexNow key file ${indexNowKey ? 'written' : 'missing'}, robots ${CRAWLERS.length} named crawlers, llms.txt ${(Buffer.byteLength(llms) / 1024).toFixed(1)} KB, llms-full.txt ${sovEn.length} countries ${(Buffer.byteLength(llmsFull) / 1024).toFixed(1)} KB, manifest + ${ICONS.length} icons, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+console.log(`seo ${lastmodLine}`);

@@ -472,12 +472,32 @@ export default {
   // ---------- Atlas ----------
   'atlas.left': 'Atlas',
   'atlas.visited': ({ count: n }) => count(n, 'visitado', 'visitados'),
-  'atlas.h2': 'El atlas',
-  'atlas.hint': 'Toca cualquier país en el globo o busca uno.',
-  'atlas.search': 'Busca un país o una capital',
+  'atlas.h2': 'Atlas del mundo',
+  'atlas.hint': 'Toca un país en el globo, búscalo o explora por región.',
+  'atlas.search': 'País, capital o región',
+  'atlas.tabs': 'Explorar los países',
+  'atlas.tab.regions': 'Por región',
+  'atlas.tab.az': 'De la A a la Z',
+  'atlas.countries': '{count} países',
+  'atlas.kind.region': 'Región',
+  'atlas.kind.subregion': 'Subregión',
+  'atlas.topics': ({ listsUrl, languagesUrl, currenciesUrl, organisationsUrl, compareUrl }) => `Por tema: <a href="${listsUrl}">listas y clasificaciones</a>, <a href="${languagesUrl}">idiomas</a>, <a href="${currenciesUrl}">monedas</a>, <a href="${organisationsUrl}">organizaciones</a> y <a href="${compareUrl}">comparaciones</a>.`,
+  'atlas.page.index': 'Todos los países en una página',
+  'atlas.page.area': 'Mapa, tabla y datos',
+  'atlas.page.country': 'Leer la ficha del país',
+  'atlas.row.page': 'Ficha',
+  'atlas.row.pageOf': 'Ficha: {country}',
+  'atlas.previous': 'Anterior: {country}',
+  'atlas.following': 'Siguiente: {country}',
   'atlas.showAll': 'Ver todos los países en color',
   'atlas.showSurvey': 'Ver mi mapa',
-  'atlas.title': '{country} en el globo · World Survey',
+  // El título de la vista de un país responde a «¿Dónde está …?», con la misma versión corta que su
+  // página estática cuando el nombre no cabe en 60 caracteres.
+  'atlas.title': ({ country, iso3 }) => {
+    const q = `¿Dónde ${verb(iso3, country, 'está', 'están')} ${nomCountry(iso3, country)}?`;
+    return [`${q} Mapa en un globo 3D · World Survey`, `${q} Mapa en un globo 3D`, `${q} · World Survey`].find((title) => title.length <= 60) ?? q;
+  },
+  'atlas.where': ({ country, iso3 }) => `¿Dónde ${verb(iso3, country, 'está', 'están')} ${nomCountry(iso3, country)}?`,
   'atlas.territory': 'Territorio',
   'atlas.record': ({ answered, right, surveyed }) => `Te lo han preguntado ${count(answered, 'vez', 'veces')}: ${count(right, 'acierto', 'aciertos')}. ${surveyed ? 'Mapeado.' : 'Aún sin mapear.'}`,
   'atlas.notAsked': 'Aún no te lo han preguntado.',
@@ -598,6 +618,8 @@ export default {
   'about.years': 'La población, el PIB y la esperanza de vida son los valores más recientes que publica el Banco Mundial, por lo que el año varía de un país a otro. Las fronteras siguen a Natural Earth, que muestra los límites de facto; no suponen una postura sobre ninguna disputa.',
   'about.type': 'Dibujado con three.js (MIT). Tipografías: Archivo, Source Serif 4 y JetBrains Mono, bajo la SIL Open Font License.',
   'about.madeBy': 'Hecho por <a href="https://aimantas.com/" rel="noopener">Aimantas</a>.',
+  'about.open': ({ repoUrl }) => `El código es abierto y está en <a href="${repoUrl}" rel="noopener">GitHub</a>, junto con el proceso que prepara los datos. Cuando una fuente se equivoca, la corrección lleva su fecha y su motivo y se guarda junto a los datos.`,
+  'about.contact': ({ privacyUrl }) => `Preguntas, correcciones o ideas: <a href="mailto:hello@aimantas.com">hello@aimantas.com</a>. Cómo trata los datos el sitio: <a href="${privacyUrl}">privacidad</a>.`,
 
   // ---------- La página que no está en el mapa (404.html) ----------
   'notfound.title': 'Fuera del mapa · World Survey',
@@ -724,10 +746,10 @@ export default {
   'route.review.description': 'Un repaso corto de los países que has fallado, espaciado para que se te queden. El progreso se guarda en este navegador.',
   'route.review.h1': 'Repaso',
   'route.review.intro': 'Los países que has fallado vuelven aquí al cabo de un día, después a los tres días y después a las dos semanas. Cada repaso pregunta hasta diez.',
-  'route.atlas.title': 'Atlas mundial en un globo 3D · World Survey',
-  'route.atlas.description': 'Explora los 195 países en un globo 3D con relieve: toca cualquier país para ver su capital, su población, su superficie, sus vecinos y su bandera.',
-  'route.atlas.h1': 'Atlas',
-  'route.atlas.intro': 'Toca cualquier país en el globo, o búscalo por su nombre o su capital, para ver su bandera, capital, población, superficie, esperanza de vida y vecinos.',
+  'route.atlas.title': 'Atlas del mundo: 195 países en un globo 3D · World Survey',
+  'route.atlas.description': 'Explora los 195 países por región, por subregión o de la A a la Z en un globo 3D y abre la ficha de cada uno: mapa, bandera, capital y datos.',
+  'route.atlas.h1': 'Atlas del mundo',
+  'route.atlas.intro': 'Los 195 países, agrupados por región y subregión. Cada uno tiene una ficha con su mapa, bandera, capital, población, superficie y vecinos, y su lugar en el globo 3D.',
   'route.medals.title': 'Tu mapa y tus medallas · World Survey',
   'route.medals.description': 'Los países que has mapeado, tus récords y las medallas que has conseguido. El progreso se guarda en este navegador.',
   'route.medals.h1': 'Medallas',
@@ -735,5 +757,5 @@ export default {
   'route.about.title': 'Acerca de World Survey · fuentes y créditos',
   'route.about.description': 'Cómo funciona World Survey, de dónde vienen sus datos (Natural Earth, Banco Mundial, world-countries, flag-icons) y cómo se guarda tu progreso.',
   'route.about.h1': 'Acerca de World Survey',
-  'route.about.intro': 'World Survey es un juego de geografía en un globo 3D con relieve, hecho por Aimantas. Datos: Natural Earth, el Banco Mundial, world-countries, flag-icons y AWS Terrain Tiles. Sin cuenta y sin anuncios; el progreso se queda en tu navegador.',
+  'route.about.intro': 'World Survey es un juego de geografía en un globo 3D con relieve, hecho por Aimantas. Datos: Natural Earth, el Banco Mundial, world-countries, Wikidata, flag-icons y AWS Terrain Tiles; cada cifra muestra su año y su fuente. Sin cuenta, sin anuncios y sin cookies; el progreso se queda en tu navegador. El código es abierto y está en GitHub. Preguntas y correcciones: hello@aimantas.com.',
 };

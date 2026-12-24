@@ -1,6 +1,8 @@
-// Static encyclopedia pages for World Survey: /countries/<slug>/ for the 195 countries, /countries/ (index),
-// /countries/<region>/ for the five regions, in every language of src/i18n/locales.js; and for English also
-// sitemap.xml and robots-sitemap.txt.
+// Static encyclopedia pages for World Survey: /countries/<slug>/ for the 195 countries, /countries/<region>/ for
+// the five regions, /countries/<region>/<subregion>/ for the 24 subregions (src/subregions.js) and /countries/,
+// the index that lists the countries by region and from A to Z, in every language of src/i18n/locales.js; the
+// index the search box of the static pages reads (find.mjs); and for English also sitemap.xml and
+// robots-sitemap.txt.
 //
 //   node tools/encyclopedia/build.mjs <outDir>                 # every language (build.py: dist), one process each
 //   node tools/encyclopedia/build.mjs <outDir> --locale=de     # one language: <outDir>/de/countries/…
@@ -8,9 +10,9 @@
 //
 // Inputs: data/countries.json, data/world.json, data/encyclopedia.json (from fetch.mjs), data/facts.json
 // (tools/facts/collect.mjs), tools/facts/currency-corrections.json, data/names.json and the cached Natural
-// Earth marine polygons (water names on the maps). No network, no JavaScript in the output (the one inline
-// block is Speculation Rules, which is data), no external requests: every asset URL is root-absolute on the
-// same origin.
+// Earth marine polygons (water names on the maps). No network and no external requests: every asset URL is
+// root-absolute on the same origin. The pages need no JavaScript: the one inline block is Speculation Rules, which
+// is data, and the search script (assets/find.js) only improves a link.
 //
 // This file is layout and data. Every word a page prints comes from the page catalog (tools/i18n/<code>.mjs
 // over en.mjs), names from data/names.json, figures from Intl; pages are written with unprefixed addresses and
@@ -25,13 +27,16 @@ import { createMapper } from './map.mjs';
 import { writeRegionRelief } from './relief.mjs';
 import { makeProse, makeQuestions, fromBottom, isSarPair } from './prose.mjs';
 import { speculationTagFor } from './speculation.mjs';
+import { makeFind } from './find.mjs';
 import { buildRoutes, regionSlug as routeRegionSlug } from '../../src/routes.js';
 import { buildCourse } from '../../src/game/course.js';
+import { SUBREGIONS, subregionsOf } from '../../src/subregions.js';
+import { letterOf } from '../../src/i18n/locales.js';
 import { LISTS, LISTS_INDEX, COMPARE_INDEX, LANGUAGES_INDEX, CURRENCIES_INDEX, ORGANISATIONS_INDEX, ORGANISATIONS, footNav, listLabel, listPath, comparePath, languagePath, currencyPath, listOfFact, listOfMeasure, referencePaths } from '../reference/urls.mjs';
 import { FIELDS, GROUPS } from '../facts/registry.mjs';
 import { applyCorrections } from '../facts/corrections.mjs';
 import { loadLocale, localesFromArgs, LOCALES, DEFAULT_LOCALE } from '../i18n/load.mjs';
-import { localizeCountries, countryRef, placeOf, regionPlace, tiers, fit } from '../i18n/data.mjs';
+import { localizeCountries, countryRef, placeOf, regionPlace, subregionPlace, tiers, fit } from '../i18n/data.mjs';
 import { finishPage, outDir, PICKER_SLOT, stylesheetHref } from '../i18n/pages.mjs';
 import { runPerLocale } from '../i18n/spawn.mjs';
 import { HEAD_LINK as ENTITY_MAP_LINK } from '../entitymap/lib.mjs';
@@ -101,6 +106,12 @@ const countryUrl = (c) => c.url;
 const regionUrl = (r) => `/countries/${regionSlug(r)}/`;
 const reserved = new Set(REGIONS.map(regionSlug));
 for (const c of sov) if (reserved.has(c.slug)) throw new Error(`country slug ${c.slug} collides with a region page`);
+
+// The subregions with their countries, A to Z in this language, and `place`, what the catalog's sentences take.
+const subs = new Map(SUBREGIONS.map((s) => [s.key, { ...s, title: L.subregionName(s.key), place: subregionPlace(s.key, L), members: sov.filter((c) => c.subregion === s.key) }]));
+const partsOf = (region) => subregionsOf(region).map((s) => subs.get(s.key));
+for (const c of sov) if (subs.get(c.subregion)?.region !== c.region) throw new Error(`src/subregions.js has no ${c.subregion} in ${c.region} (${c.iso3})`);
+for (const s of subs.values()) if (!s.members.length) throw new Error(`no country is in ${s.key} (src/subregions.js)`);
 
 // Where the names of this language come from, for the Sources list: the CLDR version and the date of the
 // Wikidata labels as data/names.json records them; `peaks` says whether the highest points are Wikidata labels
@@ -210,6 +221,7 @@ const ICON = {
   flag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 21V4M5.5 4.5h12l-2.5 4 2.5 4h-12"/></svg>',
 };
 const speculationTag = speculationTagFor(LOCALE);
+const find = makeFind(L);
 
 function head({ title, desc, url, jsonld, type = 'website', image = null, region = false }) {
   const ld = JSON.stringify(jsonld).replace(/</g, '\\u003c');
@@ -252,6 +264,7 @@ ${ENTITY_MAP_LINK}
 <script type="application/ld+json">${ld}</script>
 ${speculationTag}
 <script src="/assets/analytics.js" defer></script>
+${find.script}
 </head>
 <body>
 <div class="neat" aria-hidden="true"></div>`;
@@ -260,7 +273,7 @@ ${speculationTag}
 function mast(current) {
   const nav = [[T.navCountries, '/countries/'], ...REGIONS.map((r) => [L.regionName(r), regionUrl(r)])]
     .map(([t, u]) => `<a href="${u}"${current === u ? ' aria-current="page"' : ''}>${esc(t)}</a>`).join('');
-  return `<header class="mast">${WORDMARK}<nav aria-label="${esc(T.mastLabel)}">${nav}</nav>${PICKER_SLOT}<a class="btn play" href="/">${ICON.play}${esc(T.navPlay)}</a></header>`;
+  return `<header class="mast">${WORDMARK}<nav aria-label="${esc(T.mastLabel)}">${nav}</nav>${find.control}${PICKER_SLOT}<a class="btn play" href="/">${ICON.play}${esc(T.navPlay)}</a></header>`;
 }
 
 // The footer is the same on every static page (footNav in tools/reference/urls.mjs), so it marks no link as current.
@@ -281,6 +294,11 @@ const webSite = { '@type': 'WebSite', name: T.siteName, url: `${SITE}/` };
 
 const regionLinks = (current) =>
   `<ul class="regions">${REGIONS.map((r) => `<li><a href="${regionUrl(r)}"${current === r ? ' aria-current="page"' : ''}>${esc(L.regionName(r))} <span class="num">${sov.filter((c) => c.region === r).length}</span></a></li>`).join('')}</ul>`;
+
+// Countries as a ruled list of flags and names; `current` is the page the list stands on.
+const flagImg = (c, w, h) => (flagUrl(c) ? `<img src="${flagUrl(c)}" width="${w}" height="${h}" alt="" loading="lazy">` : '');
+const countryList = (list, current = null) => `<ul class="clist">${list.map((c) => `<li><a href="${countryUrl(c)}"${c === current ? ' aria-current="page"' : ''}>${flagImg(c, 28, 21)}<span>${esc(c.name)}</span></a></li>`).join('')}</ul>`;
+const itemList = (name, list) => ({ '@type': 'ItemList', name, numberOfItems: list.length, itemListElement: list.map((c, k) => ({ '@type': 'ListItem', position: k + 1, name: c.name, url: SITE + countryUrl(c) })) });
 
 // ---------- Text helpers ----------
 // Long single words get a narrower H1 on small screens so map lettering never breaks mid-word.
@@ -399,7 +417,8 @@ function countryPage(c, i, mapper) {
   const map = mapper.countryMap(c);
   const X = { T, ref, place: where, all, enc, sov, water, compare: F.compare, languageName: L.languageName, currencyName: L.currencyName, point };
   const paras = makeProse(c, e, X);
-  const crumbItems = [[T.siteName, '/'], [T.navCountries, '/countries/'], [c.regionName, regionUrl(c.region)], [c.name, url]];
+  const part = subs.get(c.subregion);
+  const crumbItems = [[T.siteName, '/'], [T.navCountries, '/countries/'], [c.regionName, regionUrl(c.region)], [part.title, part.path], [c.name, url]];
   const questions = makeQuestions(c, e, X);
   const image = ogImages.has(c.slug) ? { src: `/assets/og/${c.slug}.png`, width: OG_W, height: OG_H, alt: T.countryShareAlt({ c: me, hasPopulation: c.population != null }) } : null;
   const official = L.officialName(c, e.official);
@@ -416,7 +435,7 @@ function countryPage(c, i, mapper) {
         url: SITE + url,
         ...(flagUrl(c) ? { image: SITE + flagUrl(c) } : {}),
         geo: { '@type': 'GeoCoordinates', latitude: c.labelLatLng[0], longitude: c.labelLatLng[1] },
-        containedInPlace: { '@type': 'Place', name: c.subregionName || c.regionName, ...(c.subregion ? { containedInPlace: { '@type': 'Place', name: c.regionName } } : {}) },
+        containedInPlace: { '@type': 'Place', name: part.title, url: SITE + part.path, containedInPlace: { '@type': 'Place', name: c.regionName, url: SITE + regionUrl(c.region) } },
         ...(c.capital && c.capitalLatLng ? { containsPlace: { '@type': 'City', name: c.capital, geo: { '@type': 'GeoCoordinates', latitude: c.capitalLatLng[0], longitude: c.capitalLatLng[1] } } } : {}),
       },
       breadcrumbLd(crumbItems),
@@ -454,7 +473,7 @@ function countryPage(c, i, mapper) {
     [T.labelCapital, c.capital ? esc(c.capital) : '—'],
     [T.labelPopulation, c.population != null ? `<span class="num">${F.int(c.population)}</span>${yr(c.populationYear)}` : '—'],
     [T.labelArea, `<span class="num">${T.figArea(c.area)}</span><br><span class="yr">${T.rankText({ rank: R.area.world, of: 195 })}</span>`],
-    [T.labelRegion, `${esc(c.regionName)}<br><span class="yr">${esc(c.subregionName || '')}</span>`],
+    [T.labelRegion, `<a href="${regionUrl(c.region)}">${esc(c.regionName)}</a><br><a href="${part.path}">${esc(part.title)}</a>`],
     [T.labelLanguages, c.languages.length ? F.plainList(c.languages.map((l) => hubLink(languagePath(l), L.languageName(l)))) : '—', c.languages.length > 3],
     [T.labelCurrency, cur, e.currencies.length > 2],
     ...(e.demonym && !dem ? [] : [[T.labelDemonym, dem]]),
@@ -579,6 +598,8 @@ ${factsSection(c)}
 <section class="section measure" id="where"><h2>${esc(T.whereHeading)} <small>${esc(T.whereSub)}</small></h2><dl class="where">${whereHtml}</dl></section>
 <section class="section measure" id="questions"><h2>${esc(T.faqHeading)} <small>${esc(T.faqSub)}</small></h2>${faqHtml}</section>
 <section class="section measure" id="more"><h2>${esc(T.moreHeading({ c: me }))} <small>${esc(T.moreSub)}</small></h2><div class="more">${more}</div></section>
+<section class="section measure" id="subregion"><h2>${esc(T.countriesOfThe({ place: part.place }))} <small class="num">${part.members.length}</small></h2>${countryList(part.members, c)}
+<ul class="regions"><li><a href="${part.path}">${esc(T.shellRegionFacts({ place: part.place }))}</a></li><li><a href="${regionUrl(c.region)}">${esc(T.shellRegionFacts({ place: regionPlace(c.region, L) }))}</a></li></ul></section>
 <nav class="measure" aria-label="${esc(T.pagerLabel)}"><div class="pager"><a href="${countryUrl(prev)}" rel="prev"><small>${esc(T.pagerPrev)}</small><span>${esc(prev.name)}</span></a><a href="${countryUrl(next)}" rel="next"><small>${esc(T.pagerNext)}</small><span>${esc(next.name)}</span></a></div>${regionLinks(c.region)}</nav>
 <footer class="sources measure"><h2 class="h2">${esc(T.sourcesHeading)}</h2><ul>${sources.map((x) => `<li>${x}</li>`).join('')}</ul></footer>
 </div>
@@ -587,90 +608,114 @@ ${colophon}`;
   return { url, title, desc, html: head({ title, desc, url, jsonld, type: 'article', image }) + body };
 }
 
-// ---------- Region page ----------
-async function regionPage(region, mapper) {
-  const members = sov.filter((c) => c.region === region);
-  const where = regionPlace(region, L);
-  const url = regionUrl(region);
-  const relief = `regions/${regionSlug(region)}.webp`;
-  const map = mapper.regionMap(region, members, `/assets/${relief}`);
-  if (IS_DEFAULT) await writeRegionRelief(path.join(OUT, 'assets', relief), map);
+// ---------- Region and subregion pages ----------
+// What both kinds of page share: the figures of their countries, the relief map with its caption, and the table.
+function figuresOf(members) {
   const byArea = [...members].sort((a, b) => b.area - a.area);
   const withPop = members.filter((c) => c.population != null && c.populationYear >= MIN_RANK_YEAR).sort((a, b) => b.population - a.population);
   const landlocked = members.filter((c) => c.landlocked), islands = members.filter((c) => c.island);
-  const totalArea = members.reduce((s, c) => s + c.area, 0);
-  const subs = {};
-  members.forEach((c) => { subs[c.subregion] = (subs[c.subregion] || 0) + 1; });
-  const subList = Object.entries(subs).map(([s, n]) => [L.subregionName(s), n]).sort((a, b) => b[1] - a[1] || F.compare(a[0], b[0]));
+  return {
+    area: members.reduce((s, c) => s + c.area, 0),
+    largest: countryRef(byArea[0]),
+    populous: countryRef(withPop[0]),
+    extremes: T.regionExtremes({
+      largest: countryRef(byArea[0]), largestArea: byArea[0].area, smallest: countryRef(byArea.at(-1)), smallestArea: byArea.at(-1).area,
+      most: countryRef(withPop[0]), mostPop: withPop[0].population, mostYear: withPop[0].populationYear, fewest: countryRef(withPop.at(-1)), fewestPop: withPop.at(-1).population,
+    }),
+    shape: landlocked.length || islands.length ? T.regionShape({ n: members.length, landlocked: landlocked.map(countryRef), islands: islands.map(countryRef) }) : null,
+  };
+}
+
+// The map: /assets/regions/<slug>.webp is its shaded relief, written once, by the English run.
+async function reliefMap(name, draw) {
+  const relief = `regions/${name}.webp`;
+  const map = draw(`/assets/${relief}`);
+  if (IS_DEFAULT) await writeRegionRelief(path.join(OUT, 'assets', relief), map);
+  return map;
+}
+const mapFigure = (map, place, n, view) => `<figure class="figure" id="map">
+<div class="frame" id="region-sheet">${map.svg}</div>
+<figcaption>
+<label><input type="checkbox" checked aria-controls="region-sheet">${esc(T.regionMapNames)}</label>
+<a href="/atlas/#${view}">${ICON.globe}${esc(T.regionOpenAtlas)}</a>
+<details><summary aria-label="${esc(T.regionMapInfo)}" title="${esc(T.regionMapInfo)}">${ICON.info}</summary>
+<p>${T.regionMapCaption({ place, n, centre: point([map.centre[1], map.centre[0]]) })}</p></details>
+</figcaption>
+</figure>`;
+
+const countryTable = (members) => `<div class="table-wrap"><table class="ruled ctable"><thead><tr><th scope="col" class="flagcell"><span class="sr-only">${esc(T.colFlag)}</span></th><th scope="col" aria-sort="ascending" data-sort-type="text">${esc(T.colCountry)}<span class="src">${esc(T.labelCapital)}</span></th><th scope="col" class="r" data-sort-type="number">${esc(T.labelPopulation)}</th><th scope="col" class="r" data-sort-type="number">${esc(T.colAreaKm2)}</th></tr></thead><tbody>${members.map((c) => `<tr><td class="flagcell">${flagImg(c, 24, 18)}</td><th scope="row" data-sort="${esc(c.name)}"><a href="${countryUrl(c)}">${esc(c.name)}</a><span class="src">${c.capital ? esc(c.capital) : '—'}</span></th><td class="r" data-sort="${c.population ?? ''}">${c.population != null ? `<span class="num">${F.int(c.population)}</span><span class="src">${c.populationYear}</span>` : '—'}</td><td class="r" data-sort="${c.area}"><span class="num">${areaNum(c.area)}</span></td></tr>`).join('')}</tbody>
+<caption>${esc(T.regionTableCaption)}</caption></table></div>`;
+
+const paragraphs = (list) => list.filter(Boolean).map((x, k) => `<p${k === 0 ? ' class="lead"' : ''}>${x}</p>`).join('');
+const chips = (links) => `<ul class="regions">${links.map(([u, t, n]) => `<li><a href="${u}">${esc(t)}${n != null ? ` <span class="num">${n}</span>` : ''}</a></li>`).join('')}</ul>`;
+const lessonItems = (lessons) => `<ol class="ranked lessons">${lessons.map((l) => `<li><a href="${l.path}">${esc(l.name)}</a><span class="sub">${T.regionLesson({ number: l.number, countries: lessonNames(l) })}</span></li>`).join('')}</ol>`;
+// The name fills its column: the size follows its longest word (assets/encyclopedia.css, .region-intro h1).
+const areaH1 = (name) => {
+  const longest = Math.max(...name.split(/\s+/).map((w) => w.length));
+  const size = longest > 12 ? 'w13' : longest > 10 ? 'w11' : longest > 8 ? 'w9' : longest > 6 ? 'long-name' : null;
+  return `<h1${size ? ` class="${size}"` : ''}>${esc(name)}</h1>`;
+};
+
+async function regionPage(region, mapper) {
+  const members = sov.filter((c) => c.region === region);
+  const parts = partsOf(region);
+  const where = regionPlace(region, L);
+  const url = regionUrl(region);
+  const map = await reliefMap(regionSlug(region), (relief) => mapper.regionMap(region, members, relief));
+  const fig = figuresOf(members);
   const title = fit(60, tiers(T.regionTitle, { place: where }));
-  const desc = T.regionDesc({ place: where, n: members.length, largest: countryRef(byArea[0]), populous: countryRef(withPop[0]) }).slice(0, 160);
+  const desc = T.regionDesc({ place: where, n: members.length, largest: fig.largest, populous: fig.populous }).slice(0, 160);
   const crumbItems = [[T.siteName, '/'], [T.navCountries, '/countries/'], [where.regionName, url]];
   const lessons = course.byRegion(region);
   const learnUrl = `/learn/${regionSlug(region)}/`;
   const quizzes = quizLinks(region);
-
-  const p = [];
-  p.push(T.regionLead({ place: where, n: members.length, subregions: subList.map(([name, n]) => ({ name, n })), area: totalArea }));
-  p.push(T.regionExtremes({
-    largest: countryRef(byArea[0]), largestArea: byArea[0].area, smallest: countryRef(byArea.at(-1)), smallestArea: byArea.at(-1).area,
-    most: countryRef(withPop[0]), mostPop: withPop[0].population, mostYear: withPop[0].populationYear, fewest: countryRef(withPop.at(-1)), fewestPop: withPop.at(-1).population,
-  }));
-  if (landlocked.length || islands.length) p.push(T.regionShape({ n: members.length, landlocked: landlocked.map(countryRef), islands: islands.map(countryRef) }));
-
-  const rows = members.map((c) => `<tr><td class="flagcell">${flagUrl(c) ? `<img src="${flagUrl(c)}" width="24" height="18" alt="" loading="lazy">` : ''}</td><th scope="row" data-sort="${esc(c.name)}"><a href="${countryUrl(c)}">${esc(c.name)}</a><span class="src">${c.capital ? esc(c.capital) : '—'}</span></th><td class="r" data-sort="${c.population ?? ''}">${c.population != null ? `<span class="num">${F.int(c.population)}</span><span class="src">${c.populationYear}</span>` : '—'}</td><td class="r" data-sort="${c.area}"><span class="num">${areaNum(c.area)}</span></td></tr>`).join('');
+  const bySize = [...parts].sort((a, b) => b.members.length - a.members.length || F.compare(a.title, b.title));
+  const lead = T.regionLead({ place: where, n: members.length, subregions: bySize.map((s) => ({ name: s.title, a: `<a href="${s.path}">${esc(s.title)}</a>`, n: s.members.length })), area: fig.area });
 
   const jsonld = {
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'CollectionPage', '@id': SITE + url, url: SITE + url, name: title, description: desc, inLanguage: LOCALE, dateModified: GENERATED, isPartOf: webSite, about: { '@type': 'Place', name: where.regionName } },
+      { '@type': 'CollectionPage', '@id': SITE + url, url: SITE + url, name: title, description: desc, inLanguage: LOCALE, dateModified: GENERATED, isPartOf: webSite, about: { '@type': 'Place', name: where.regionName, containsPlace: parts.map((s) => ({ '@type': 'Place', name: s.title, url: SITE + s.path })) } },
       breadcrumbLd(crumbItems),
-      { '@type': 'ItemList', name: T.countriesOf({ place: where }), numberOfItems: members.length, itemListElement: members.map((c, k) => ({ '@type': 'ListItem', position: k + 1, name: c.name, url: SITE + countryUrl(c) })) },
+      itemList(T.countriesOf({ place: where }), members),
     ],
   };
-  const centre = point([map.centre[1], map.centre[0]]);
   // Mix distinct silhouettes, crosses, stripes and colours at thumbnail size.
   const examples = {
     Europe: ['FRA', 'SWE', 'ITA'], Africa: ['KEN', 'ZAF', 'TUN'], Asia: ['JPN', 'IND', 'KOR'],
     Americas: ['BRA', 'CAN', 'ARG'], Oceania: ['AUS', 'PNG', 'FJI'],
   };
   const flags = examples[region].map((iso) => `<img src="${flagUrl(all.get(iso))}" width="28" height="21" alt="">`).join('');
-  const allLabel = esc(T.allCountries({ n: members.length }));
+  const allLabel = esc(T.allCountries({ n: members.length })), partsLabel = esc(T.subregionsOf({ place: where }));
   const body = `
 ${mast(url)}
 <main class="page region-page">
 <div class="region-intro">
 <header class="title">
 ${crumbs(crumbItems)}
-<h1${where.regionName.length > 6 ? ' class="long-name"' : ''}>${esc(where.regionName)}</h1>
+${areaH1(where.regionName)}
 <p class="deck">${esc(T.regionDeck({ place: where, n: members.length }))}</p>
 </header>
-<figure class="figure" id="map">
-<div class="frame" id="region-sheet">${map.svg}</div>
-<figcaption>
-<label><input type="checkbox" checked aria-controls="region-sheet">${esc(T.regionMapNames)}</label>
-<a href="/atlas/">${ICON.globe}${esc(T.regionOpenAtlas)}</a>
-<details><summary aria-label="${esc(T.regionMapInfo)}" title="${esc(T.regionMapInfo)}">${ICON.info}</summary>
-<p>${T.regionMapCaption({ place: where, n: members.length, centre })}</p></details>
-</figcaption>
-</figure>
+${mapFigure(map, where, members.length, regionSlug(region))}
 <div class="region-play">
 <div class="actions">
 <a class="btn btn--go" href="${quizUrl('find', region)}">${ICON.play}<span>${esc(routeH1(quizUrl('find', region)))}</span>${ICON.next}</a>
 <a class="btn" href="${quizUrl('flagquiz', region)}">${ICON.flag}<span>${esc(routeH1(quizUrl('flagquiz', region)))}</span><span class="sample-flags">${flags}</span></a>
 </div>
-<nav aria-label="${esc(where.regionName)}"><a href="#list">${allLabel}${ICON.down}</a><a href="#learn">${esc(T.regionLearnHeading)}${ICON.down}</a></nav>
+<nav aria-label="${esc(where.regionName)}"><a href="#subregions">${partsLabel}${ICON.down}</a><a href="#list">${allLabel}${ICON.down}</a><a href="#learn">${esc(T.regionLearnHeading)}${ICON.down}</a></nav>
 </div>
 </div>
 <div class="region-content">
+<section class="section measure" id="subregions"><h2>${partsLabel} <small class="num">${parts.length}</small></h2>
+<ul class="parts">${parts.map((s) => `<li><h3><a href="${s.path}">${esc(s.title)}</a> <span class="num">${s.members.length}</span></h3><p>${s.members.map((c) => `<a href="${countryUrl(c)}">${esc(c.name)}</a>`).join(', ')}</p></li>`).join('')}</ul></section>
 <section class="section" id="list"><h2>${allLabel} <small>${esc(T.sortAZ)}</small></h2>
-<div class="table-wrap"><table class="ruled ctable"><thead><tr><th scope="col" class="flagcell"><span class="sr-only">${esc(T.colFlag)}</span></th><th scope="col" aria-sort="ascending" data-sort-type="text">${esc(T.colCountry)}<span class="src">${esc(T.labelCapital)}</span></th><th scope="col" class="r" data-sort-type="number">${esc(T.labelPopulation)}</th><th scope="col" class="r" data-sort-type="number">${esc(T.colAreaKm2)}</th></tr></thead><tbody>${rows}</tbody>
-<caption>${esc(T.regionTableCaption)}</caption></table></div></section>
+${countryTable(members)}</section>
 <aside><section class="prose measure"><h2 class="h2">${esc(T.regionSheet({ n: members.length }))}</h2>
-${p.map((x, k) => `<p${k === 0 ? ' class="lead"' : ''}>${x}</p>`).join('')}</section></aside>
+${paragraphs([lead, fig.extremes, fig.shape])}</section></aside>
 <section class="section measure" id="learn"><h2>${esc(T.regionLearnHeading)} <small>${esc(T.regionLearnSub({ lessons: lessons.length, quizzes: quizzes.length }))}</small></h2><div class="more">
-<div><h3><a href="${learnUrl}">${esc(routeH1(learnUrl))}</a>${esc(T.regionLessons({ n: lessons.length }))}</h3><ol class="ranked lessons">${lessons.map((l) => `<li><a href="${l.path}">${esc(l.name)}</a><span class="sub">${T.regionLesson({ number: l.number, countries: lessonNames(l) })}</span></li>`).join('')}</ol></div>
-<div><h3>${esc(T.regionQuizzes)}</h3><ul class="regions">${quizzes.map(([u, t]) => `<li><a href="${u}">${esc(t)}</a></li>`).join('')}</ul></div>
-<div><h3>${esc(T.regionRank)}</h3><ul class="regions">${LISTS.map((l) => `<li><a href="${listPath(l.slug)}">${esc(listLabel(T, l))}</a></li>`).join('')}<li><a href="${LISTS_INDEX}">${esc(T.navAllLists)}</a></li><li><a href="${COMPARE_INDEX}">${esc(T.regionCompare)}</a></li><li><a href="${LANGUAGES_INDEX}">${esc(T.navLanguages)}</a></li><li><a href="${CURRENCIES_INDEX}">${esc(T.navCurrencies)}</a></li><li><a href="${ORGANISATIONS_INDEX}">${esc(T.navOrganisations)}</a></li></ul></div>
+<div><h3><a href="${learnUrl}">${esc(routeH1(learnUrl))}</a>${esc(T.regionLessons({ n: lessons.length }))}</h3>${lessonItems(lessons)}</div>
+<div><h3>${esc(T.regionQuizzes)}</h3>${chips(quizzes)}</div>
+<div><h3>${esc(T.regionRank)}</h3>${chips([...LISTS.map((l) => [listPath(l.slug), listLabel(T, l)]), ...REFERENCE_INDEXES])}</div>
 </div></section>
 <nav class="measure wide" aria-label="${esc(T.regionsLabel)}"><h2 class="h2">${esc(T.regionOthers)}</h2>${regionLinks(region)}</nav>
 </div>
@@ -678,6 +723,67 @@ ${p.map((x, k) => `<p${k === 0 ? ' class="lead"' : ''}>${x}</p>`).join('')}</sec
 ${colophon}`;
   // The primary actions leave the static atlas for WebGL. Use the game's
   // immediate navigation so Chromium never starts a transition it must abort.
+  return { url, title, desc, html: head({ title, desc, url, jsonld, region: true }) + body };
+}
+const REFERENCE_INDEXES = [[LISTS_INDEX, T.navAllLists], [COMPARE_INDEX, T.regionCompare], [LANGUAGES_INDEX, T.navLanguages], [CURRENCIES_INDEX, T.navCurrencies], [ORGANISATIONS_INDEX, T.navOrganisations]];
+const CORE_LISTS = LISTS.filter((l) => l.group === 'core').map((l) => [listPath(l.slug), listLabel(T, l)]);
+
+async function subregionPage(key, mapper) {
+  const { region, slug: name, path: url, title: h1, place: where, members } = subs.get(key);
+  const n = members.length;
+  const parent = regionPlace(region, L);
+  const map = await reliefMap(name, (relief) => mapper.subregionMap(key, members, relief));
+  const fig = figuresOf(members);
+  const title = fit(60, tiers(T.subregionTitle, { place: where }));
+  const desc = fit(160, tiers(T.subregionDesc, { place: where, n, largest: fig.largest, populous: fig.populous }));
+  const crumbItems = [[T.siteName, '/'], [T.navCountries, '/countries/'], [parent.regionName, regionUrl(region)], [h1, url]];
+  // The lessons that teach these countries, in the order of the course; the quizzes are the region's.
+  const lessons = [...new Set(members.map((c) => lessonOf.get(c.iso3)))].sort((a, b) => a.number - b.number);
+  const quizzes = quizLinks(region);
+  const lead = T.subregionLead({ place: where, parent: { ...parent, a: `<a href="${regionUrl(region)}">${esc(parent.regionName)}</a>` }, n, countries: members.map(countryRef), area: fig.area });
+  const jsonld = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'CollectionPage', '@id': SITE + url, url: SITE + url, name: title, description: desc, inLanguage: LOCALE, dateModified: GENERATED, isPartOf: webSite, about: { '@type': 'Place', name: h1, containedInPlace: { '@type': 'Place', name: parent.regionName, url: SITE + regionUrl(region) } } },
+      breadcrumbLd(crumbItems),
+      itemList(T.countriesOfThe({ place: where }), members),
+    ],
+  };
+  const allLabel = esc(T.allCountries({ n }));
+  const others = partsOf(region).filter((s) => s.key !== key);
+  const body = `
+${mast(regionUrl(region))}
+<main class="page region-page">
+<div class="region-intro">
+<header class="title">
+${crumbs(crumbItems)}
+${areaH1(h1)}
+<p class="deck">${esc(T.regionDeck({ place: where, n }))}</p>
+</header>
+${mapFigure(map, where, n, name)}
+<div class="region-play">
+<div class="actions">
+<a class="btn btn--go" href="/atlas/#${name}">${ICON.globe.replace('<svg ', '<svg class="line" ')}<span>${esc(T.openOnGlobe({ place: where }))}</span>${ICON.next}</a>
+<a class="btn" href="${quizUrl('find', region)}">${ICON.play}<span>${esc(routeH1(quizUrl('find', region)))}</span>${ICON.next}</a>
+</div>
+<nav aria-label="${esc(h1)}"><a href="#list">${allLabel}${ICON.down}</a><a href="#learn">${esc(T.regionLearnHeading)}${ICON.down}</a></nav>
+</div>
+</div>
+<div class="region-content">
+<section class="section" id="list"><h2>${allLabel} <small>${esc(T.sortAZ)}</small></h2>
+${countryTable(members)}</section>
+<aside><section class="prose measure"><h2 class="h2">${esc(T.subregionSheet({ n }))}</h2>
+${paragraphs([lead, fig.extremes, fig.shape])}
+<p class="note">${esc(T.subregionNote)}</p></section></aside>
+<section class="section measure" id="learn"><h2>${esc(T.regionLearnHeading)} <small>${esc(T.regionLearnSub({ lessons: lessons.length, quizzes: quizzes.length }))}</small></h2><div class="more">
+<div><h3>${esc(T.subregionLessons)}</h3>${lessonItems(lessons)}</div>
+<div><h3>${esc(T.regionQuizzes)}</h3>${chips(quizzes)}</div>
+<div><h3>${esc(T.regionRank)}</h3>${chips([...CORE_LISTS, ...REFERENCE_INDEXES])}</div>
+</div></section>
+<nav class="measure wide" aria-label="${esc(parent.regionName)}"><h2 class="h2">${esc(T.subregionOthers({ place: parent }))}</h2>${chips([...others.map((s) => [s.path, s.title, s.members.length]), [regionUrl(region), T.countriesOfThe({ place: parent }), sov.filter((c) => c.region === region).length]])}</nav>
+</div>
+</main>
+${colophon}`;
   return { url, title, desc, html: head({ title, desc, url, jsonld, region: true }) + body };
 }
 
@@ -688,17 +794,20 @@ function indexPage() {
   const counts = REGIONS.map((r) => [r, sov.filter((c) => c.region === r).length]).sort((a, b) => b[1] - a[1]);
   const desc = T.indexDesc({ regions: counts.map(([r, n]) => ({ name: L.regionName(r), n })) });
   const crumbItems = [[T.siteName, '/'], [T.navCountries, url]];
-  const sections = REGIONS.map((r) => {
-    const list = sov.filter((c) => c.region === r);
-    return `<section class="reg wide" id="${regionSlug(r)}"><h2 class="h2"><a href="${regionUrl(r)}">${esc(L.regionName(r))}</a> <small class="num">${list.length}</small></h2><ul class="clist">${list.map((c) => `<li><a href="${countryUrl(c)}">${flagUrl(c) ? `<img src="${flagUrl(c)}" width="28" height="21" alt="" loading="lazy">` : ''}<span>${esc(c.name)}</span></a></li>`).join('')}</ul></section>`;
-  }).join('');
+  const byRegion = REGIONS.map((r) => `<div class="reg" id="${regionSlug(r)}"><h3 class="h2"><a href="${regionUrl(r)}">${esc(L.regionName(r))}</a> <small class="num">${sov.filter((c) => c.region === r).length}</small></h3>
+${partsOf(r).map((s) => `<div class="part"><h4><a href="${s.path}">${esc(s.title)}</a> <span class="num">${s.members.length}</span></h4>${countryList(s.members)}</div>`).join('\n')}</div>`).join('\n');
+  const letters = new Map();
+  for (const c of sov) { const l = letterOf(c.name, LOCALE); letters.set(l, [...(letters.get(l) ?? []), c]); }
+  const az = [...letters].map(([letter, list]) => `<div class="letter" id="az-${letter.toLowerCase()}"><h3>${esc(letter)}</h3><ul>${list.map((c) => `<li><a href="${countryUrl(c)}">${esc(c.name)}</a></li>`).join('')}</ul></div>`).join('');
   const jsonld = {
     '@context': 'https://schema.org',
     '@graph': [
       { '@type': 'CollectionPage', '@id': SITE + url, url: SITE + url, name: title, description: desc, inLanguage: LOCALE, dateModified: GENERATED, isPartOf: webSite },
       breadcrumbLd(crumbItems),
+      itemList(T.indexH1, sov),
     ],
   };
+  const jump = [['regions', T.indexByRegion], ['az', T.indexAZ], ['topics', T.indexTopics]];
   const body = `
 ${mast(url)}
 <main class="page">
@@ -707,9 +816,15 @@ ${crumbs(crumbItems)}
 <div class="tb-head"><span>${esc(T.indexSheet)}</span><span>${esc(T.indexRegions)}</span></div>
 <div class="tb-body"><h1 class="l">${esc(T.indexH1)}</h1><p class="deck">${esc(T.indexDeck)}</p></div>
 </header>
-<div class="grid">
-<section class="prose measure wide"><p class="lead">${esc(T.indexLead)}</p>${regionLinks(null)}</section>
-${sections}
+<div class="grid index">
+<section class="prose measure wide"><p class="lead">${esc(T.indexLead)}</p>
+<nav class="jump" aria-label="${esc(T.indexJump)}">${jump.map(([id, t]) => `<a href="#${id}">${esc(t)}${ICON.down}</a>`).join('')}</nav></section>
+<section class="section wide" id="regions"><h2>${esc(T.indexByRegion)}</h2>${regionLinks(null)}
+${byRegion}</section>
+<section class="section wide" id="az"><h2>${esc(T.indexAZ)} <small class="num">${sov.length}</small></h2>
+<nav class="letters" aria-label="${esc(T.indexAZ)}">${[...letters.keys()].map((letter) => `<a href="#az-${letter.toLowerCase()}">${esc(letter)}</a>`).join('')}</nav>
+<div class="az">${az}</div></section>
+<section class="section wide" id="topics"><h2>${esc(T.indexTopics)}</h2>${chips([...CORE_LISTS, ...REFERENCE_INDEXES])}</section>
 </div>
 </main>
 ${colophon}`;
@@ -727,7 +842,7 @@ if (!ONLY.size) await rm(path.join(OUT_L, 'countries'), { recursive: true, force
 // Stylesheet, fonts, flags and share images have one address for every language: the English run writes them.
 if (IS_DEFAULT) {
   await mkdir(path.join(OUT, 'assets'), { recursive: true });
-  await copyFile(path.join(ROOT, 'assets/encyclopedia.css'), path.join(OUT, 'assets/encyclopedia.css'));
+  for (const f of ['encyclopedia.css', 'find.js']) await copyFile(path.join(ROOT, 'assets', f), path.join(OUT, 'assets', f));
   if (WITH_ASSETS) {
     await copyDir(path.join(ROOT, 'assets/fonts'), path.join(OUT, 'assets/fonts'));
     await copyDir(path.join(ROOT, 'assets/flags'), path.join(OUT, 'assets/flags'), (f) => f.endsWith('.svg'));
@@ -746,13 +861,15 @@ const mapper = createMapper(topo, countries, marine, {
   water,
   countryTitle: (c) => T.mapTitleCountry({ c: countryRef(c) }),
   regionTitle: (region, n) => T.mapTitleRegion({ n, place: regionPlace(region, L) }),
+  subregionTitle: (key, n) => T.mapTitleRegion({ n, place: subregionPlace(key, L) }),
 });
 const pages = [];
 pages.push(indexPage());
-const urlsAll = ['/', '/countries/', ...REGIONS.map(regionUrl), ...[...sov].sort((a, b) => a.en.localeCompare(b.en, 'en')).map(countryUrl)];
+const urlsAll = ['/', '/countries/', ...REGIONS.map(regionUrl), ...SUBREGIONS.map((s) => s.path), ...[...sov].sort((a, b) => a.en.localeCompare(b.en, 'en')).map(countryUrl)];
 if (!ONLY.size) {
   if (IS_DEFAULT) await mkdir(path.join(OUT, 'assets/regions'), { recursive: true });
   for (const r of REGIONS) pages.push(await regionPage(r, mapper));
+  for (const s of SUBREGIONS) pages.push(await subregionPage(s.key, mapper));
 }
 sov.forEach((c, i) => { if (!ONLY.size || ONLY.has(c.iso3)) pages.push(countryPage(c, i, mapper)); });
 
@@ -761,6 +878,9 @@ for (const p of pages) {
   await mkdir(dir, { recursive: true });
   await writeFile(path.join(dir, 'index.html'), finishPage(p.html, { url: p.url, locale: LOCALE, label: L.t('lang.label') }));
 }
+
+await mkdir(path.dirname(path.join(OUT, find.file)), { recursive: true });
+await writeFile(path.join(OUT, find.file), find.json);
 
 // The first sitemap: the country pages with the date of their data. tools/seo/build.mjs reads the dates from
 // it and writes the final one, with every language.
@@ -773,4 +893,4 @@ if (IS_DEFAULT) {
 const sizes = pages.map((p) => Buffer.byteLength(p.html)).sort((a, b) => a - b);
 const fell = [...L.fallbacks].map(([name, n]) => `${name} ×${n}`);
 if (fell.length) console.error(`warning: ${fell.length} catalog functions of ${LOCALE} threw and were answered in English: ${fell.slice(0, 8).join(', ')}${fell.length > 8 ? ' …' : ''}`);
-console.log(`encyclopedia [${LOCALE}]: ${pages.length} pages (195 countries, 5 regions, index)${IS_DEFAULT ? `, sitemap ${urlsAll.length} URLs` : ''}, max ${(sizes.at(-1) / 1024).toFixed(1)} KB, median ${(sizes[sizes.length >> 1] / 1024).toFixed(1)} KB, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+console.log(`encyclopedia [${LOCALE}]: ${pages.length} pages (195 countries, 5 regions, ${SUBREGIONS.length} subregions, index)${IS_DEFAULT ? `, sitemap ${urlsAll.length} URLs` : ''}, max ${(sizes.at(-1) / 1024).toFixed(1)} KB, median ${(sizes[sizes.length >> 1] / 1024).toFixed(1)} KB, ${((Date.now() - t0) / 1000).toFixed(1)} s`);

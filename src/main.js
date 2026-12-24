@@ -2,7 +2,7 @@
 import { loadData } from './data.js';
 import { Globe } from './globe/globe.js';
 import { sfx } from './sfx.js';
-import { progress } from './game/progress.js';
+import { progress, surveyMap } from './game/progress.js';
 import { shareGrid, expeditionNumber } from './game/daily.js';
 import { panel } from './ui/panel.js';
 import { $, esc, medalSvg } from './ui/dom.js';
@@ -108,7 +108,7 @@ syncMeter();
 progress.onChange(syncMeter);
 
 function applySurvey(force = false) {
-  const m = progress.get().mastery;
+  const m = surveyMap(progress.get());
   const any = Object.values(m).some((v) => v > 0);
   globe.setSurveyed(any || force ? m : null);
 }
@@ -363,8 +363,8 @@ function setHead(r, lesson) {
 // `path` is a route without its language; the address gets the active language's prefix.
 function navigate(path, { replace = false } = {}) {
   const url = new URL(href(path), location.origin);
-  const to = url.pathname + url.search;
-  const from = location.pathname + location.search;
+  const to = url.pathname + url.search + url.hash;
+  const from = location.pathname + location.search + location.hash;
   const exiting = quit.playing;
   quit.request(() => {
     // Return to the existing menu when possible. A confirmed quit shouldn't
@@ -400,7 +400,8 @@ document.addEventListener('click', (e) => {
     return;
   }
   e.preventDefault();
-  navigate(to.path + url.search);
+  // The atlas keeps the region it shows after the #. Elsewhere a hash is not part of the route.
+  navigate(to.path + url.search + (to.path === '/atlas/' ? url.hash : ''));
 });
 
 // ---------- Offline and install ----------

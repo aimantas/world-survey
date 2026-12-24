@@ -19,6 +19,9 @@ const KOSOVO = country('XKX', 'Kosovo', 'Pristina', false);
 const SOUTH_AMERICA = { region: 'Americas', regionName: 'Americas', subregion: 'South America', subregionName: 'South America', useRegion: false };
 const CARIBBEAN = { region: 'Americas', regionName: 'Americas', subregion: 'Caribbean', subregionName: 'Caribbean', useRegion: false };
 const EUROPE = { region: 'Europe', regionName: 'Europe', subregion: null, subregionName: null, useRegion: true };
+// A subregion as its own page gets it (subregionPlace in data.mjs): its key where a region has its own.
+const AS_PLACE = ['Caribbean', 'South America', 'South-Eastern Asia'].map((key) => ({ region: key, regionName: key, subregion: null, subregionName: null, useRegion: true }));
+const PARENT = { region: 'Americas', regionName: 'Americas', subregion: null, subregionName: null, useRegion: true, a: '<a href="/countries/americas/">Americas</a>' };
 const versus = { hi: PERU, lo: CHILE, hv: 34000000, lv: 19600000, yh: 2025, yl: 2024, r: 1.73, d: 14400000 };
 const pair = { a: PERU, b: CHILE, href: '/compare/chile-vs-peru/' };
 const EURO = { name: 'Euro', en: 'Euro', code: 'EUR', symbol: '€' };
@@ -57,7 +60,7 @@ export const DEFAULTS = {
   gone: [CUBA], ringed: [CUBA], far: [CHILE], shared: [BOLIVIA], landlocked: [BOLIVIA], islands: [CUBA],
   // places
   place: SOUTH_AMERICA, placeA: SOUTH_AMERICA, placeB: CARIBBEAN, scope: 'subregion',
-  byRegion: [{ place: SOUTH_AMERICA, n: 12 }, { place: EUROPE, n: 3 }], absent: [EUROPE], subregions: [{ name: 'South America', n: 12 }, { name: 'Caribbean', n: 13 }],
+  byRegion: [{ place: SOUTH_AMERICA, n: 12 }, { place: EUROPE, n: 3 }], absent: [EUROPE], subregions: [{ name: 'South America', a: '<a href="/countries/americas/south-america/">South America</a>', n: 12 }, { name: 'Caribbean', a: '<a href="/countries/americas/caribbean/">Caribbean</a>', n: 13 }], parent: PARENT,
   regions: [{ name: 'Americas', n: 35 }, { name: 'Europe', n: 45 }],
   // numbers
   n: 12, total: 195, k: 3, km: 2468, nearKm: 4.2, farKm: 6420, closeKm: 4.2, lonelyKm: 2330, area: 1285216, areaA: 1285216, areaB: 756102, nearArea: 1284000,
@@ -108,7 +111,12 @@ export const CASES = [
   [/^faqBordersA$/, [{ neighbours: [CHILE, BOLIVIA], far: [] }, { neighbours: [CHILE], far: [CHILE] }, { neighbours: [], island: true, near: CHILE, far: [] }, { neighbours: [], island: false, near: null, far: [], also: '' }]],
   [/^faqLanguagesA$/, [{ languages: ['Spanish'] }, { languages: ['Aymara', 'Quechua', 'Spanish'] }]],
   [/^faqCurrencyA$/, [{ currencies: [{ name: 'Euro', code: 'EUR', en: 'Euro' }] }, { currencies: [{ name: 'Panamanian balboa', code: 'PAB', en: 'Panamanian balboa' }, { name: 'United States dollar', code: 'USD', en: 'United States dollar' }] }]],
-  [/^regionShape$/, [{ landlocked: [BOLIVIA], islands: [] }, { landlocked: [], islands: [CUBA, NETHERLANDS] }]],
+  [/^regionShape$/, [{ landlocked: [BOLIVIA], islands: [] }, { landlocked: [], islands: [CUBA, NETHERLANDS] }, { n: 1, landlocked: [BOLIVIA], islands: [] }, { n: 2, landlocked: [], islands: [CUBA, NETHERLANDS] }]],
+  [/^regionLearnSub$/, [{ lessons: 1 }, { lessons: 6 }]],
+  [/^subregionTitle$/, AS_PLACE.flatMap((place) => tiersOf(2).map((t) => ({ ...t, place })))],
+  [/^subregionDesc$/, AS_PLACE.flatMap((place) => [{ place }, { place, tier: 1 }, { place, n: 2, largest: PERU, populous: CHILE }])],
+  [/^(subregionLead|openOnGlobe)$/, AS_PLACE.map((place) => ({ place }))],
+  [/^(subregionsOf|subregionOthers)$/, [{ place: PARENT }, { place: EUROPE }]],
   [/^(regionTitle|lessonTitle)$/, tiersOf(2)],
   [/^factsBetween$/, [{}, { above: null }, { below: null }]],
   [/^sourceName$/, [...SOURCE_NAMES.translate, ...SOURCE_NAMES.keep].map((name) => ({ name }))],

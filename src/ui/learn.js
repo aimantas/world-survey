@@ -112,7 +112,8 @@ export function showCourseRegion(app, region) {
 
 // ---------- /learn/<lesson>/ : overview, study cards, then the quiz ----------
 
-function frameOf(globe, list) {
+// Where the globe stands to show these countries together (a lesson, a subregion of the atlas), as flyTo takes it.
+export function frameOf(globe, list) {
   let x = 0, y = 0, z = 0;
   for (const c of list) {
     const [la, lo] = [c.labelLatLng[0] * RAD, c.labelLatLng[1] * RAD];

@@ -186,6 +186,10 @@ export const navLearn = 'Lernen';
 export const navAtlas = 'Atlas';
 export const navAbout = 'Info';
 export const navSiteMap = 'Sitemap';
+// Im Seitenfuß: der Kontakt-Link (eine E-Mail-Adresse) und der Link zu /privacy/.
+export const navContact = 'Kontakt';
+export const navPrivacy = 'Datenschutz';
+export const navApp = 'iPhone-App';
 export const navAllLists = 'Alle Listen';
 export const navAllLanguages = 'Alle Sprachen';
 export const navAllCurrencies = 'Alle Währungen';
@@ -239,7 +243,7 @@ export const rankSmallest = ({ fromBottom }) => (sup(fromBottom, 'kleinstes') ? 
 // Beide mit dem Genitiv oder „von“: „Flagge der Niederlande“, „Flagge von Kuba“.
 export const flagOf = ({ c }) => `Flagge ${ofC(c)}`;
 export const flagOfThe = ({ c }) => `Flagge ${ofC(c)}`;
-// Führt zum Atlasblatt, dessen Überschrift genauso heißt; mit „finden“ bricht die Schaltfläche fast immer um.
+// Führt zum Atlasblatt des Landes („Wo liegt …?“); mit „finden“ bricht die Schaltfläche fast immer um.
 export const findOnGlobe = ({ c }) => `${c.name} auf dem Globus`;
 export const pairAnd = ({ a, b }) => `${a.name} und ${b.name}`;
 export const pairVs = ({ a, b }) => `${a.name} vs. ${b.name}`;
@@ -552,9 +556,12 @@ export const regionDesc = ({ place, n, largest, populous }) => `Alle ${n} Lände
 export const regionSheet = ({ n }) => `Regionsblatt · ${n} Länder`;
 export const regionDeck = ({ place, n }) => `Die ${n} Länder ${ofRegion(place)}: Karte, Hauptstädte, Bevölkerung und Fläche`;
 export const regionMapCaption = ({ place, n, centre }) => `Die ${n} Länder ${esc(ofRegion(place))} getönt und umrandet; kleine Staaten eingekreist. Orthografische Projektion, zentriert auf <b>${centre}</b>; die Maßstabsleiste gilt für die Kartenmitte.`;
-export const regionLead = ({ place, n, subregions, area }) => `${cap(esc(inRegion(place)))} liegen ${n} der 195 Länder dieses Atlas, verteilt auf ${subregions.length} Subregionen: ${and(subregions.map((s) => `${esc(s.name)} (${s.n})`))}. Zusammen bedecken sie ${int(area)}${NB}km².`;
+export const regionLead = ({ place, n, subregions, area }) => `${cap(esc(inRegion(place)))} liegen ${n} der 195 Länder dieses Atlas, verteilt auf ${subregions.length} Subregionen: ${and(subregions.map((s) => `${s.a} (${s.n})`))}. Zusammen bedecken sie ${int(area)}${NB}km².`;
 export const regionExtremes = ({ largest, largestArea, smallest, smallestArea, most, mostPop, mostYear, fewest, fewestPop }) => `Das flächengrößte Land ${vb(largest, 'ist', 'sind')} ${nom(largest, 'a')} (${figArea(largestArea)}), das kleinste ${nom(smallest, 'a')} (${figArea(smallestArea)}). Die meisten Einwohner ${vb(most, 'hat', 'haben')} ${nom(most, 'a')}, ${figPeople(mostPop)} im Jahr ${mostYear}; die wenigsten unter den Ländern mit Weltbank-Daten ${vb(fewest, 'hat', 'haben')} ${nom(fewest, 'a')}, ${figPeople(fewestPop)}.`;
 export function regionShape({ n, landlocked, islands }) {
+  const every = n === 2 ? 'Beide Länder' : `Alle ${zahl(n)} Länder`;
+  if (landlocked.length === n) return `${every} sind Binnenstaaten.`;
+  if (islands.length === n) return `${every} sind Inselstaaten ohne Landgrenze.`;
   const named = (list) => (list.length <= 8 ? ` (${nomList(list, 'a')})` : '');
   const l = landlocked.length, i = islands.length;
   const parts = [];
@@ -564,7 +571,7 @@ export function regionShape({ n, landlocked, islands }) {
 }
 export const regionTableCaption = 'Bevölkerung: Weltbank, neuester Wert (Jahr unter jeder Zahl), CC BY 4.0. Fläche und Hauptstädte: world-countries (ODbL 1.0).';
 export const regionLearnHeading = 'Lernen und spielen';
-export const regionLearnSub = ({ lessons, quizzes }) => `${lessons} Lektionen, ${quizzes} Quiz`;
+export const regionLearnSub = ({ lessons, quizzes }) => `${lessons} ${be(lessons, 'Lektion', 'Lektionen')}, ${quizzes} Quiz`;
 export const regionLessons = ({ n }) => `: ${n} Lektionen`;
 export const regionLesson = ({ number, countries }) => `Lektion ${number} · ${countries}`;
 export const regionQuizzes = 'Quiz';
@@ -577,13 +584,47 @@ export const regionMapInfo = 'Kartendetails';
 export const regionOpenAtlas = 'Atlas öffnen';
 export const countriesOf = ({ place }) => `Länder ${ofRegion(place)}`;
 export const countriesOfThe = ({ place }) => `Länder ${ofRegion(place)}`;
-export const indexTitle = 'Länder der Welt: Karten, Flaggen und Fakten · World Survey';
+export const indexTitle = 'Länder der Welt nach Region und von A bis Z · World Survey';
 export const indexDesc = ({ regions }) => `Alle 195 Länder nach Region: ${regions.map((r) => `${r.name} ${r.n}`).join(', ')}. Zu jedem gibt es Lagekarte, Flagge, Hauptstadt, Nachbarn und Fakten.`;
 export const indexSheet = 'Blattübersicht · 195 Länder';
-export const indexRegions = '5 Regionen';
+export const indexRegions = '5 Regionen · 24 Subregionen';
 export const indexH1 = 'Länder der Welt';
 export const indexDeck = 'Ein Vermessungsblatt für jedes Land: Lagekarte, Flagge, Hauptstadt, Nachbarn und Vergleichswerte';
 export const indexLead = 'Dieser Atlas umfasst 195 Länder: die 193 Mitgliedstaaten der Vereinten Nationen und die beiden Beobachterstaaten der UN, die Vatikanstadt und Palästina. Jedes Blatt unten zeigt eine Lagekarte, die Flagge, einen Steckbrief, Zahlen der Weltbank mit ihrem Jahr, soweit die Weltbank sie veröffentlicht, und einen Link, um das Land auf dem Globus von World Survey zu finden.';
+
+export const indexJump = 'Auf dieser Seite';
+export const indexByRegion = 'Länder nach Region';
+export const indexAZ = 'Länder von A bis Z';
+export const indexTopics = 'Länder nach Thema';
+
+// ---------- Seiten der Subregionen ----------
+
+export const subregionTitle = ({ place, tier }) => tierOf(tier, [`Länder ${inRegion(place)}: Karte und Hauptstädte · World Survey`, `${place.regionName}: Länder und Hauptstädte · World Survey`]);
+export const subregionDesc = ({ place, n, largest, populous, tier }) => tierOf(tier, [
+  `${n === 2 ? 'Beide' : `Alle ${n}`} Länder ${inRegion(place)} auf einer Karte, mit Flaggen, Hauptstädten, Bevölkerung und Fläche. ${largest.name === populous.name ? `Größtes und bevölkerungsreichstes Land: ${largest.name}` : `Größtes Land: ${largest.name}; bevölkerungsreichstes: ${populous.name}`}.`,
+  `${n === 2 ? 'Beide' : `Alle ${n}`} Länder ${inRegion(place)} auf einer Karte, mit Flaggen, Hauptstädten, Bevölkerung und Fläche.`,
+]);
+export const subregionLead = ({ place, parent, n, countries, area }) => `${cap(esc(inRegion(place)))} (${parent.a}) liegen ${n} der 195 Länder dieses Atlas: ${nomList(countries, 'a')}. Zusammen bedecken sie ${int(area)}${NB}km².`;
+export const subregionSheet = ({ n }) => `Subregionsblatt · ${n} Länder`;
+export const subregionNote = 'Die Zuordnung der Länder zu den Subregionen folgt world-countries, der offenen Ländertabelle hinter diesem Atlas. Die Vereinten Nationen und andere Quellen ordnen einige Länder anders zu.';
+export const subregionLessons = 'Lektionen mit diesen Ländern';
+export const subregionsOf = ({ place }) => `Subregionen ${ofRegion(place)}`;
+export const subregionOthers = ({ place }) => `Andere Teile ${ofRegion(place)}`;
+export const openOnGlobe = ({ place }) => `${cap(regionNom(place))} auf dem Globus ansehen`;
+
+// ---------- Die Suche in der Kopfzeile ----------
+
+export const findLabel = 'Land suchen';
+export const findPlaceholder = 'Land, Hauptstadt oder Region';
+export const findNone = 'Kein Treffer.';
+export const findClose = 'Schließen';
+export const findCapital = ({ c }) => `Hauptstadt ${ofC(c)}`;
+export const findKind_region = 'Region';
+export const findKind_subregion = 'Subregion';
+export const findKind_list = 'Liste';
+export const findKind_language = 'Sprache';
+export const findKind_currency = 'Währung';
+export const findKind_organisation = 'Organisation';
 
 // ---------- Fakten: Gruppen, Quellen und ein Satz Einträge je Fakt ----------
 
@@ -954,7 +995,7 @@ const inList = (list, kind = 'text') => and(list.map((x) => inC(x, kind)));
 // „für dieses Land“ / „für diese Länder“, wenn ein Satz auf seine Aufzählung zurückweist.
 const forThem = (k) => be(k, 'für dieses Land', 'für diese Länder');
 
-export const allCountries = ({ n }) => `Alle ${n} Länder`;
+export const allCountries = ({ n }) => (n === 2 ? 'Beide Länder' : `Alle ${n} Länder`);
 export const listsMore = 'Weitere Listen';
 export const sheets = ({ n }) => `${n} Blätter`;
 export const listsCompareTwo = 'Zwei Nachbarn vergleichen';
@@ -1796,7 +1837,6 @@ export const shellOtherMeasures = 'Andere Kennzahlen';
 export const shellCourseByRegion = 'Der Kurs nach Region';
 export const shellMoreCourse = 'Mehr vom Kurs';
 export const shellLearn = 'Lernen';
-export const shellCountryPages = 'Länderseiten';
 export const shellPlay = 'Spielen';
 export const shellExplore = 'Erkunden';
 export const shellMoreLessons = 'Weitere Lektionen';
@@ -1859,12 +1899,21 @@ export const lessonPrevious = ({ lesson }) => `Vorherige Lektion: ${lesson}`;
 export const lessonNext = ({ lesson }) => `Nächste Lektion: ${lesson}`;
 export const lessonRegionAll = ({ h1, n }) => `${h1}: alle ${n} Lektionen`;
 
-export const atlasH1 = ({ c }) => `${c.name} auf dem Globus`;
-export const atlasTitle = ({ c }) => `${c.name} auf dem Globus · World Survey`;
+// Das Atlasblatt eines Landes beantwortet seit dem 30. November 2026 die Frage „Wo liegt es?“ (die Länderseite
+// beantwortet „Was ist es?“). So wird auch gesucht: „wo liegt kuba“, mit Artikel und Mehrzahl, wo der Name sie hat
+// („Wo liegt die Schweiz?“, „Wo liegen die USA?“).
+const whereIs = (c) => `Wo ${vb(c, 'liegt', 'liegen')} ${nom(c)}?`;
+export const atlasH1 = ({ c }) => whereIs(c);
+export const atlasTitle = ({ c, tier }) => tierOf(tier, [
+  `${whereIs(c)} Karte auf dem 3D-Globus · World Survey`,
+  `${whereIs(c)} Karte auf dem 3D-Globus`,
+  `${whereIs(c)} · World Survey`,
+  whereIs(c),
+]);
 export const atlasDesc = ({ c, tier }) => tierOf(tier, [
-  `${nom(c, 'text', true)} auf dem 3D-Reliefglobus: Flagge, Hauptstadt${c.capital ? ` (${c.capital})` : ''}, Nachbarn und Kennzahlen im kostenlosen Atlas von World Survey.`,
-  `${nom(c, 'text', true)} auf dem 3D-Reliefglobus: Flagge, Hauptstadt, Nachbarn und Kennzahlen im kostenlosen Atlas von World Survey.`,
-  `${nom(c, 'text', true)} auf dem 3D-Reliefglobus im kostenlosen Atlas von World Survey.`,
+  `${whereIs(c)} Sieh dir das Land auf dem 3D-Reliefglobus an: mit umrandeten Nachbarn, Hauptstadt${c.capital ? ` (${c.capital})` : ''} und Flagge, im kostenlosen Atlas von World Survey.`,
+  `${whereIs(c)} Sieh dir das Land auf dem 3D-Reliefglobus an: mit Nachbarn, Hauptstadt und Flagge, im kostenlosen Atlas von World Survey.`,
+  `${whereIs(c)} Sieh dir das Land auf dem 3D-Reliefglobus an, im kostenlosen Atlas von World Survey.`,
 ]);
 // Ozeaniens Subregionen lesen sich hinter einem Ländernamen schlecht, deshalb dort „in Ozeanien“.
 export function atlasIntro({ c, place }) {

@@ -66,6 +66,8 @@ const WORDS = ['', 'Eins', 'Zwei', 'Drei', 'Vier', 'Fünf', 'Sechs', 'Sieben', '
 const B = (text) => `<b>${text}</b>`;
 // Singular oder Plural des Verbs, je nach Land: „hat“ / „haben“.
 const verb = (iso3, name, singular, plural) => (isPlural(iso3, name) ? plural : singular);
+// „Wo liegt die Schweiz?“, „Wo liegen die USA?“: die Frage, die der Atlas beantwortet und die so auch gesucht wird.
+const whereIs = (iso3, name) => `Wo ${verb(iso3, name, 'liegt', 'liegen')} ${nomCountry(iso3, name)}?`;
 // Eine Region im Satz. Die Routen kennen nur die englische Kennung, die Spielansichten auch den Namen.
 const region = (id, name) => placeName(id, name);
 const ofRegion = (id, name) => ofPlace(id, name);
@@ -489,12 +491,31 @@ export default {
   // ---------- Atlas ----------
   'atlas.left': 'Atlas',
   'atlas.visited': '{count} besucht',
-  'atlas.h2': 'Der Atlas',
-  'atlas.hint': 'Tippe ein beliebiges Land auf dem Globus an oder suche nach einem.',
-  'atlas.search': 'Land oder Hauptstadt suchen',
+  'atlas.h2': 'Weltatlas',
+  'atlas.hint': 'Tippe ein Land auf dem Globus an, suche danach oder blättere nach Region.',
+  'atlas.search': 'Land, Hauptstadt oder Region',
+  'atlas.tabs': 'Länder durchblättern',
+  'atlas.tab.regions': 'Nach Region',
+  'atlas.tab.az': 'Von A bis Z',
+  'atlas.countries': '{count} Länder',
+  'atlas.kind.region': 'Region',
+  'atlas.kind.subregion': 'Subregion',
+  'atlas.topics': ({ listsUrl, languagesUrl, currenciesUrl, organisationsUrl, compareUrl }) => `Nach Thema: <a href="${listsUrl}">Listen und Ranglisten</a>, <a href="${languagesUrl}">Sprachen</a>, <a href="${currenciesUrl}">Währungen</a>, <a href="${organisationsUrl}">Organisationen</a> und <a href="${compareUrl}">Vergleiche</a>.`,
+  'atlas.page.index': 'Alle Länder auf einer Seite',
+  'atlas.page.area': 'Karte, Tabelle und Fakten',
+  'atlas.page.country': 'Länderseite lesen',
+  'atlas.row.page': 'Seite',
+  'atlas.row.pageOf': 'Länderseite: {country}',
+  'atlas.previous': 'Zurück: {country}',
+  'atlas.following': 'Weiter: {country}',
   'atlas.showAll': 'Alle Länder farbig zeigen',
   'atlas.showSurvey': 'Meine Vermessung zeigen',
-  'atlas.title': '{country} auf dem Globus · World Survey',
+  // Wie atlasTitle im Seitenkatalog: die längste Fassung, die in 60 Zeichen passt, damit Vorlage und App denselben Titel zeigen.
+  'atlas.title': ({ country, iso3 }) => {
+    const q = whereIs(iso3, country);
+    return [`${q} Karte auf dem 3D-Globus · World Survey`, `${q} Karte auf dem 3D-Globus`, `${q} · World Survey`].find((title) => title.length <= 60) ?? q;
+  },
+  'atlas.where': ({ country, iso3 }) => whereIs(iso3, country),
   'atlas.territory': 'Territorium',
   'atlas.record': ({ answered, right, surveyed }) => `${answered}-mal gefragt, ${right}-mal richtig. ${surveyed ? 'Vermessen.' : 'Noch nicht vermessen.'}`,
   'atlas.notAsked': 'Noch nicht gefragt.',
@@ -615,6 +636,8 @@ export default {
   'about.years': 'Bevölkerung, BIP und Lebenserwartung sind die jeweils neuesten Werte der Weltbank, deshalb unterscheiden sich die Jahre von Land zu Land. Die Grenzen folgen Natural Earth, das De-facto-Grenzen zeigt; eine Stellungnahme zu einem Streitfall sind sie nicht.',
   'about.type': 'Gezeichnet mit three.js (MIT). Schriften: Archivo, Source Serif 4 und JetBrains Mono unter der SIL Open Font License.',
   'about.madeBy': 'Gemacht von <a href="https://aimantas.com/" rel="noopener">Aimantas</a>.',
+  'about.open': ({ repoUrl }) => `Der Code ist quelloffen und liegt auf <a href="${repoUrl}" rel="noopener">GitHub</a>, zusammen mit der Datenpipeline. Wo eine Quelle falsch ist, steht die Berichtigung als datierte Korrektur mit ihrer Begründung direkt bei den Daten.`,
+  'about.contact': ({ privacyUrl }) => `Fragen, Korrekturen oder Ideen: <a href="mailto:hello@aimantas.com">hello@aimantas.com</a>. Wie die Website mit Daten umgeht: <a href="${privacyUrl}">Datenschutz</a>.`,
 
   // ---------- Die Seite, die nicht auf der Karte ist (404.html) ----------
   'notfound.title': 'Nicht auf der Karte · World Survey',
@@ -742,10 +765,10 @@ export default {
   'route.review.description': 'Eine kurze Wiederholung der Länder, bei denen du danebenlagst, in wachsenden Abständen, bis sie sitzen. Dein Fortschritt bleibt in diesem Browser.',
   'route.review.h1': 'Wiederholung',
   'route.review.intro': 'Länder, bei denen du danebenlagst, kommen nach einem Tag hierher zurück, dann nach drei Tagen, dann nach zwei Wochen. Jede Wiederholung fragt bis zu zehn davon ab.',
-  'route.atlas.title': 'Weltatlas auf dem 3D-Globus · World Survey',
-  'route.atlas.description': 'Erkunde alle 195 Länder auf einem 3D-Reliefglobus: Tippe ein beliebiges Land an, und du siehst Hauptstadt, Bevölkerung, Fläche, Nachbarn und Flagge.',
-  'route.atlas.h1': 'Atlas',
-  'route.atlas.intro': 'Tippe ein beliebiges Land auf dem Globus an oder suche nach Name oder Hauptstadt, um Flagge, Hauptstadt, Bevölkerung, Fläche, Lebenserwartung und Nachbarn zu sehen.',
+  'route.atlas.title': 'Weltatlas: alle 195 Länder auf dem 3D-Globus · World Survey',
+  'route.atlas.description': 'Alle 195 Länder nach Region, nach Subregion oder von A bis Z auf dem 3D-Globus, jedes mit eigener Seite: Karte, Flagge, Hauptstadt und Fakten.',
+  'route.atlas.h1': 'Weltatlas',
+  'route.atlas.intro': 'Alle 195 Länder, geordnet nach Region und Subregion. Jedes hat eine Seite mit Karte, Flagge, Hauptstadt, Bevölkerung, Fläche und Nachbarn und seinen Platz auf dem 3D-Globus.',
   'route.medals.title': 'Deine Vermessung und Medaillen · World Survey',
   'route.medals.description': 'Die Länder, die du vermessen hast, deine Rekorde und die Medaillen, die du verdient hast. Dein Fortschritt bleibt in diesem Browser.',
   'route.medals.h1': 'Medaillen',
@@ -753,5 +776,5 @@ export default {
   'route.about.title': 'Über World Survey · Quellen und Nachweise',
   'route.about.description': 'Wie World Survey funktioniert, woher die Daten stammen (Natural Earth, Weltbank, world-countries, flag-icons) und wie dein Fortschritt gespeichert wird.',
   'route.about.h1': 'Über World Survey',
-  'route.about.intro': 'World Survey ist ein Geografie-Spiel auf einem 3D-Reliefglobus, gemacht von Aimantas. Daten: Natural Earth, Weltbank, world-countries, flag-icons und AWS Terrain Tiles. Kein Konto, keine Werbung; dein Fortschritt bleibt in deinem Browser.',
+  'route.about.intro': 'World Survey ist ein Geografie-Spiel auf einem 3D-Reliefglobus, gemacht von Aimantas. Daten: Natural Earth, Weltbank, world-countries, Wikidata, flag-icons und AWS Terrain Tiles; jede Zahl nennt ihr Jahr und ihre Quelle. Kein Konto, keine Werbung, keine Cookies; dein Fortschritt bleibt in deinem Browser. Der Code ist quelloffen und liegt auf GitHub. Fragen und Korrekturen: hello@aimantas.com.',
 };

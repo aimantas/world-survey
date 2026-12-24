@@ -203,6 +203,9 @@ export const navLearn = 'Mokytis';
 export const navAtlas = 'Atlasas';
 export const navAbout = 'Apie';
 export const navSiteMap = 'Svetainės žemėlapis';
+export const navContact = 'Kontaktai';
+export const navPrivacy = 'Privatumas';
+export const navApp = 'iPhone programėlė';
 export const navAllLists = 'Visi sąrašai';
 export const navAllLanguages = 'Visos kalbos';
 export const navAllCurrencies = 'Visos valiutos';
@@ -564,9 +567,11 @@ export function regionDesc({ place, n, largest, populous }) {
 export const regionSheet = ({ n }) => `Regiono lapas · ${cnt(n, 'šalis')}`;
 export const regionDeck = ({ place, n }) => `${int(n)} ${reg(place, 'gen')} ${noun(n, 'šalis')}: žemėlapis, sostinės, gyventojai ir plotas`;
 export const regionMapCaption = ({ place, n, centre }) => `${int(n)} ${esc(reg(place, 'gen'))} ${noun(n, 'šalis')} ${by(n, 'užtamsinta ir apvesta', 'užtamsintos ir apvestos', 'užtamsinta ir apvesta')}; mažos valstybės apibrėžtos apskritimu. Ortografinė projekcija, centras – <b>${centre}</b>; mastelio liniuotė tiksli centre.`;
-export const regionLead = ({ place, n, subregions, area }) => `${cap(esc(reg(place, 'loc')))} yra ${int(n)} iš 195 šio atlaso šalių, suskirstytų į ${cnt(subregions.length, 'subregionas', 'acc')}: ${and(subregions.map((s) => `${esc(s.name)} (${s.n})`))}. Kartu jų plotas – ${int(area)}${NB}km².`;
+export const regionLead = ({ place, n, subregions, area }) => `${cap(esc(reg(place, 'loc')))} yra ${int(n)} iš 195 šio atlaso šalių, suskirstytų į ${cnt(subregions.length, 'subregionas', 'acc')}: ${and(subregions.map((s) => `${s.a} (${s.n})`))}. Kartu jų plotas – ${int(area)}${NB}km².`;
 export const regionExtremes = ({ largest, largestArea, smallest, smallestArea, most, mostPop, mostYear, fewest, fewestPop }) => `Didžiausia pagal plotą – ${N(largest, 'a')} (${figArea(largestArea)}), mažiausia – ${N(smallest, 'a')} (${figArea(smallestArea)}). Daugiausia gyventojų turi ${N(most, 'a')} (${figPeople(mostPop)}, ${mostYear} m.), mažiausiai iš šalių, apie kurias Pasaulio bankas turi duomenų, – ${N(fewest, 'a')} (${figPeople(fewestPop)}).`;
 export function regionShape({ n, landlocked, islands }) {
+  if (landlocked.length === n) return `Nė viena iš ${int(n)} šalių neturi priėjimo prie jūros.`;
+  if (islands.length === n) return `${n === 2 ? 'Abi šalys' : `Visos ${cnt(n, 'šalis')}`} yra salų valstybės be sausumos sienų.`;
   const shape = [];
   if (landlocked.length) shape.push(`${int(landlocked.length)} neturi priėjimo prie jūros${landlocked.length <= 8 ? ` (${list(N, landlocked, 'a')})` : ''}`);
   if (islands.length) shape.push(`${int(islands.length)} ${by(islands.length, 'yra salų valstybė', 'yra salų valstybės', 'yra salų valstybių')} be sausumos sienų${islands.length <= 8 ? ` (${list(N, islands, 'a')})` : ''}`);
@@ -587,13 +592,47 @@ export const regionMapInfo = 'Apie žemėlapį';
 export const regionOpenAtlas = 'Atidaryk atlasą';
 export const countriesOf = ({ place }) => `${reg(place, 'gen')} šalys`;
 export const countriesOfThe = ({ place }) => `${reg(place, 'gen')} šalys`;
-export const indexTitle = 'Pasaulio šalys: žemėlapiai, vėliavos, faktai · World Survey';
+export const indexTitle = 'Pasaulio šalys pagal regioną ir nuo A iki Ž · World Survey';
 export const indexDesc = ({ regions }) => `Visos 195 šalys pagal regionus: ${regions.map((r) => `${r.name} ${r.n}`).join(', ')}. Kiekviena turi padėties žemėlapį, vėliavą, sostinę, kaimynes ir faktus.`;
 export const indexSheet = 'Lapų rodyklė · 195 šalys';
-export const indexRegions = '5 regionai';
+export const indexRegions = '5 regionai · 24 subregionai';
 export const indexH1 = 'Pasaulio šalys';
 export const indexDeck = 'Kiekvienos šalies žvalgybos lapas: padėties žemėlapis, vėliava, sostinė, kaimynės ir palyginimas';
 export const indexLead = 'Šiame atlase – 195 šalys: 193 Jungtinių Tautų valstybės narės ir dvi JT valstybės stebėtojos – Vatikanas ir Palestina. Kiekviename lape žemiau – padėties žemėlapis, vėliava, trumpi faktai, Pasaulio banko skaičiai su metais (jei Pasaulio bankas juos skelbia) ir nuoroda, kaip rasti šalį World Survey gaublyje.';
+
+export const indexJump = 'Šiame puslapyje';
+export const indexByRegion = 'Šalys pagal regioną';
+export const indexAZ = 'Šalys nuo A iki Ž';
+export const indexTopics = 'Šalys pagal temą';
+
+// ---------- Subregionų puslapiai ----------
+
+export const subregionTitle = ({ place, tier }) => tierOf(tier, [`${reg(place, 'gen')} šalys: žemėlapis ir sostinės · World Survey`, `${place.regionName}: šalys ir sostinės · World Survey`]);
+export const subregionDesc = ({ place, n, largest, populous, tier }) => tierOf(tier, [
+  `${n === 2 ? 'Abi' : `Visos ${int(n)}`} ${reg(place, 'gen')} ${n === 2 ? 'šalys' : noun(n, 'šalis')} viename žemėlapyje: vėliavos, sostinės, gyventojai ir plotas. ${largest.name === populous.name ? `Didžiausia ir gausiausia gyventojų – ${largest.name}.` : `Didžiausia – ${largest.name}, daugiausia gyventojų – ${populous.name}.`}`,
+  `${n === 2 ? 'Abi' : `Visos ${int(n)}`} ${reg(place, 'gen')} ${n === 2 ? 'šalys' : noun(n, 'šalis')} viename žemėlapyje: vėliavos, sostinės, gyventojai ir plotas.`,
+]);
+export const subregionLead = ({ place, parent, n, countries, area }) => `${cap(esc(reg(place, 'loc')))} (${parent.a}) yra ${int(n)} iš 195 šio atlaso šalių: ${list(N, countries, 'a')}. Kartu jų plotas – ${int(area)}${NB}km².`;
+export const subregionSheet = ({ n }) => `Subregiono lapas · ${cnt(n, 'šalis')}`;
+export const subregionNote = 'Šalys subregionams priskirtos pagal „world-countries“ – atvirą šalių lentelę, kuria remiasi šis atlasas. Jungtinės Tautos ir kiti šaltiniai kai kurias šalis grupuoja kitaip.';
+export const subregionLessons = 'Pamokos su šiomis šalimis';
+export const subregionsOf = ({ place }) => `${reg(place, 'gen')} subregionai`;
+export const subregionOthers = ({ place }) => `Kitos ${reg(place, 'gen')} dalys`;
+export const openOnGlobe = ({ place }) => `Rodyk ${reg(place, 'acc')} gaublyje`;
+
+// ---------- Paieška puslapio viršuje ----------
+
+export const findLabel = 'Ieškok šalies';
+export const findPlaceholder = 'Šalis, sostinė ar regionas';
+export const findNone = 'Nieko nerasta.';
+export const findClose = 'Uždaryk';
+export const findCapital = ({ c }) => `${G(c)} sostinė`;
+export const findKind_region = 'Regionas';
+export const findKind_subregion = 'Subregionas';
+export const findKind_list = 'Sąrašas';
+export const findKind_language = 'Kalba';
+export const findKind_currency = 'Valiuta';
+export const findKind_organisation = 'Organizacija';
 
 // ---------- Faktai: grupės, šaltiniai ir kiekvieno fakto įrašai ----------
 
@@ -960,7 +999,7 @@ const inRegions = (byRegion) => and(byRegion.map(({ place, n }) => `${n} ${reg(p
 const regionCounts = (byRegion) => byRegion.map(({ place, n }) => `${place.regionName} ${n}`).join(', ');
 const ranked = (n) => by(n, 'surikiuota', 'surikiuotos', 'surikiuotų');
 
-export const allCountries = ({ n }) => `Visos ${int(n)} ${noun(n, 'šalis')}`;
+export const allCountries = ({ n }) => (n === 2 ? 'Abi šalys' : `Visos ${int(n)} ${noun(n, 'šalis')}`);
 export const listsMore = 'Daugiau sąrašų';
 export const sheets = ({ n }) => cnt(n, 'lapas');
 export const listsCompareTwo = 'Palygink dvi kaimynes';
@@ -1769,7 +1808,6 @@ export const shellOtherMeasures = 'Kiti rodikliai';
 export const shellCourseByRegion = 'Kursas pagal regionus';
 export const shellMoreCourse = 'Daugiau kurso';
 export const shellLearn = 'Mokytis';
-export const shellCountryPages = 'Šalių puslapiai';
 export const shellPlay = 'Žaisti';
 export const shellExplore = 'Tyrinėti';
 export const shellMoreLessons = 'Daugiau pamokų';
@@ -1834,13 +1872,18 @@ export const lessonPrevious = ({ lesson }) => `Ankstesnė pamoka: ${lesson}`;
 export const lessonNext = ({ lesson }) => `Kita pamoka: ${lesson}`;
 export const lessonRegionAll = ({ h1, n }) => `${h1}: visos ${int(n)} ${noun(n, 'pamoka')}`;
 
-// Šalies puslapis atlase.
-export const atlasH1 = ({ c }) => `${c.name} gaublyje`;
-export const atlasTitle = ({ c }) => `${c.name} gaublyje · World Survey`;
+// Šalies puslapis atlase atsako į klausimą, kurį lietuviškai rašo ieškantis: „Kur yra Kuba?“ (vardininkas).
+export const atlasH1 = ({ c }) => `Kur yra ${c.name}?`;
+export const atlasTitle = ({ c, tier }) => tierOf(tier, [
+  `Kur yra ${c.name}? Žemėlapis 3D gaublyje · World Survey`,
+  `Kur yra ${c.name}? Žemėlapis 3D gaublyje`,
+  `Kur yra ${c.name}? · World Survey`,
+  `Kur yra ${c.name}?`,
+]);
 export const atlasDesc = ({ c, tier }) => tierOf(tier, [
-  `Pamatyk ${A(c)} 3D reljefo gaublyje su vėliava, sostine${c.capital ? ` (${c.capital})` : ''}, kaimynėmis ir pagrindiniais skaičiais nemokamame World Survey atlase.`,
-  `Pamatyk ${A(c)} 3D reljefo gaublyje su vėliava, sostine, kaimynėmis ir pagrindiniais skaičiais nemokamame World Survey atlase.`,
-  `Pamatyk ${A(c)} 3D reljefo gaublyje nemokamame World Survey atlase.`,
+  `Kur yra ${c.name}? Pamatyk šalį 3D reljefo gaublyje su apvestomis kaimynėmis, sostine${c.capital ? ` (${c.capital})` : ''} ir vėliava nemokamame World Survey atlase.`,
+  `Kur yra ${c.name}? Pamatyk šalį 3D reljefo gaublyje su kaimynėmis, sostine ir vėliava nemokamame World Survey atlase.`,
+  `Kur yra ${c.name}? Pamatyk šalį 3D reljefo gaublyje nemokamame World Survey atlase.`,
 ]);
 // Okeanijos subregionai (Mikronezija, Australazija) po šalies pavadinimo skamba blogai, todėl sakoma „Okeanijoje“.
 export function atlasIntro({ c, place }) {

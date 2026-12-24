@@ -672,7 +672,7 @@ body:has(#quit-dialog[open]) .btn--auto::after { animation-play-state: paused; }
   gap: 1px;
   background-color: var(--hair);
 }
-.seg button {
+.seg button, .seg a {
   height: var(--ctl-sm);
   border: 0;
   padding: 0 var(--s1);
@@ -686,8 +686,10 @@ body:has(#quit-dialog[open]) .btn--auto::after { animation-play-state: paused; }
   white-space: nowrap;
   transition: background 0.15s, color 0.15s;
 }
-.seg button:hover { color: var(--overprint-deep); background: #f7eef3; }
-.seg button[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+.seg a { display: grid; place-items: center; text-decoration: none; }
+.seg :is(button, a):hover { color: var(--overprint-deep); background: #f7eef3; }
+.seg :is(button[aria-pressed='true'], a[aria-current]) { background: var(--ink); color: var(--paper); }
+.seg--2 { --cols: 2; }
 .seg--3 { --cols: 3; }
 .seg--6 { --cols: 6; }
 /* Options (multiple choice) */
@@ -774,6 +776,9 @@ body:has(#quit-dialog[open]) .btn--auto::after { animation-play-state: paused; }
 .reveal-head { display: flex; gap: 14px; align-items: flex-start; }
 .reveal-head .place { --place-size: 26px; margin: 0; }
 .reveal-head .lede { font-size: 15px; margin-top: 3px; }
+/* The atlas card's heading: the question the view answers ("Where is Cuba?"), a label line over the name.
+   It is the screen's <h1>; the name under it keeps its size as a paragraph. */
+.reveal-head h1.atlas-where { margin: 0 0 3px; line-height: 1.25; }
 .verdict { margin: 0; font-size: 15px; line-height: 1.4; }
 .verdict b { font-weight: 680; }
 .verdict .off { font: 650 13px/1 var(--mono); color: var(--overprint); letter-spacing: 0.02em; white-space: nowrap; }
@@ -882,6 +887,31 @@ button.chip:hover { border-color: var(--overprint); color: var(--overprint-deep)
 .small-print a { color: var(--water-ink); }
 
 /* ---------- Summary ---------- */
+
+.survey-finish {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surveyed-soft);
+  border: 1.5px solid var(--surveyed);
+  color: #22532a;
+  padding: 11px 14px;
+}
+.survey-finish svg { width: 40px; flex: none; }
+.survey-finish small { display: block; font-size: 12px; font-weight: 680; letter-spacing: 0.1em; text-transform: uppercase; }
+.survey-finish strong { display: block; font-size: 24px; font-stretch: 110%; line-height: 1.15; color: var(--ink); }
+.survey-finish b { margin-left: auto; font: 700 19px/1 var(--mono); white-space: nowrap; }
+.survey-finish + .summary-score { margin-top: 10px; align-items: center; gap: 9px; }
+.survey-finish + .summary-score .points { font-size: 26px; }
+.survey-actions > .btn--primary { flex-basis: 100%; }
+@media (max-width: 760px) {
+  .survey-finish { gap: 8px; padding: 8px 10px; }
+  .survey-finish svg { width: 32px; }
+  .survey-finish small { font-size: 10px; }
+  .survey-finish strong { font-size: 20px; }
+  .survey-finish b { font-size: 16px; }
+  .survey-actions > .btn { overflow-wrap: anywhere; }
+}
 
 .summary-score { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
 .summary-score .points { font-size: 40px; }
@@ -1027,7 +1057,8 @@ button.chip:hover { border-color: var(--overprint); color: var(--overprint-deep)
 .seo-shell { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .seo-shell h2 { margin: var(--s4) 0 var(--s2); font: var(--label); font-stretch: 76%; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-2); }
 .seo-shell__list { list-style: none; margin: 0 0 var(--s4); padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0 var(--s4); font-size: 14px; line-height: 1.35; }
-ol.seo-shell__list, .seo-shell__list--lesson { grid-template-columns: 1fr; }
+ol.seo-shell__list, .seo-shell__list--lesson, .seo-shell__list--parts { grid-template-columns: 1fr; }
+.seo-shell h3, .page-note h3 { margin: var(--s2) 0 2px; font-size: 14px; font-weight: 700; }
 .seo-shell__list li { min-width: 0; padding: 4px 0; border-bottom: 1px solid var(--hair); }
 .seo-shell__list img { display: inline-block; vertical-align: -3px; margin-right: 8px; border: 1px solid var(--hair); }
 .seo-shell__links ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
@@ -1452,6 +1483,32 @@ a:hover > .store-badge, a:focus-visible > .store-badge { background: #1d1d1f; }
 .next-up { justify-content: space-between; text-align: left; padding-top: 10px; padding-bottom: 9px; }
 .next-up > span { display: grid; gap: 5px; min-width: 0; }
 .next-up small { font: 600 10.5px/1 var(--mono); letter-spacing: 0.04em; text-transform: none; opacity: 0.72; }
+
+/* The atlas: areas, then countries. A country row is two links side by side: the row shows the country on the
+   globe, the ruled-off cell at its end opens the country's page. */
+.tb-body > :is(.atlas-areas, .atlas-list) { margin-top: 12px; }
+.tb-body > :is(.atlas-areas, .more-facts) + .small-print { margin-top: 14px; }
+.atlas-areas .index__row { grid-template-columns: minmax(0, 1fr) auto; }
+.atlas-areas .index__blurb { grid-column: 1 / -1; }
+.atlas-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.atlas-list li { display: flex; border-bottom: 1px solid var(--hair); }
+.atlas-list__row { flex: 1; min-width: 0; display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; column-gap: 12px; padding: 7px 10px 7px 4px; color: var(--ink); text-decoration: none; }
+.atlas-list__row :is(img, i) { grid-row: 1 / span 2; width: 40px; height: 30px; object-fit: cover; border: 1px solid var(--hair); }
+.atlas-list__row b { align-self: end; font-weight: 680; font-stretch: 112%; font-size: 13.5px; line-height: 1.2; letter-spacing: 0.08em; text-transform: uppercase; overflow-wrap: anywhere; }
+.atlas-list__row span { align-self: start; font: italic 400 14px/1.25 var(--serif); color: var(--water-ink); }
+.atlas-list__page { flex: none; display: flex; align-items: center; gap: 5px; padding: 0 8px 0 14px; border-left: 1px solid var(--hair); font: var(--label); font-size: 12px; font-stretch: 76%; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-2); text-decoration: none; }
+.atlas-list__page .chev { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.atlas-list :is(.atlas-list__row, .atlas-list__page):hover { background: var(--overprint-soft); color: var(--overprint-deep); }
+.atlas-list :is(.atlas-list__row, .atlas-list__page):focus-visible { outline-offset: -3px; }
+.atlas-letters { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); border: 1px solid var(--hair); border-width: 1px 0 0 1px; }
+.atlas-letters button { min-height: 34px; padding: 0; border: 1px solid var(--hair); border-width: 0 1px 1px 0; background: none; color: var(--ink); font-weight: 660; font-size: 14px; }
+.atlas-letters button:hover { background: var(--overprint-soft); color: var(--overprint-deep); }
+.atlas-letter { margin: 0; padding: 14px 0 3px; font-weight: 760; font-stretch: 125%; font-size: 19px; line-height: 1.2; }
+.tb-body > section + section { margin-top: 0; }
+.atlas-step { flex-wrap: nowrap; }
+.atlas-step .btn--primary { min-width: 0; }
+.tb-head__right a { color: inherit; text-decoration-color: var(--ink-3); text-underline-offset: 3px; }
+.tb-head__right a:hover { color: var(--overprint-deep); }
 
 /* Lesson overview: the countries about to be taught, each a way into its study card. */
 .lesson-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }

@@ -43,6 +43,9 @@ const COMMAS = new Intl.ListFormat('en-GB', { style: 'short', type: 'unit' });
 const WORDS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 // A region inside a sentence: "the countries of the Americas".
 const ofRegion = (region) => (region === 'Americas' ? 'the Americas' : region);
+// A country with its article where English wants one ("the Netherlands", "the Marshall Islands"): the same
+// names as needsThe in tools/i18n/en.mjs, so the atlas heading reads the same pre-rendered and drawn.
+const the = (name) => (/^(United |Republic of |Central African |Dominican |Czech Republic)|Islands$|^(Netherlands|Philippines|Bahamas|Maldives|Gambia|DR Congo)$/.test(name) ? `the ${name}` : name);
 
 export default {
   // ---------- The sheet: masthead, margins, loading ----------
@@ -428,15 +431,15 @@ export default {
   'course.group.central-europe': 'Central Europe',
   'course.group.southeast-europe': 'Southeast Europe',
   'course.group.eastern-europe': 'Eastern Europe',
-  'course.group.eastern-asia': 'Eastern Asia',
-  'course.group.south-eastern-asia': 'South-Eastern Asia',
-  'course.group.southern-asia': 'Southern Asia',
+  'course.group.eastern-asia': 'East Asia',
+  'course.group.south-eastern-asia': 'Southeast Asia',
+  'course.group.southern-asia': 'South Asia',
   'course.group.central-asia': 'Central Asia',
   'course.group.western-asia': 'Western Asia',
-  'course.group.northern-africa': 'Northern Africa',
-  'course.group.western-africa': 'Western Africa',
-  'course.group.middle-africa': 'Middle Africa',
-  'course.group.eastern-africa': 'Eastern Africa',
+  'course.group.northern-africa': 'North Africa',
+  'course.group.western-africa': 'West Africa',
+  'course.group.middle-africa': 'Central Africa',
+  'course.group.eastern-africa': 'East Africa',
   'course.group.southern-africa': 'Southern Africa',
   'course.group.north-and-central-america': 'North and Central America',
   'course.group.caribbean': 'Caribbean',
@@ -448,12 +451,28 @@ export default {
   // ---------- Atlas ----------
   'atlas.left': 'Atlas',
   'atlas.visited': '{count} visited',
-  'atlas.h2': 'The atlas',
-  'atlas.hint': 'Tap any country on the globe, or search for one.',
-  'atlas.search': 'Search a country or capital',
+  'atlas.h2': 'World atlas',
+  'atlas.hint': 'Tap a country on the globe, search, or browse by region.',
+  'atlas.search': 'Country, capital or region',
+  'atlas.tabs': 'Browse the countries',
+  'atlas.tab.regions': 'By region',
+  'atlas.tab.az': 'A to Z',
+  'atlas.countries': '{count} countries',
+  'atlas.kind.region': 'Region',
+  'atlas.kind.subregion': 'Subregion',
+  'atlas.topics': ({ listsUrl, languagesUrl, currenciesUrl, organisationsUrl, compareUrl }) => `By topic: <a href="${listsUrl}">lists and rankings</a>, <a href="${languagesUrl}">languages</a>, <a href="${currenciesUrl}">currencies</a>, <a href="${organisationsUrl}">organisations</a> and <a href="${compareUrl}">comparisons</a>.`,
+  'atlas.page.index': 'All countries on one page',
+  'atlas.page.area': 'Map, table and facts',
+  'atlas.page.country': 'Read the country page',
+  'atlas.row.page': 'Page',
+  'atlas.row.pageOf': 'Country page: {country}',
+  'atlas.previous': 'Previous: {country}',
+  'atlas.following': 'Next: {country}',
   'atlas.showAll': 'Show every country in colour',
   'atlas.showSurvey': 'Show my survey',
-  'atlas.title': '{country} on the globe · World Survey',
+  'atlas.title': ({ country }) => `Where is ${the(country)}? Map on a 3D globe · World Survey`,
+  // The heading of a country's card in the atlas, a small line above its name.
+  'atlas.where': ({ country }) => `Where is ${the(country)}?`,
   'atlas.territory': 'Territory',
   'atlas.record': ({ answered, right, surveyed }) => `You’ve answered it ${answered} ${one(answered) ? 'time' : 'times'}: ${right} right. ${surveyed ? 'Surveyed.' : 'Not surveyed yet.'}`,
   'atlas.notAsked': 'Not asked yet.',
@@ -572,6 +591,8 @@ export default {
   'about.years': 'Population, GDP and life expectancy are the most recent values the World Bank publishes, so years differ between countries. Borders follow Natural Earth, which shows de facto boundaries; they are not a position on any dispute.',
   'about.type': 'Drawn with three.js (MIT). Type: Archivo, Source Serif 4 and JetBrains Mono, under the SIL Open Font License.',
   'about.madeBy': 'Made by <a href="https://aimantas.com/" rel="noopener">Aimantas</a>.',
+  'about.open': ({ repoUrl }) => `The code is open source on <a href="${repoUrl}" rel="noopener">GitHub</a>, with the data pipeline. Where a source is wrong, the fix is a dated correction with its reason, kept next to the data.`,
+  'about.contact': ({ privacyUrl }) => `Questions, corrections or ideas: <a href="mailto:hello@aimantas.com">hello@aimantas.com</a>. How the site handles data: <a href="${privacyUrl}">privacy</a>.`,
 
   // ---------- The page that is not on the map (404.html) ----------
   'notfound.title': 'Off the map · World Survey',
@@ -697,10 +718,10 @@ export default {
   'route.review.description': 'A short review of the countries you have missed, spaced out so they stick. Progress stays in this browser.',
   'route.review.h1': 'Review',
   'route.review.intro': 'Countries you missed come back here after a day, then three days, then two weeks. Each review asks up to ten of them.',
-  'route.atlas.title': 'World atlas on a 3D globe · World Survey',
-  'route.atlas.description': 'Explore all 195 countries on a 3D relief globe: tap any country for its capital, population, area, neighbours and flag.',
-  'route.atlas.h1': 'Atlas',
-  'route.atlas.intro': 'Tap any country on the globe, or search by name or capital, to see its flag, capital, population, area, life expectancy and neighbours.',
+  'route.atlas.title': 'World atlas: all 195 countries on a 3D globe · World Survey',
+  'route.atlas.description': 'Browse all 195 countries by region, by subregion or from A to Z on a 3D globe, and open any country’s page with its map, flag, capital and facts.',
+  'route.atlas.h1': 'World atlas',
+  'route.atlas.intro': 'All 195 countries, grouped by region and subregion. Each has a page with its map, flag, capital, population, area and neighbours, and its place on the 3D globe.',
   'route.medals.title': 'Your survey and medals · World Survey',
   'route.medals.description': 'Countries you have surveyed, your records and the medals you have earned. Progress stays in this browser.',
   'route.medals.h1': 'Medals',
@@ -708,5 +729,5 @@ export default {
   'route.about.title': 'About World Survey · sources and credits',
   'route.about.description': 'How World Survey works, where its data comes from (Natural Earth, World Bank, world-countries, flag-icons) and how your progress is kept.',
   'route.about.h1': 'About World Survey',
-  'route.about.intro': 'World Survey is a geography game on a 3D relief globe, made by Aimantas. Data: Natural Earth, the World Bank, world-countries, flag-icons and AWS Terrain Tiles. No account, no ads; progress stays in your browser.',
+  'route.about.intro': 'World Survey is a geography game on a 3D relief globe, made by Aimantas. Data: Natural Earth, the World Bank, world-countries, Wikidata, flag-icons and AWS Terrain Tiles; every figure shows its year and source. No account, no ads, no cookies; progress stays in your browser. The code is open source on GitHub. Questions and corrections: hello@aimantas.com.'
 };

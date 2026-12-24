@@ -31,6 +31,7 @@ const REGIONS = new Set(['/countries/europe/', '/countries/asia/', '/countries/a
 // Kinds are told by the address without its language.
 const kinds = {
   countries: (p) => /^\/countries\/[^/]+\/$/.test(p) && !REGIONS.has(p),
+  subregions: (p) => /^\/countries\/[^/]+\/[^/]+\/$/.test(p),
   lists: (p) => /^\/lists\/[^/]+\/$/.test(p),
   languages: (p) => /^\/languages\/[^/]+\/$/.test(p),
   currencies: (p) => /^\/currencies\/[^/]+\/$/.test(p),

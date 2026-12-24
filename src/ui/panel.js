@@ -3,7 +3,8 @@
 //
 // Every screen has exactly one <h1>. By default it is the header's label ("Flag quiz", "Higher or lower");
 // a screen whose title stands in its body (the atlas card, a lesson, a region of the course, the home
-// sheet) passes heading: 'body' and writes that title as <h1 class="place"> itself. Search engines index
+// sheet) passes heading: 'body' and writes that title as an <h1> itself (<h1 class="place">; the atlas card
+// asks its question in a small <h1> over the name, "Where is Cuba?"). Search engines index
 // the page as drawn by this code, not the pre-rendered HTML, so a screen without a heading has none.
 //
 // The page's introduction, pre-rendered for crawlers into this block (index.html's <section class="seo-shell">),
