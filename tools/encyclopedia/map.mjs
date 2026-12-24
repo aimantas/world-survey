@@ -429,7 +429,7 @@ export function createMapper(topo, countries, marine, text = {}) {
       full,
       scale,
       svg:
-        `<svg class="map" viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="${id}-t"><title id="${id}-t">${esc(opts.title)}</title>` +
+        `<svg class="map" viewBox="0 0 ${W} ${H}" role="${opts.group ? 'group' : 'img'}" aria-labelledby="${id}-t"><title id="${id}-t">${esc(opts.title)}</title>` +
         `<defs><pattern id="${id}-h" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v7"/></pattern>` +
         (opts.relief ? `<pattern id="r-relief" width="${W}" height="${H}" patternUnits="userSpaceOnUse"><image width="${W}" height="${H}" href="${esc(opts.relief)}"/></pattern>` : '') +
         `<path id="${id}-S" d="${sphere}"/><path id="${id}-L" d="${land}"/><clipPath id="${id}-c"><use href="#${id}-S"/></clipPath></defs>` +

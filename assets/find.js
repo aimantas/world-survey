@@ -63,7 +63,7 @@
     }));
     list.hidden = !shown.length;
     none.hidden = !(q && items && !shown.length);
-    rest.hidden = Boolean(q) && none.hidden;
+    rest.hidden = Boolean(q && items) && none.hidden;
     input.setAttribute('aria-expanded', String(shown.length > 0));
     mark();
   }
@@ -72,8 +72,8 @@
     input = el('input', { type: 'search', placeholder: say.placeholder, autocomplete: 'off', spellcheck: false, role: 'combobox', 'aria-label': say.placeholder, 'aria-autocomplete': 'list', 'aria-controls': 'find-list', 'aria-expanded': 'false', enterkeyhint: 'go' });
     list = el('ul', { id: 'find-list', role: 'listbox', className: 'finder__list', hidden: true, 'aria-label': say.placeholder });
     none = el('p', { className: 'finder__none', textContent: say.none, hidden: true });
-    // Nothing typed yet: the ways to browse instead. They are the masthead's own links, which a phone has no
-    // room to show.
+    // Nothing typed yet, nothing found or no index (offline): the ways to browse instead. They are the
+    // masthead's own links, which a phone has no room to show.
     rest = el('ul', { className: 'regions finder__rest' });
     rest.append(el('li', {}, [el('a', { href: link.getAttribute('href'), textContent: say.all })]));
     document.querySelectorAll('.mast nav:not(.lang) a').forEach(function (a) { rest.append(el('li', {}, [el('a', { href: a.getAttribute('href'), textContent: a.textContent })])); });
@@ -82,7 +82,7 @@
       el('div', { className: 'finder__bar' }, [icon('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>'), input, close]), list, none, rest]);
     document.body.append(box);
 
-    input.addEventListener('input', draw);
+    input.addEventListener('input', function () { if (!items) load(); draw(); });
     input.addEventListener('keydown', function (e) {
       if (e.isComposing || !shown.length) return;
       if (e.key === 'ArrowDown') at = (at + 1) % shown.length;

@@ -902,7 +902,7 @@ const llms = `# World Survey
 
 > A free geography game on a 3D relief globe, made by Aimantas. Players find countries, pin capitals, match flags and compare country statistics, and every answer is given on the globe. It also has a static atlas with a page for each of the 195 countries. No account and no ads; progress stays in the player's browser.
 
-World Survey covers 195 countries: the 193 member states of the United Nations plus the two UN observer states, Vatican City and Palestine (${regionCounts}). Every game mode, quiz region, lesson, country, list and comparison has its own address, and every address ends with a slash. Statistics are the latest World Bank value for each country, so years can differ between countries; every figure on the country pages shows its year.
+World Survey covers 195 countries: the 193 member states of the United Nations plus the two UN observer states, Vatican City and Palestine. Every game mode, quiz region, lesson, country, list and comparison has its own address, and every address ends with a slash. Statistics are the latest World Bank value for each country, so years can differ between countries; every figure on the country pages shows its year.
 
 ## Game modes
 
@@ -928,7 +928,7 @@ The course has ${course.total} lessons of four to six neighbouring countries. Ea
 ${md('Countries of the world', `${SITE}/countries/`, await pageDesc('/countries/'))}
 ${(await Promise.all(REGIONS.map(async (r) => md(r, SITE + regionUrl(r), await pageDesc(regionUrl(r)))))).join('\n')}
 
-Each region page links its subregions, such as ${SITE}${subregionPath('Caribbean')}.
+Subregions have pages too, such as ${SITE}${subregionPath('Caribbean')}.
 
 Every country has a page at ${SITE}/countries/<name>/ (for example ${SITE}/countries/peru/) with a locator map, flag, capital, population, area, neighbours, World Bank figures with their year, rankings and sources.
 

@@ -819,7 +819,7 @@ ${crumbs(crumbItems)}
 <div class="grid index">
 <section class="prose measure wide"><p class="lead">${esc(T.indexLead)}</p>
 <nav class="jump" aria-label="${esc(T.indexJump)}">${jump.map(([id, t]) => `<a href="#${id}">${esc(t)}${ICON.down}</a>`).join('')}</nav></section>
-<section class="section wide" id="regions"><h2>${esc(T.indexByRegion)} <small>${esc(T.indexRegions)}</small></h2>${regionLinks(null)}
+<section class="section wide" id="regions"><h2>${esc(T.indexByRegion)}</h2>${regionLinks(null)}
 ${byRegion}</section>
 <section class="section wide" id="az"><h2>${esc(T.indexAZ)} <small class="num">${sov.length}</small></h2>
 <nav class="letters" aria-label="${esc(T.indexAZ)}">${[...letters.keys()].map((letter) => `<a href="#az-${letter.toLowerCase()}">${esc(letter)}</a>`).join('')}</nav>
