@@ -5,7 +5,7 @@ struct DailyCard: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let date = Daily.today()
+        let date = model.today
         let number = Daily.number(for: date)
         VStack(alignment: .leading, spacing: 6) {
             Label("Daily · No. \(number)", systemImage: "calendar")

@@ -4,8 +4,33 @@ import Foundation
 /// Debug builds only: puts the app into a named state from a launch argument, so each screen can be
 /// checked from the command line. Example: `xcrun simctl launch booted com.aimantas.WorldSurvey -wsDemo find-miss`.
 /// `-wsReset YES` clears saved progress first; `-wsAutoNext NO` (or YES) sets the auto-next setting.
-/// `-wsCountry LTU` picks the country `atlas-pick` opens (Kenya by default).
+/// `-wsCountry LTU` picks the country `atlas-pick` opens (Kenya by default) and the one that the miss
+/// states ask for; `-wsPicked LVA` is the wrong answer given there.
 enum DebugDriver {
+    /// Completion previews use an isolated save so they never fill the player's map.
+    static func progressForPreview(data: WorldData) -> ProgressStore? {
+        let defaults = UserDefaults.standard
+        let demo = defaults.string(forKey: "wsDemo")
+        // Kept between launches, to see a daily survive the end of the app.
+        if demo == "daily-continue" { return ProgressStore(defaults: defaults, key: "world-survey:daily-preview") }
+        let key = "world-survey:completion-preview"
+        var state = ProgressState()
+        if demo == "atlas-missing" || demo == "review-more" {
+            // 28 of Europe's 45 surveyed; twelve countries waiting for review.
+            for country in data.sovereign.filter({ $0.region == "Europe" }).prefix(28) { state.mastery[country.iso3] = 2 }
+            for country in data.sovereign.filter({ $0.region != "Europe" }).prefix(12) { state.seen[country.iso3] = .init(wrong: 1, last: .now - 3600) }
+            defaults.set(try? JSONEncoder().encode(state), forKey: key)
+            return ProgressStore(defaults: defaults, key: key)
+        }
+        guard demo == "region-complete" || demo == "world-complete" else { return nil }
+        state.settings.region = demo == "region-complete" ? "Europe" : "World"
+        state.settings.difficulty = demo == "region-complete" ? .easy : .hard
+        let countries = Questions.pool(data.sovereign, region: state.settings.region)
+        for country in countries.dropLast() { state.mastery[country.iso3] = 1 }
+        defaults.set(try? JSONEncoder().encode(state), forKey: key)
+        return ProgressStore(defaults: defaults, key: key)
+    }
+
     static func run(_ model: AppModel) {
         let defaults = UserDefaults.standard
         if defaults.bool(forKey: "wsReset") { model.progress.reset(); model.refreshSurvey() }
@@ -22,18 +47,22 @@ enum DebugDriver {
     }
 
     private static func play(_ demo: String, _ model: AppModel) async {
+        let defaults = UserDefaults.standard
+        let named = defaults.string(forKey: "wsCountry").flatMap { model.data.country($0) }
+        let wronglyPicked = defaults.string(forKey: "wsPicked").flatMap { model.data.country($0) }
         func wait(_ seconds: Double) async { try? await Task.sleep(for: .seconds(seconds)) }
         func config(_ mode: GameMode, region: String = "World", difficulty: Difficulty = .easy) -> GameConfig {
             var config = GameConfig(mode: mode)
             config.region = region
             config.difficulty = difficulty
+            if let named, let kind = mode.kind, kind != .higherLower { config.script = [ScriptItem(kind: kind, iso3: named.iso3)] }
             return config
         }
         /// Answers the current round, right or wrong, the way a player would.
         func answer(correct: Bool) {
             guard let session = model.session, let round = session.round else { return }
             let target = round.country
-            let wrong = model.data.neighbours(of: target).first { $0.sovereign } ?? model.data.sovereign.first { $0 != target }
+            let wrong = wronglyPicked ?? model.data.neighbours(of: target).first { $0.sovereign } ?? model.data.sovereign.first { $0 != target }
             switch round.kind {
             case .find, .flagHunt:
                 let picked = correct ? target : wrong
@@ -55,6 +84,12 @@ enum DebugDriver {
         }
 
         switch demo {
+        case "region-complete", "world-complete":
+            model.startMode(.find)
+            for i in 0..<GameMode.find.defaultRounds {
+                answer(correct: i != 4)
+                next()
+            }
         case "setup-survival":
             model.open(.survival)
         case "survival", "survival-results":
@@ -67,6 +102,32 @@ enum DebugDriver {
                 let testBreak = model.session?.isLastRound == true && UserDefaults.standard.bool(forKey: "wsTestAds")
                 await wait(testBreak ? 12 : 0.4)
                 next()
+            }
+        case "survival-exit":
+            model.startMode(.survival)
+            for correct in [true, true, false] {
+                await wait(0.4)
+                answer(correct: correct)
+                await wait(0.4)
+                next()
+            }
+            model.goHome()
+        case "survival-long":
+            // Sixty countries on the route: the log says how long the report's globe took to draw.
+            model.startMode(.survival)
+            for i in 0..<63 {
+                answer(correct: i < 60)
+                next()
+            }
+        case "daily-continue":
+            if model.dailyAttempt == nil {
+                model.startDaily()
+                for correct in [true, false] {
+                    await wait(0.4)
+                    answer(correct: correct)
+                    next()
+                }
+                model.confirmGameExit(to: .play)
             }
         case "find-ask":
             model.start(config(.find, region: "Europe"))
@@ -86,17 +147,26 @@ enum DebugDriver {
             model.start(config(.flagHunt, region: "Americas"))
         case "capital-ask":
             model.start(config(.capitalQuiz, region: "Europe"))
-        case "pin-miss":
+        case "pin-miss", "pin-show":
             model.start(config(.capitalPin, region: "Europe"))
             await wait(1.6)
-            answer(correct: false)
+            if demo == "pin-show" { model.session?.giveUp() } else { answer(correct: false) }
         case "hl-ask", "hl-right":
             var hl = config(.higherLower)
             hl.preset = .population
             model.start(hl)
+            // Pairs are drawn at random: draw until the named country is in one.
+            for _ in 0..<400 where named != nil && model.session?.round?.country != named && model.session?.round?.other != named { model.start(hl) }
             if demo == "hl-right" {
                 await wait(1.4)
                 answer(correct: true)
+            }
+        case "review-more":
+            // Twelve countries are due: ten in this review, two left for the next.
+            model.startReview()
+            for i in 0..<10 {
+                answer(correct: i % 4 != 2)
+                next()
             }
         case "results", "daily":
             if demo == "daily" { model.startDaily() } else { model.start(config(.find, region: "Europe")) }
@@ -108,8 +178,8 @@ enum DebugDriver {
                 next()
             }
         case "auto-test":
-            // Logs the auto-next behaviour: it moves on after three seconds, a touch holds it,
-            // a drag on the globe holds it, and the last round waits.
+            // Logs the auto-next behaviour: it moves on three seconds after a right answer and eight after a
+            // miss, the pause button, a touch and a drag on the globe hold it, and the last round waits.
             func log(_ text: String) { NSLog("%@", "AUTO \(text)") }
             func state() -> String {
                 guard let s = model.session else { return "no session" }
@@ -117,13 +187,26 @@ enum DebugDriver {
             }
             model.start(config(.find, region: "Europe"))
             await wait(1)
-            answer(correct: false)
-            log("answered: \(state())")
+            answer(correct: true)
+            log("right answer: \(state())")
             await wait(1.5)
             log("after 1.5 s: \(state())")
             await wait(1.8)
             log("after 3.3 s: \(state())")
             await wait(0.8)
+            answer(correct: false)
+            await wait(1)
+            model.session?.cancelAutoNext()
+            log("pause button after a miss: \(state())")
+            await wait(8)
+            log("9 s after the miss: \(state())")
+            next()
+            await wait(1)
+            answer(correct: false)
+            await wait(7)
+            log("7 s after a miss: \(state())")
+            await wait(1.5)
+            log("8.5 s after a miss: \(state())")
             answer(correct: true)
             await wait(1)
             model.session?.holdAutoNext()
@@ -170,6 +253,15 @@ enum DebugDriver {
             }
         case "atlas":
             model.select(.atlas)
+        case "atlas-missing":
+            model.showMissing(in: "Europe")
+        case "atlas-back":
+            // From the list into a card and back: the list is where it was.
+            model.select(.atlas)
+            await wait(1)
+            if let country = named ?? model.data.country("MLT") { model.showInAtlas(country) }
+            await wait(1.5)
+            model.closeAtlasCard()
         case "atlas-pick":
             model.select(.play)
             await wait(1)

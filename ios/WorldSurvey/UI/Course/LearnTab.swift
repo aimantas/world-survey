@@ -53,7 +53,7 @@ struct LearnTab: View {
                     }
                 }
             }
-            .padding(14)
+            .padding(16)
         }
     }
 

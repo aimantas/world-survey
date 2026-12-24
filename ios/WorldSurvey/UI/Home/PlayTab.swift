@@ -4,20 +4,45 @@ import SwiftUI
 /// right now, then every game as one row. Region and level sit in one menu; the survey totals
 /// live on the Progress tab and in the masthead.
 struct PlayTab: View {
+    @Environment(StoreUpdate.self) private var update
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let streak = model.progress.streak
-        TabPanel(title: String(localized: "Play"),
-                 detail: streak.current > 0 ? String(localized: "\(streak.current)-day streak") : "") {
-            VStack(alignment: .leading, spacing: 14) {
-                HeroCard()
+        TabPanel(share: 0.59) {
+            VStack(alignment: .leading, spacing: 4) {
+                if let version = update.availableVersion {
+                    HStack(spacing: 0) {
+                        Link(destination: update.storeURL) {
+                            Label("Update to \(version)", systemImage: "arrow.down.circle.fill")
+                                .font(.subheadline.bold())
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        Button("Close", systemImage: "xmark", action: update.dismiss)
+                            .labelStyle(.iconOnly)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.leading, 12)
+                    .foregroundStyle(Theme.ink)
+                    .background(Theme.overprintSoft)
+                    .padding(.bottom, 4)
+                }
+                HeroCard().padding(.bottom, 4)
                 if model.dueCount > 0 {
                     ReviewStrip(count: model.dueCount)
                 }
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Games").fieldLabelStyle()
-                    Spacer()
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                    : AnyLayout(HStackLayout(spacing: 8))
+                layout {
+                    Text("Games")
+                        .font(.place(.headline))
+                        .foregroundStyle(Theme.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
                     ScopeMenu()
                 }
                 VStack(spacing: 0) {
@@ -30,10 +55,10 @@ struct PlayTab: View {
                         }
                     }
                 }
-                .background(Theme.card)
-                .overlay { Rectangle().strokeBorder(Theme.ink, lineWidth: 1.2) }
+                .overlay(alignment: .top) { Rectangle().fill(Theme.ink).frame(height: 1) }
             }
-            .padding(14)
+            .padding([.horizontal, .bottom], 16)
+            .padding(.top, 16 - SheetRule.inset)
         }
     }
 }
@@ -43,14 +68,16 @@ private struct HeroCard: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let date = Daily.today()
+        let date = model.today
         let number = Daily.number(for: date)
+        let streak = model.progress.streak.current
         if let entry = model.todaysDaily {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Expedition \(number) done")
                             .fieldLabelStyle()
+                        if streak > 0 { streakLabel(streak) }
                         Text(entry.score.formatted())
                             .font(.measure(.title2, weight: .bold))
                             .foregroundStyle(Theme.ink)
@@ -66,13 +93,14 @@ private struct HeroCard: View {
                         Label("Share", systemImage: "square.and.arrow.up")
                             .labelStyle(.iconOnly)
                             .font(.title3.weight(.semibold))
+                            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                             .frame(width: 48, height: 48)
                     }
                     .foregroundStyle(Theme.ink)
                     .overlay { Rectangle().strokeBorder(Theme.ink, lineWidth: 1.2) }
                     .accessibilityLabel("Share today's result")
                 }
-                Text("A new expedition comes at midnight UTC. Until then:")
+                Text("Next expedition at \(Daily.nextStart(after: model.clock).formatted(date: .omitted, time: .shortened)). Until then:")
                     .font(.note(.footnote))
                     .foregroundStyle(Theme.waterInk)
                     .fixedSize(horizontal: false, vertical: true)
@@ -84,30 +112,95 @@ private struct HeroCard: View {
                 }
                 .buttonStyle(InkButtonStyle(color: Theme.overprint))
             }
-            .padding(14)
-            .background(Theme.overprintSoft)
-            .overlay { Rectangle().strokeBorder(Theme.overprint, lineWidth: 1.4) }
+            .padding(.top, 4)
         } else {
-            VStack(alignment: .leading, spacing: 7) {
-                Label("Daily expedition · No. \(number)", systemImage: "calendar")
-                    .fieldLabelStyle()
-                Text("Five countries. Same for everyone today.")
-                    .font(.place(.headline))
-                    .foregroundStyle(Theme.ink)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Daily expedition · No. \(number)")
+                            .font(.fieldLabel)
+                            .tracking(1.2)
+                            .textCase(.uppercase)
+                            .foregroundStyle(Theme.overprint)
+                            .accessibilityAddTraits(.isHeader)
+                        Text("Five countries. Same for everyone today.")
+                            .font(.place(.headline))
+                            .foregroundStyle(Theme.ink)
+                        if streak > 0 { streakLabel(streak) }
+                    }
                     .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    if typeSize <= .xLarge {
+                        ExpeditionRoute().frame(width: 86, height: 74)
+                    }
+                }
                 Button {
                     model.startDaily()
                 } label: {
-                    Label("Play today's expedition", systemImage: "play.fill")
+                    Label { startTitle } icon: { Image(systemName: "play.fill") }
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(InkButtonStyle(color: Theme.overprint))
-                .padding(.top, 2)
             }
-            .padding(12)
-            .background(Theme.overprintSoft)
-            .overlay { Rectangle().strokeBorder(Theme.overprint, lineWidth: 1.4) }
         }
+    }
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// An expedition under way says how far it is; once all five are answered only the report is left.
+    private var startTitle: Text {
+        guard let answered = model.dailyAttempt?.answers.count else { return Text("Play today's expedition") }
+        let total = Daily.plan.count
+        return answered < total ? Text(verbatim: "\(String(localized: "Keep playing")) · \(answered)/\(total)") : Text("Results")
+    }
+
+    private func streakLabel(_ count: Int) -> some View {
+        Label("\(count)-day streak", systemImage: "flame.fill")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Theme.surveyed)
+    }
+}
+
+/// A tiny field sketch of the five stops, using the same flag ink as the globe mark.
+private struct ExpeditionRoute: View {
+    var body: some View {
+        Canvas { context, size in
+            context.scaleBy(x: size.width / 86, y: size.height / 74)
+            for i in 0..<8 {
+                let r = CGFloat(i) * 5 + 6
+                var contour = Path()
+                for j in 0...64 {
+                    let t = CGFloat(j) * .pi / 32
+                    let radius = r * (1 + 0.13 * cos(3 * t + r * 0.04) + 0.08 * sin(5 * t))
+                    let point = CGPoint(x: 49 + radius * cos(t), y: 36 + radius * sin(t) * 0.78)
+                    if j == 0 { contour.move(to: point) } else { contour.addLine(to: point) }
+                }
+                context.stroke(contour, with: .color(Theme.waterInk.opacity(0.26)), lineWidth: 0.8)
+            }
+            let stops = [CGPoint(x: 9, y: 58), CGPoint(x: 37, y: 58), CGPoint(x: 49, y: 43),
+                         CGPoint(x: 28, y: 27), CGPoint(x: 61, y: 23)]
+            var route = Path()
+            route.move(to: stops[0])
+            route.addQuadCurve(to: stops[1], control: CGPoint(x: 19, y: 46))
+            route.addCurve(to: stops[2], control1: CGPoint(x: 51, y: 67), control2: CGPoint(x: 64, y: 52))
+            route.addCurve(to: stops[3], control1: CGPoint(x: 43, y: 39), control2: CGPoint(x: 27, y: 41))
+            route.addQuadCurve(to: stops[4], control: CGPoint(x: 32, y: 9))
+            context.stroke(route, with: .color(Theme.overprint),
+                           style: StrokeStyle(lineWidth: 1.7, lineCap: .round, dash: [3, 3]))
+            for stop in stops {
+                let dot = Path(ellipseIn: CGRect(x: stop.x - 3, y: stop.y - 3, width: 6, height: 6))
+                context.fill(dot, with: .color(Theme.card))
+                context.stroke(dot, with: .color(Theme.overprint), lineWidth: 1.7)
+            }
+            var flag = Path()
+            flag.addLines([CGPoint(x: 61, y: 20), CGPoint(x: 61, y: 3)])
+            context.stroke(flag, with: .color(Theme.ink), lineWidth: 1.8)
+            flag = Path()
+            flag.addLines([CGPoint(x: 62, y: 3), CGPoint(x: 78, y: 8), CGPoint(x: 62, y: 14)])
+            context.fill(flag, with: .color(Theme.overprint))
+        }
+        .clipped()
+        .accessibilityHidden(true)
     }
 }
 
@@ -129,7 +222,7 @@ private struct ReviewStrip: View {
                     .foregroundStyle(Theme.ink)
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.bold))
+                    .font(.caption.weight(.bold))
                     .foregroundStyle(Theme.ink3)
             }
             .padding(.horizontal, 14)
@@ -140,68 +233,31 @@ private struct ReviewStrip: View {
     }
 }
 
-/// Region and level in one control. Choosing a region turns the globe to it.
-private struct ScopeMenu: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        Menu {
-            Picker("Region", selection: Binding(get: { model.region }, set: { model.setRegion($0) })) {
-                ForEach(WorldData.regions, id: \.self) { region in
-                    Text(LocalizedStringKey(region)).tag(region)
-                }
-            }
-            Picker("Level", selection: Binding(get: { model.difficulty }, set: { model.setDifficulty($0) })) {
-                ForEach(Difficulty.allCases) { level in
-                    Text(level.label).tag(level)
-                }
-            }
-        } label: {
-            HStack(spacing: 5) {
-                Text(LocalizedStringKey(model.region))
-                Text("·").foregroundStyle(Theme.ink3)
-                Text(model.difficulty.label)
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.caption2.weight(.bold))
-            }
-            .font(.system(.footnote, weight: .semibold))
-            .foregroundStyle(Theme.ink)
-            .padding(.horizontal, 10)
-            .frame(minHeight: 34)
-            .background(Theme.card)
-            .overlay { Rectangle().strokeBorder(Theme.ink, lineWidth: 1) }
-        }
-        .accessibilityLabel("Region and level")
-        .accessibilityValue("\(WorldData.regionName(model.region)), \(model.difficulty.label)")
-        .sensoryFeedback(.selection, trigger: model.region) { _, _ in model.feedback.hapticsOn }
-        .sensoryFeedback(.selection, trigger: model.difficulty) { _, _ in model.feedback.hapticsOn }
-    }
-}
-
 /// A game as one line: its mark, its name and what you do, and your best.
 private struct GameRow: View {
     let group: ModeGroup
     let best: Int?
     let action: () -> Void
+    @ScaledMetric(relativeTo: .body) private var symbolWidth = 28.0
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 Image(systemName: group.symbol)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(Theme.overprint)
-                    .frame(width: 38, height: 38)
-                    .background(Theme.overprintSoft)
+                    .frame(width: symbolWidth, height: 36)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(group.name)
                         .font(.system(.subheadline, weight: .bold).width(.expanded))
                         .foregroundStyle(Theme.ink)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .minimumScaleFactor(0.85)
                     Text(group.tileBlurb)
                         .font(.note(.footnote))
                         .foregroundStyle(Theme.waterInk)
-                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 4)
@@ -212,13 +268,12 @@ private struct GameRow: View {
                         .lineLimit(1)
                         .fixedSize()
                 }
-                Image(systemName: group.choices > 1 ? "ellipsis" : "chevron.right")
-                    .font(.footnote.weight(.bold))
+                Image(systemName: group.choices > 1 ? "chevron.right" : "play.fill")
+                    .font(.caption.weight(.bold))
                     .foregroundStyle(Theme.ink3)
                     .frame(width: 14)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 9)
+            .padding(.vertical, 6)
             .contentShape(.rect)
         }
         .buttonStyle(RowButtonStyle())

@@ -15,6 +15,9 @@ struct LessonPanel: View {
             PanelHeader(title: String(localized: "Lesson \(lesson.number) · \(lesson.name)"), detail: step == 0 ? WorldData.regionName(lesson.region) : "\(step) / \(list.count)") {
                 if step > 0 { step -= 1 } else { model.goHome() }
             }
+            if step > 0 {
+                ProgressRule(value: Double(step) / Double(max(1, list.count))).frame(height: 4)
+            }
             PanelBody {
                 Group {
                     if step == 0 {
@@ -30,7 +33,7 @@ struct LessonPanel: View {
             .transition(.opacity)
 
             HStack(spacing: 8) {
-                if step > 0 {
+                if step > 0 && step < list.count {
                     Button("Skip to quiz") {
                         model.startLessonQuiz(lesson)
                     }

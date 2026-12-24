@@ -9,18 +9,35 @@ struct CountryCard: View {
     var body: some View {
         let neighbours = model.data.neighbours(of: country)
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
-                FlagView(country: country, height: 48)
-                VStack(alignment: .leading, spacing: 2) {
-                    PlaceName(country.name, style: .title3)
-                    Text([country.official, country.subregion.map(model.data.subregionName)].compactMap { $0 }.joined(separator: " · "))
-                        .font(.note(.footnote))
-                        .foregroundStyle(Theme.waterInk)
-                        .fixedSize(horizontal: false, vertical: true)
+            if model.progress.state.isSurveyed(country.iso3) {
+                // The stamp stays whole: beside a short name, or below a longer one.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: 12) {
+                        flag
+                        VStack(alignment: .leading, spacing: 2) {
+                            PlaceName(country.name, style: .title3, lines: 1, minimumScale: 1)
+                            longName.frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+                        }
+                        stamp
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 12) {
+                            flag
+                            PlaceName(country.name, style: .title3, lines: 3)
+                        }
+                        HStack(spacing: 12) {
+                            longName.frame(maxWidth: .infinity, alignment: .leading)
+                            stamp
+                        }
+                    }
                 }
-                Spacer(minLength: 4)
-                if model.progress.state.isSurveyed(country.iso3) {
-                    Stamp(text: String(localized: "Surveyed"), angle: -6)
+            } else {
+                HStack(alignment: .top, spacing: 12) {
+                    flag
+                    VStack(alignment: .leading, spacing: 2) {
+                        PlaceName(country.name, style: .title3)
+                        longName
+                    }
                 }
             }
             FactsGrid(country: country, units: model.progress.units, languageName: model.data.languageName)
@@ -33,15 +50,18 @@ struct CountryCard: View {
                 } else {
                     FlowLayout(spacing: 6) {
                         ForEach(neighbours) { neighbour in
-                            Button(neighbour.name) {
+                            Button {
                                 select(neighbour)
+                            } label: {
+                                Text(neighbour.name)
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(Theme.ink)
+                                    .padding(.horizontal, 12)
+                                    .frame(minHeight: 44)
+                                    .overlay { Rectangle().strokeBorder(Theme.ink.opacity(0.6), lineWidth: 1) }
+                                    .contentShape(.rect)
                             }
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(Theme.ink)
-                            .padding(.horizontal, 10)
-                            .frame(minHeight: 36)
-                            .overlay { Rectangle().strokeBorder(Theme.ink.opacity(0.6), lineWidth: 1) }
-                            .contentShape(.rect)
+                            .buttonStyle(.plain)
                         }
                     }
                 }
@@ -58,6 +78,21 @@ struct CountryCard: View {
                 }
             }
         }
+    }
+
+    private var flag: some View { FlagView(country: country, height: 48) }
+
+    private var longName: some View {
+        Text([country.official, country.subregion.map(model.data.subregionName)].compactMap { $0 }.joined(separator: " · "))
+            .font(.note(.footnote))
+            .foregroundStyle(Theme.waterInk)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var stamp: some View {
+        Stamp(text: String(localized: "Surveyed"), angle: -6)
+            .fixedSize()
+            .padding(.top, 4)
     }
 
     /// "Borders 3 countries and one territory", as the site counts them: states and territories apart.

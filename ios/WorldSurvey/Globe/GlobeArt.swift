@@ -86,23 +86,19 @@ enum GlobeArt {
             cg.setFillColor(Palette.paper.withAlphaComponent(0.66).cgColor)
             for (iso3, polygons) in shapes where !surveyed.contains(iso3) {
                 for polygon in polygons {
-                    guard let ring = polygon.rings.first, ring.count >= 3 else { continue }
-                    // A ring that crosses the antimeridian jumps from 180 to -180 in the data.
-                    // Unwrap it into one outline and draw it at both edges of the map.
-                    var unwrapped: [SIMD2<Double>] = []
-                    var shift = 0.0
-                    for (i, p) in ring.enumerated() {
-                        if i > 0, abs(p.x - ring[i - 1].x) > 180 { shift += p.x < ring[i - 1].x ? 360 : -360 }
-                        unwrapped.append(SIMD2(p.x + shift, p.y))
-                    }
-                    for offset in shift == 0 && unwrapped.allSatisfy({ abs($0.x) <= 180 }) ? [0.0] : [0.0, -360.0, 360.0] {
+                    // All rings in one path, filled even-odd: a hole (Lesotho in South Africa) belongs to
+                    // the country inside it. Rings that run past 180 are drawn at both edges of the map.
+                    let crosses = polygon.minX < -180 || polygon.maxX > 180
+                    for offset in crosses ? [0.0, -360.0, 360.0] : [0.0] {
                         cg.beginPath()
-                        for (i, p) in unwrapped.enumerated() {
-                            let point = CGPoint(x: (p.x + offset + 180) / 360 * size.width, y: (90 - p.y) / 180 * size.height)
-                            if i == 0 { cg.move(to: point) } else { cg.addLine(to: point) }
+                        for ring in polygon.rings where ring.count >= 3 {
+                            for (i, p) in ring.enumerated() {
+                                let point = CGPoint(x: (p.x + offset + 180) / 360 * size.width, y: (90 - p.y) / 180 * size.height)
+                                if i == 0 { cg.move(to: point) } else { cg.addLine(to: point) }
+                            }
+                            cg.closePath()
                         }
-                        cg.closePath()
-                        cg.fillPath()
+                        cg.fillPath(using: .evenOdd)
                     }
                 }
             }

@@ -135,8 +135,11 @@ final class GameAds: NSObject, FullScreenContentDelegate {
         }
     }
 
-    func gameFinished(_ summary: GameSummary) {
-        guard gameBreak.allowsAd(mode: summary.config.mode, answers: summary.results.count, now: .now),
+    /// True while the after-game interstitial covers the screen (the rating sheet waits for it).
+    var isShowingAd: Bool { presenting != nil }
+
+    func gameFinished(_ summary: GameSummary, games: Int) {
+        guard gameBreak.allowsAd(mode: summary.config.mode, answers: summary.results.count, games: games, now: .now),
               let loaded, Date.now.timeIntervalSince(loaded.date) < 3600,
               !showingPrivacyOptions, ConsentInformation.shared.canRequestAds, let presenter else { return }
         self.loaded = nil
@@ -145,13 +148,13 @@ final class GameAds: NSObject, FullScreenContentDelegate {
     }
 
     func adWillPresentFullScreenContent(_ ad: FullScreenPresentingAd) {
-        gameBreak.presented(at: .now)
         #if DEBUG
         print("After game interstitial presented")
         #endif
     }
 
     func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
+        gameBreak.closed(at: .now)
         presenting = nil
         preload()
     }

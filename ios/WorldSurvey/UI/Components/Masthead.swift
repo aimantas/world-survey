@@ -55,15 +55,18 @@ struct Masthead: View {
             .accessibilityLabel("\(surveyed) of \(total) countries surveyed")
             .accessibilityHint("Opens the Progress tab")
 
-            Button("Settings", systemImage: "gearshape") {
+            Button {
                 model.sheet = .settings
+            } label: {
+                Label("Settings", systemImage: "gearshape")
+                    .labelStyle(.iconOnly)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Theme.ink)
+                    .frame(width: 44, height: 44)
+                    .background(Theme.card)
+                    .overlay { Rectangle().strokeBorder(Theme.ink, lineWidth: 1.2) }
+                    .contentShape(.rect)
             }
-            .labelStyle(.iconOnly)
-            .font(.body.weight(.semibold))
-            .foregroundStyle(Theme.ink)
-            .frame(width: 44, height: 44)
-            .background(Theme.card)
-            .overlay { Rectangle().strokeBorder(Theme.ink, lineWidth: 1.2) }
         }
     }
 }

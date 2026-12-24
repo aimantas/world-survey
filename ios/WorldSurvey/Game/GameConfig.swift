@@ -12,6 +12,8 @@ nonisolated struct GameConfig: Sendable {
     /// A lesson asks a missed country once more before it ends.
     var retryMisses = false
     var dailyDate: String?
+    /// The answers already given, when today's expedition is continued.
+    var answered: [ProgressState.DailyAttempt.Answer] = []
 
     /// Records are kept per mode, region and difficulty; scripted games keep none.
     var recordKey: String? {

@@ -4,10 +4,10 @@ import Foundation
 nonisolated enum Questions {
     enum Need: Sendable { case flag, capital, capitalPoint }
 
-    /// The playable countries for a region and difficulty.
-    static func pool(_ countries: [Country], region: String, difficulty: Difficulty, need: [Need] = []) -> [Country] {
+    /// Difficulty determines discovery order. Every eligible country remains reachable.
+    static func pool(_ countries: [Country], region: String, need: [Need] = []) -> [Country] {
         var list = countries.filter { c in
-            c.sovereign && (region == "World" || c.region == region) && (c.tier ?? 3) <= difficulty.maxTier
+            c.sovereign && (region == "World" || c.region == region)
         }
         for n in need {
             list = list.filter { c in
@@ -18,27 +18,39 @@ nonisolated enum Questions {
                 }
             }
         }
-        // Small regions on easy can be thin; widen to the next tier rather than repeat.
-        if list.count < 12, let harder = difficulty.harder {
-            return pool(countries, region: region, difficulty: harder, need: need)
+        return list
+    }
+
+    /// Higher or Lower compares statistics without surveying either country.
+    static func comparisonPool(_ countries: [Country], region: String, difficulty: Difficulty) -> [Country] {
+        let list = pool(countries, region: region)
+        for tier in difficulty.startTier..<3 {
+            let band = list.filter { ($0.tier ?? 3) <= tier }
+            if band.count >= 12 { return band }
         }
         return list
     }
 
     private static let masteryWeight = [3.0, 2.0, 1.2, 0.6]
 
-    /// Low mastery and recent misses come back more often.
-    static func nextCountry(_ list: [Country], progress: ProgressState, used: Set<String>, rand: Rand, now: Date = .now) -> Country? {
+    static func nextCountry(_ list: [Country], progress: ProgressState, used: Set<String>, difficulty: Difficulty, rand: Rand) -> Country? {
         let fresh = list.filter { !used.contains($0.iso3) }
         let candidates = fresh.isEmpty ? list : fresh
-        let weights = candidates.map { c -> Double in
-            var w = masteryWeight[min(3, max(0, progress.mastery[c.iso3] ?? 0))]
-            if let seen = progress.seen[c.iso3], seen.wrong > seen.right, now.timeIntervalSince(seen.last) < 3 * 86400 {
-                w *= 1.6
+        let pending = candidates.filter { !progress.isSurveyed($0.iso3) }
+        func last(_ country: Country) -> Date { progress.seen[country.iso3]?.last ?? .distantPast }
+        if !pending.isEmpty {
+            let unseen = pending.filter { progress.seen[$0.iso3] == nil }
+            // Space prior misses between discoveries. No perfect score needed to move on.
+            if unseen.isEmpty || (used.count % 4 == 3 && unseen.count < pending.count) {
+                return pending.filter { progress.seen[$0.iso3] != nil }.min { last($0) < last($1) }
             }
-            return w
+            let tier = max(difficulty.startTier, unseen.map { $0.tier ?? 3 }.min() ?? 3)
+            return rand.pick(unseen.filter { ($0.tier ?? 3) <= tier })
         }
-        return rand.pickWeighted(candidates, weights: weights)
+        // Fill remaining slots from the least recently played third, favoring weak answers.
+        let review = Array(candidates.sorted { last($0) < last($1) }.prefix((candidates.count + 2) / 3))
+        let weights = review.map { masteryWeight[min(3, max(0, progress.mastery[$0.iso3] ?? 0))] }
+        return rand.pickWeighted(review, weights: weights)
     }
 
     /// Three wrong options, preferring neighbours in the same subregion so the choice teaches.

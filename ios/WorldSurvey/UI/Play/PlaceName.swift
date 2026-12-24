@@ -4,10 +4,14 @@ import SwiftUI
 struct PlaceName: View {
     let name: String
     var style = Font.TextStyle.title2
+    var lines = 2
+    var minimumScale: CGFloat = 0.6
 
-    init(_ name: String, style: Font.TextStyle = .title2) {
+    init(_ name: String, style: Font.TextStyle = .title2, lines: Int = 2, minimumScale: CGFloat = 0.6) {
         self.name = name
         self.style = style
+        self.lines = lines
+        self.minimumScale = minimumScale
     }
 
     var body: some View {
@@ -16,8 +20,8 @@ struct PlaceName: View {
             .textCase(.uppercase)
             .tracking(2)
             .foregroundStyle(Theme.ink)
-            .lineLimit(2)
-            .minimumScaleFactor(0.6)
+            .lineLimit(lines)
+            .minimumScaleFactor(minimumScale)
             .accessibilityAddTraits(.isHeader)
     }
 }
