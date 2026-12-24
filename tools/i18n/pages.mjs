@@ -104,6 +104,7 @@ const OWN_STYLE = `<style data-added="languages">
 const OWN_STYLE_RE = /<style data-added="languages">[\s\S]*?<\/style>\n/g;
 // The page as its author wrote it: what finishOwnPage() added, taken out again.
 export const unfinishOwnPage = (html) => html
+  .replace(/<meta name="robots" content="index, follow[^"]*">\n/g, '') // added to every indexable page by build.py
   .replace(/<link rel="alternate" hreflang="[^"]*" href="[^"]*">\n/g, '')
   .replace(OWN_STYLE_RE, '')
   .replace(/<nav class="lang"[^>]*>[\s\S]*?<\/nav>\n/g, '');
@@ -125,6 +126,7 @@ export function finishOwnPage(html, { url, locale, label }) {
 // with the languages, removed again. The picker is taken out whole (static pages got one; the game shell had
 // one whose links now follow the page), and so are the hreflang links and og:locale.
 export const stripLanguageAdditions = (html) => html
+  .replace(/<meta name="robots" content="index, follow[^"]*">\n/g, '') // added to every indexable page by build.py
   .replace(/<link rel="alternate" hreflang="[^"]*" href="[^"]*">\n/g, '')
   .replace(/<meta property="og:locale" content="[^"]*">\n/g, '')
   .replace(/<nav class="lang"[^>]*>[\s\S]*?<\/nav>/g, '');

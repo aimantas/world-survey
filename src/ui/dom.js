@@ -29,7 +29,14 @@ export function placeSize(name) {
 export function cardPlaceSize(name, desktopMax = 26) {
   if (!isNarrow()) return Math.min(desktopMax, placeSize(name) * 0.62);
   const longest = Math.max(...name.split(/\s+/).map((w) => w.length));
-  return Math.max(13, Math.min(22, Math.floor(176 / (longest * 1.0))));
+  const size = Math.max(13, Math.min(22, Math.floor(176 / (longest * 1.0))));
+  // On the narrowest phones (320 px) the column beside the flag is about 196 px wide, and a letter of the
+  // name up to 1.3 em with its spacing: an eleven-letter word ("Herzegovina", "Netherlands") at 16 px
+  // passed the card's edge. There the size follows the room the longest unbreakable piece really has (a
+  // name may also wrap after a hyphen: "Saint-Vincent-et-les-Grenadines").
+  if (window.innerWidth >= 340) return size;
+  const piece = Math.max(...name.split(/[\s-]+/).map((w) => w.length));
+  return Math.max(11, Math.min(size, Math.floor((window.innerWidth - 124) / (piece * 1.3))));
 }
 
 // Letters that carry no accent to strip but still have a plain spelling.

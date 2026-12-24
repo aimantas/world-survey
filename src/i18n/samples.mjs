@@ -26,7 +26,7 @@ export const DEFAULTS = {
   grid: '🟩🟨🟧⬛🟩',
   // links
   url: 'https://geography.aimantas.com/daily/',
-  learnUrl: '/learn/', reviewUrl: '/review/', countriesUrl: '/countries/', listsUrl: '/lists/', sitemapUrl: '/sitemap/',
+  learnUrl: '/learn/', reviewUrl: '/review/', countriesUrl: '/countries/', listsUrl: '/lists/', sitemapUrl: '/sitemap/', repoUrl: 'https://github.com/aimantas/world-survey', privacyUrl: '/privacy/',
   findUrl: '/play/find/americas/', flagquizUrl: '/play/flagquiz/americas/',
 };
 

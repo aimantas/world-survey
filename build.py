@@ -36,8 +36,10 @@ DIST = HERE / 'dist'
 # app/: help and privacy pages for the iPhone app (App Store support and privacy policy URLs). The English pair
 # is copied with the rest of TOP; the same two pages in each language are app/<code>/… in the source and
 # <code>/app/… in dist/ (APP_PAGES below), where the language is the first part of an address as everywhere.
-TOP = ['index.html', 'styles.css', 'robots.txt', '404.html', 'app/index.html', 'app/privacy/index.html']
-APP_PAGES = ['index.html', 'privacy/index.html']
+# privacy/: the site's own privacy page, written and built the same way.
+TOP = ['index.html', 'styles.css', 'robots.txt', '404.html', 'app/index.html', 'app/privacy/index.html', 'privacy/index.html']
+# (source folder, page inside it): app/<code>/privacy/index.html becomes <code>/app/privacy/index.html.
+OWN_PAGES = [('app', 'index.html'), ('app', 'privacy/index.html'), ('privacy', 'index.html')]
 # data/names.json: country, capital, region and language names in the other languages (tools/i18n/names.mjs).
 # The game fetches it for every language but English; without it it shows English names without a word.
 DATA = ['data/countries.json', 'data/world.json', 'data/names.json', 'data/LICENSE-world-atlas.txt']
@@ -217,6 +219,10 @@ def main():
         shutil.rmtree(DIST)
     DIST.mkdir()
 
+    # Only the publisher's build includes the AdMob declaration.
+    if (HERE / 'app-ads.txt').is_file():
+        copy('app-ads.txt')
+
     for rel in TOP + DATA + VENDOR:
         if (HERE / rel).exists() or rel not in ('robots.txt', '404.html'):
             copy(rel)
@@ -283,15 +289,15 @@ def main():
         robots += '\nSitemap: https://geography.aimantas.com/sitemap.xml\n'
     (DIST / 'robots.txt').write_text(robots)
 
-    # The iPhone app's two pages in each language, as their translators wrote them. Copied here, once the
-    # generators have made the language folders; the seo step below gives all six versions their hreflang set
-    # and the language picker, and lists them in the sitemaps.
+    # The pages written by hand (the iPhone app's two and the privacy page) in each language, as their
+    # translators wrote them. Copied here, once the generators have made the language folders; the seo step
+    # below gives all six versions their hreflang set and the language picker, and lists them in the sitemaps.
     for l in PREFIXES:
-        for rel in APP_PAGES:
-            page = HERE / 'app' / l / rel
+        for folder, rel in OWN_PAGES:
+            page = HERE / folder / l / rel
             if not page.exists():
-                fail(f'app/{l}/{rel} is missing: the iPhone app pages exist in every language of the site')
-            to = DIST / l / 'app' / rel
+                fail(f'{folder}/{l}/{rel} is missing: the hand-written pages exist in every language of the site')
+            to = DIST / l / folder / rel
             to.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(page, to)
 
@@ -308,6 +314,24 @@ def main():
         generate('entitymap', entitymap)
 
     # Service worker: the offline copy of the game. Last of all, so its version covers the final files.
+    # Every page without a robots tag (all but /review/, /medals/ and the 404 page, which say noindex) states
+    # that it may be indexed, with large image previews and full snippets allowed. "index, follow" alone is
+    # the default; the max-* values are what this tag adds. Read back by tools/seo/verify.mjs.
+    robots = '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">'
+    tagged = 0
+    for p in DIST.rglob('*.html'):
+        html = p.read_text()
+        if '<meta name="robots"' in html:
+            continue
+        m = re.search(r'<meta name="viewport"[^>]*>\n?', html) or re.search(r'<meta charset="[^"]*">\n?', html)
+        if not m:
+            fail(f'{p.relative_to(DIST)}: no viewport or charset meta to put the robots tag after')
+        end = m.end() if m.group(0).endswith('\n') else m.end()
+        html = html[:end] + ('' if m.group(0).endswith('\n') else '\n') + robots + '\n' + html[end:]
+        p.write_text(html)
+        tagged += 1
+    print(f'robots: {tagged} pages tagged "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"')
+
     sw = HERE / 'tools' / 'sw' / 'build.mjs'
     if sw.exists():
         generate('sw', sw)
@@ -366,7 +390,7 @@ def check():
               '(the reference generator, tools/reference/build.mjs, did not run); those links would be dead if this were deployed')
 
     # Every language is a full set of pages: a language folder that is missing or thin is a failed build.
-    # The iPhone app's help and privacy pages (app/) are among them, in every language.
+    # The hand-written pages (app/, privacy/) are among them, in every language.
     pages_en = sum(1 for p in DIST.rglob('index.html') if p.relative_to(DIST).parts[0] not in PREFIXES)
     for l in PREFIXES:
         n = sum(1 for p in (DIST / l).rglob('index.html')) if (DIST / l).exists() else 0

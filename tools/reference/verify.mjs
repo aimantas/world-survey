@@ -18,7 +18,7 @@
 import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { ROOT, SITE, MIN_RANK_YEAR, slug, esc } from '../encyclopedia/lib.mjs';
-import { LISTS, LISTS_INDEX, COMPARE_INDEX, SITE_MAP, ENTITY_MAP_HTML, LANGUAGES_INDEX, CURRENCIES_INDEX, ORGANISATIONS_INDEX, ORGANISATIONS, REFERENCE_SECTIONS, footNav, listPath, listLabel, comparePairs, referencePaths, singleCountryHubPaths, languageHubs, currencyHubs } from './urls.mjs';
+import { LISTS, LISTS_INDEX, COMPARE_INDEX, SITE_MAP, OWN_PAGES, CONTACT, ENTITY_MAP_HTML, LANGUAGES_INDEX, CURRENCIES_INDEX, ORGANISATIONS_INDEX, ORGANISATIONS, REFERENCE_SECTIONS, footNav, listPath, listLabel, comparePairs, referencePaths, singleCountryHubPaths, languageHubs, currencyHubs } from './urls.mjs';
 import { loadData } from './data.mjs';
 import { speculationTagFor } from './chrome.mjs';
 import { resolve as resolveRoute } from '../../src/routes.js';
@@ -231,6 +231,8 @@ for (const p of pages) {
     const ref = m[2].match(/\s(?:src|href)="([^"]*)"/)?.[1];
     if (ref == null) continue;
     const external = /^https?:\/\//.test(ref);
+    // The footer's contact link is an address to write to: the one link that is neither a page nor a file.
+    if (m[1] === 'a' && ref === CONTACT) continue;
     if (!external && !ref.startsWith('/') && !ref.startsWith('#')) { fail(`${p.url}: document-relative URL ${ref}`); continue; }
     if (ref.startsWith('//')) { fail(`${p.url}: protocol-relative URL ${ref}`); continue; }
     if (external) {
@@ -246,6 +248,7 @@ for (const p of pages) {
     const clean = decodeURI(ref.split('#')[0].split('?')[0]);
     if (clean === SITE_MAP) continue; // the HTML site map is written and checked by tools/seo, after this step
     if (clean === ENTITY_MAP_HTML) continue; // and the EntityMap page by tools/entitymap, after that
+    if (OWN_PAGES.includes(clean)) continue; // a hand-written page (privacy), copied by build.py and checked by tools/seo
     if (/^\/(lists|compare|languages|currencies|organisations|countries|assets)\//.test(clean)) {
       // A page lives in the language's folder; a file (stylesheet, script, flag) has one address for all.
       const target = clean.endsWith('/') ? path.join(OUT_L, clean, 'index.html') : path.join(OUT, clean);

@@ -43,6 +43,9 @@ const COMMAS = new Intl.ListFormat('en-GB', { style: 'short', type: 'unit' });
 const WORDS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 // A region inside a sentence: "the countries of the Americas".
 const ofRegion = (region) => (region === 'Americas' ? 'the Americas' : region);
+// A country with its article where English wants one ("the Netherlands", "the Marshall Islands"): the same
+// names as needsThe in tools/i18n/en.mjs, so the atlas heading reads the same pre-rendered and drawn.
+const the = (name) => (/^(United |Republic of |Central African |Dominican |Czech Republic)|Islands$|^(Netherlands|Philippines|Bahamas|Maldives|Gambia|DR Congo)$/.test(name) ? `the ${name}` : name);
 
 export default {
   // ---------- The sheet: masthead, margins, loading ----------
@@ -453,7 +456,9 @@ export default {
   'atlas.search': 'Search a country or capital',
   'atlas.showAll': 'Show every country in colour',
   'atlas.showSurvey': 'Show my survey',
-  'atlas.title': '{country} on the globe · World Survey',
+  'atlas.title': ({ country }) => `Where is ${the(country)}? Map on a 3D globe · World Survey`,
+  // The heading of a country's card in the atlas, a small line above its name.
+  'atlas.where': ({ country }) => `Where is ${the(country)}?`,
   'atlas.territory': 'Territory',
   'atlas.record': ({ answered, right, surveyed }) => `You’ve answered it ${answered} ${one(answered) ? 'time' : 'times'}: ${right} right. ${surveyed ? 'Surveyed.' : 'Not surveyed yet.'}`,
   'atlas.notAsked': 'Not asked yet.',
@@ -572,6 +577,8 @@ export default {
   'about.years': 'Population, GDP and life expectancy are the most recent values the World Bank publishes, so years differ between countries. Borders follow Natural Earth, which shows de facto boundaries; they are not a position on any dispute.',
   'about.type': 'Drawn with three.js (MIT). Type: Archivo, Source Serif 4 and JetBrains Mono, under the SIL Open Font License.',
   'about.madeBy': 'Made by <a href="https://aimantas.com/" rel="noopener">Aimantas</a>.',
+  'about.open': ({ repoUrl }) => `The code is open source on <a href="${repoUrl}" rel="noopener">GitHub</a>, with the data pipeline. Where a source is wrong, the fix is a dated correction with its reason, kept next to the data.`,
+  'about.contact': ({ privacyUrl }) => `Questions, corrections or ideas: <a href="mailto:hello@aimantas.com">hello@aimantas.com</a>. How the site handles data: <a href="${privacyUrl}">privacy</a>.`,
 
   // ---------- The page that is not on the map (404.html) ----------
   'notfound.title': 'Off the map · World Survey',
@@ -708,5 +715,5 @@ export default {
   'route.about.title': 'About World Survey · sources and credits',
   'route.about.description': 'How World Survey works, where its data comes from (Natural Earth, World Bank, world-countries, flag-icons) and how your progress is kept.',
   'route.about.h1': 'About World Survey',
-  'route.about.intro': 'World Survey is a geography game on a 3D relief globe, made by Aimantas. Data: Natural Earth, the World Bank, world-countries, flag-icons and AWS Terrain Tiles. No account, no ads; progress stays in your browser.',
+  'route.about.intro': 'World Survey is a geography game on a 3D relief globe, made by Aimantas. Data: Natural Earth, the World Bank, world-countries, Wikidata, flag-icons and AWS Terrain Tiles; every figure shows its year and source. No account, no ads, no cookies; progress stays in your browser. The code is open source on GitHub. Questions and corrections: hello@aimantas.com.'
 };

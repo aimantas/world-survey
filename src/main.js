@@ -2,7 +2,7 @@
 import { loadData } from './data.js';
 import { Globe } from './globe/globe.js';
 import { sfx } from './sfx.js';
-import { progress } from './game/progress.js';
+import { progress, surveyMap } from './game/progress.js';
 import { shareGrid, expeditionNumber } from './game/daily.js';
 import { panel } from './ui/panel.js';
 import { $, esc, medalSvg } from './ui/dom.js';
@@ -108,7 +108,7 @@ syncMeter();
 progress.onChange(syncMeter);
 
 function applySurvey(force = false) {
-  const m = progress.get().mastery;
+  const m = surveyMap(progress.get());
   const any = Object.values(m).some((v) => v > 0);
   globe.setSurveyed(any || force ? m : null);
 }

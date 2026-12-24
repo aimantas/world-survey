@@ -774,6 +774,9 @@ body:has(#quit-dialog[open]) .btn--auto::after { animation-play-state: paused; }
 .reveal-head { display: flex; gap: 14px; align-items: flex-start; }
 .reveal-head .place { --place-size: 26px; margin: 0; }
 .reveal-head .lede { font-size: 15px; margin-top: 3px; }
+/* The atlas card's heading: the question the view answers ("Where is Cuba?"), a label line over the name.
+   It is the screen's <h1>; the name under it keeps its size as a paragraph. */
+.reveal-head h1.atlas-where { margin: 0 0 3px; line-height: 1.25; }
 .verdict { margin: 0; font-size: 15px; line-height: 1.4; }
 .verdict b { font-weight: 680; }
 .verdict .off { font: 650 13px/1 var(--mono); color: var(--overprint); letter-spacing: 0.02em; white-space: nowrap; }
@@ -882,6 +885,31 @@ button.chip:hover { border-color: var(--overprint); color: var(--overprint-deep)
 .small-print a { color: var(--water-ink); }
 
 /* ---------- Summary ---------- */
+
+.survey-finish {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surveyed-soft);
+  border: 1.5px solid var(--surveyed);
+  color: #22532a;
+  padding: 11px 14px;
+}
+.survey-finish svg { width: 40px; flex: none; }
+.survey-finish small { display: block; font-size: 12px; font-weight: 680; letter-spacing: 0.1em; text-transform: uppercase; }
+.survey-finish strong { display: block; font-size: 24px; font-stretch: 110%; line-height: 1.15; color: var(--ink); }
+.survey-finish b { margin-left: auto; font: 700 19px/1 var(--mono); white-space: nowrap; }
+.survey-finish + .summary-score { margin-top: 10px; align-items: center; gap: 9px; }
+.survey-finish + .summary-score .points { font-size: 26px; }
+.survey-actions > .btn--primary { flex-basis: 100%; }
+@media (max-width: 760px) {
+  .survey-finish { gap: 8px; padding: 8px 10px; }
+  .survey-finish svg { width: 32px; }
+  .survey-finish small { font-size: 10px; }
+  .survey-finish strong { font-size: 20px; }
+  .survey-finish b { font-size: 16px; }
+  .survey-actions > .btn { overflow-wrap: anywhere; }
+}
 
 .summary-score { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
 .summary-score .points { font-size: 40px; }

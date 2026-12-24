@@ -210,6 +210,9 @@ export const navLearn = 'Aprender';
 export const navAtlas = 'Atlas';
 export const navAbout = 'Acerca de';
 export const navSiteMap = 'Mapa del sitio';
+export const navContact = 'Contacto';
+export const navPrivacy = 'Privacidad';
+export const navApp = 'App para iPhone';
 export const navAllLists = 'Todas las listas';
 export const navAllLanguages = 'Todos los idiomas';
 export const navAllCurrencies = 'Todas las monedas';
@@ -1793,12 +1796,21 @@ export const lessonPrevious = ({ lesson }) => `Lección anterior: ${lesson}`;
 export const lessonNext = ({ lesson }) => `Lección siguiente: ${lesson}`;
 export const lessonRegionAll = ({ h1, n }) => `${h1}: las ${n} lecciones`;
 
-export const atlasH1 = ({ c }) => `${c.name} en el globo`;
-export const atlasTitle = ({ c }) => `${c.name} en el globo · World Survey`;
+// La vista del atlas responde a «¿Dónde está …?» (la ficha del país responde a «¿qué es?»): así lo escribe
+// quien busca. El país lleva su artículo y el verbo concuerda: «¿Dónde están los Países Bajos?».
+const dondeEsta = (c) => `¿Dónde ${vb(c, 'está', 'están')} ${el(c)}?`;
+export const atlasH1 = ({ c }) => dondeEsta(c);
+export const atlasTitle = ({ c, tier }) => tierOf(tier, [
+  `${dondeEsta(c)} Mapa en un globo 3D · World Survey`,
+  `${dondeEsta(c)} Mapa en un globo 3D`,
+  `${dondeEsta(c)} · World Survey`,
+  dondeEsta(c),
+]);
 export const atlasDesc = ({ c, tier }) => tierOf(tier, [
-  `Mira ${el(c)} en un globo 3D con relieve: bandera, capital${c.capital ? ` (${c.capital})` : ''}, vecinos y cifras clave, en el atlas gratuito de World Survey.`,
-  `Mira ${el(c)} en un globo 3D con relieve: bandera, capital, vecinos y cifras clave, en el atlas gratuito de World Survey.`,
-  `Mira ${el(c)} en un globo 3D con relieve, en el atlas gratuito de World Survey.`,
+  `${dondeEsta(c)} Mira el país en un globo 3D con relieve, con sus vecinos perfilados, su capital${c.capital ? ` (${c.capital})` : ''} y su bandera, en el atlas gratuito de World Survey.`,
+  `${dondeEsta(c)} Mira el país en un globo 3D con relieve, con sus vecinos, su capital${c.capital ? ` (${c.capital})` : ''} y su bandera, en el atlas gratuito de World Survey.`,
+  `${dondeEsta(c)} Mira el país en un globo 3D con relieve, con sus vecinos, su capital y su bandera, en el atlas gratuito de World Survey.`,
+  `${dondeEsta(c)} Mira el país en un globo 3D con relieve, en el atlas gratuito de World Survey.`,
 ]);
 // Las subregiones de Oceanía (Micronesia, Australasia) se leen mal tras el nombre del país: ahí, «en Oceanía».
 export function atlasIntro({ c, place }) {

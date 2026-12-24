@@ -186,6 +186,10 @@ export const navLearn = 'Lernen';
 export const navAtlas = 'Atlas';
 export const navAbout = 'Info';
 export const navSiteMap = 'Sitemap';
+// Im Seitenfuß: der Kontakt-Link (eine E-Mail-Adresse) und der Link zu /privacy/.
+export const navContact = 'Kontakt';
+export const navPrivacy = 'Datenschutz';
+export const navApp = 'iPhone-App';
 export const navAllLists = 'Alle Listen';
 export const navAllLanguages = 'Alle Sprachen';
 export const navAllCurrencies = 'Alle Währungen';
@@ -239,7 +243,7 @@ export const rankSmallest = ({ fromBottom }) => (sup(fromBottom, 'kleinstes') ? 
 // Beide mit dem Genitiv oder „von“: „Flagge der Niederlande“, „Flagge von Kuba“.
 export const flagOf = ({ c }) => `Flagge ${ofC(c)}`;
 export const flagOfThe = ({ c }) => `Flagge ${ofC(c)}`;
-// Führt zum Atlasblatt, dessen Überschrift genauso heißt; mit „finden“ bricht die Schaltfläche fast immer um.
+// Führt zum Atlasblatt des Landes („Wo liegt …?“); mit „finden“ bricht die Schaltfläche fast immer um.
 export const findOnGlobe = ({ c }) => `${c.name} auf dem Globus`;
 export const pairAnd = ({ a, b }) => `${a.name} und ${b.name}`;
 export const pairVs = ({ a, b }) => `${a.name} vs. ${b.name}`;
@@ -1859,12 +1863,21 @@ export const lessonPrevious = ({ lesson }) => `Vorherige Lektion: ${lesson}`;
 export const lessonNext = ({ lesson }) => `Nächste Lektion: ${lesson}`;
 export const lessonRegionAll = ({ h1, n }) => `${h1}: alle ${n} Lektionen`;
 
-export const atlasH1 = ({ c }) => `${c.name} auf dem Globus`;
-export const atlasTitle = ({ c }) => `${c.name} auf dem Globus · World Survey`;
+// Das Atlasblatt eines Landes beantwortet seit dem 30. November 2026 die Frage „Wo liegt es?“ (die Länderseite
+// beantwortet „Was ist es?“). So wird auch gesucht: „wo liegt kuba“, mit Artikel und Mehrzahl, wo der Name sie hat
+// („Wo liegt die Schweiz?“, „Wo liegen die USA?“).
+const whereIs = (c) => `Wo ${vb(c, 'liegt', 'liegen')} ${nom(c)}?`;
+export const atlasH1 = ({ c }) => whereIs(c);
+export const atlasTitle = ({ c, tier }) => tierOf(tier, [
+  `${whereIs(c)} Karte auf dem 3D-Globus · World Survey`,
+  `${whereIs(c)} Karte auf dem 3D-Globus`,
+  `${whereIs(c)} · World Survey`,
+  whereIs(c),
+]);
 export const atlasDesc = ({ c, tier }) => tierOf(tier, [
-  `${nom(c, 'text', true)} auf dem 3D-Reliefglobus: Flagge, Hauptstadt${c.capital ? ` (${c.capital})` : ''}, Nachbarn und Kennzahlen im kostenlosen Atlas von World Survey.`,
-  `${nom(c, 'text', true)} auf dem 3D-Reliefglobus: Flagge, Hauptstadt, Nachbarn und Kennzahlen im kostenlosen Atlas von World Survey.`,
-  `${nom(c, 'text', true)} auf dem 3D-Reliefglobus im kostenlosen Atlas von World Survey.`,
+  `${whereIs(c)} Sieh dir das Land auf dem 3D-Reliefglobus an: mit umrandeten Nachbarn, Hauptstadt${c.capital ? ` (${c.capital})` : ''} und Flagge, im kostenlosen Atlas von World Survey.`,
+  `${whereIs(c)} Sieh dir das Land auf dem 3D-Reliefglobus an: mit Nachbarn, Hauptstadt und Flagge, im kostenlosen Atlas von World Survey.`,
+  `${whereIs(c)} Sieh dir das Land auf dem 3D-Reliefglobus an, im kostenlosen Atlas von World Survey.`,
 ]);
 // Ozeaniens Subregionen lesen sich hinter einem Ländernamen schlecht, deshalb dort „in Ozeanien“.
 export function atlasIntro({ c, place }) {

@@ -203,6 +203,9 @@ export const navLearn = 'Mokytis';
 export const navAtlas = 'Atlasas';
 export const navAbout = 'Apie';
 export const navSiteMap = 'Svetainės žemėlapis';
+export const navContact = 'Kontaktai';
+export const navPrivacy = 'Privatumas';
+export const navApp = 'iPhone programėlė';
 export const navAllLists = 'Visi sąrašai';
 export const navAllLanguages = 'Visos kalbos';
 export const navAllCurrencies = 'Visos valiutos';
@@ -1834,13 +1837,18 @@ export const lessonPrevious = ({ lesson }) => `Ankstesnė pamoka: ${lesson}`;
 export const lessonNext = ({ lesson }) => `Kita pamoka: ${lesson}`;
 export const lessonRegionAll = ({ h1, n }) => `${h1}: visos ${int(n)} ${noun(n, 'pamoka')}`;
 
-// Šalies puslapis atlase.
-export const atlasH1 = ({ c }) => `${c.name} gaublyje`;
-export const atlasTitle = ({ c }) => `${c.name} gaublyje · World Survey`;
+// Šalies puslapis atlase atsako į klausimą, kurį lietuviškai rašo ieškantis: „Kur yra Kuba?“ (vardininkas).
+export const atlasH1 = ({ c }) => `Kur yra ${c.name}?`;
+export const atlasTitle = ({ c, tier }) => tierOf(tier, [
+  `Kur yra ${c.name}? Žemėlapis 3D gaublyje · World Survey`,
+  `Kur yra ${c.name}? Žemėlapis 3D gaublyje`,
+  `Kur yra ${c.name}? · World Survey`,
+  `Kur yra ${c.name}?`,
+]);
 export const atlasDesc = ({ c, tier }) => tierOf(tier, [
-  `Pamatyk ${A(c)} 3D reljefo gaublyje su vėliava, sostine${c.capital ? ` (${c.capital})` : ''}, kaimynėmis ir pagrindiniais skaičiais nemokamame World Survey atlase.`,
-  `Pamatyk ${A(c)} 3D reljefo gaublyje su vėliava, sostine, kaimynėmis ir pagrindiniais skaičiais nemokamame World Survey atlase.`,
-  `Pamatyk ${A(c)} 3D reljefo gaublyje nemokamame World Survey atlase.`,
+  `Kur yra ${c.name}? Pamatyk šalį 3D reljefo gaublyje su apvestomis kaimynėmis, sostine${c.capital ? ` (${c.capital})` : ''} ir vėliava nemokamame World Survey atlase.`,
+  `Kur yra ${c.name}? Pamatyk šalį 3D reljefo gaublyje su kaimynėmis, sostine ir vėliava nemokamame World Survey atlase.`,
+  `Kur yra ${c.name}? Pamatyk šalį 3D reljefo gaublyje nemokamame World Survey atlase.`,
 ]);
 // Okeanijos subregionai (Mikronezija, Australazija) po šalies pavadinimo skamba blogai, todėl sakoma „Okeanijoje“.
 export function atlasIntro({ c, place }) {

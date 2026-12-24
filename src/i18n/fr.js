@@ -48,8 +48,11 @@
 //   « la capitale du Pérou », « en France », « aux États-Unis », « à Cuba ». Where a form would be doubtful
 //   (a capital after « de », an adjective agreed with an article-less name) the sentence is built to need none.
 import {
-  nomCountry, ofCountry, inCountry, toCountry, nomArticle, ofPlace, inPlace, nomPlace, isPluralPlace, upperFirst,
+  nomCountry, ofCountry, inCountry, toCountry, nomArticle, ofPlace, inPlace, nomPlace, isPluralPlace, isPluralCountry, upperFirst,
 } from './grammar/fr.js';
+
+// Where is France? Where are the United States? The question an atlas view answers, as people type it.
+const whereIs = (iso3, country) => `Où se ${isPluralCountry(iso3, country) ? 'trouvent' : 'trouve'} ${nomCountry(iso3, country)}\u202f?`;
 
 const PLURAL = new Intl.PluralRules('fr');
 // French counts 0 and 1 as singular: « 0 erreur », « 1 erreur », « 2 erreurs ».
@@ -497,7 +500,10 @@ export default {
   'atlas.search': 'Chercher un pays ou une capitale',
   'atlas.showAll': 'Afficher tous les pays en couleur',
   'atlas.showSurvey': 'Afficher mon arpentage',
-  'atlas.title': '{country} sur le globe · World Survey',
+  // The question people type: « Où se trouve la France », « Où se trouvent les États-Unis », « Où se trouve Cuba ».
+  'atlas.title': ({ country, iso3 }) => `${whereIs(iso3, country)} Carte sur un globe 3D · World Survey`,
+  // The heading of a country's card in the atlas, a small line above its name.
+  'atlas.where': ({ country, iso3 }) => whereIs(iso3, country),
   'atlas.territory': 'Territoire',
   'atlas.record': ({ answered, right, surveyed }) => `Demandé ${answered} fois\u00a0: ${rightAnswers(right)}. ${surveyed ? 'Pays arpenté.' : 'Pas encore arpenté.'}`,
   'atlas.notAsked': 'Pas encore demandé.',
@@ -620,6 +626,8 @@ export default {
   'about.years': 'La population, le PIB et l’espérance de vie sont les valeurs les plus récentes publiées par la Banque mondiale\u202f; les années diffèrent donc d’un pays à l’autre. Les frontières suivent Natural Earth, qui représente les frontières de fait\u202f; elles ne constituent pas une prise de position sur un quelconque différend.',
   'about.type': 'Dessiné avec three.js (MIT). Polices\u00a0: Archivo, Source Serif 4 et JetBrains Mono, sous licence SIL Open Font License.',
   'about.madeBy': 'Créé par <a href="https://aimantas.com/" rel="noopener">Aimantas</a>.',
+  'about.open': ({ repoUrl }) => `Le code est open source sur <a href="${repoUrl}" rel="noopener">GitHub</a>, avec la chaîne de traitement des données. Lorsqu’une source est erronée, la correction est datée, assortie de son motif et conservée à côté des données.`,
+  'about.contact': ({ privacyUrl }) => `Questions, corrections ou idées\u00a0: <a href="mailto:hello@aimantas.com">hello@aimantas.com</a>. Comment le site traite les données\u00a0: <a href="${privacyUrl}">confidentialité</a>.`,
 
   // ---------- La page qui n’est pas sur la carte (404.html) ----------
   'notfound.title': 'Hors carte · World Survey',
@@ -756,5 +764,5 @@ export default {
   'route.about.title': 'À propos de World Survey · sources et crédits',
   'route.about.description': 'Le fonctionnement de World Survey, ses sources (Natural Earth, Banque mondiale, world-countries, flag-icons) et la conservation de votre progression.',
   'route.about.h1': 'À propos de World Survey',
-  'route.about.intro': 'World Survey est un jeu de géographie sur un globe 3D en relief, créé par Aimantas. Données\u00a0: Natural Earth, la Banque mondiale, world-countries, flag-icons et AWS Terrain Tiles. Pas de compte, pas de publicité\u202f; la progression reste dans votre navigateur.',
+  'route.about.intro': 'World Survey est un jeu de géographie sur un globe 3D en relief, créé par Aimantas. Données\u00a0: Natural Earth, la Banque mondiale, world-countries, Wikidata, flag-icons et AWS Terrain Tiles\u202f; chaque chiffre indique son année et sa source. Pas de compte, pas de publicité, pas de cookies\u202f; la progression reste dans votre navigateur. Le code est open source sur GitHub. Questions et corrections\u00a0: hello@aimantas.com.',
 };

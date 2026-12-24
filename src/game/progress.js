@@ -60,6 +60,20 @@ export function dueOf(st, isoList, now = Date.now()) {
   return out.sort((a, b) => a.mastery - b.mastery || b.overdue - a.overdue);
 }
 
+// A miss reduces mastery for review, but a country earned once stays on the map.
+// Both pieces of history already exist in v1 saves.
+export function isSurveyed(st, iso) {
+  return st.mastery[iso] > 0 || st.seen[iso]?.right > 0;
+}
+
+export function surveyMap(st) {
+  const map = { ...st.mastery };
+  for (const [iso, seen] of Object.entries(st.seen)) {
+    if (seen.right > 0 && !map[iso]) map[iso] = 1;
+  }
+  return map;
+}
+
 let state = load();
 const listeners = new Set();
 
@@ -98,23 +112,24 @@ export const progress = {
     save();
   },
 
-  // Record one answer. `quality` is 1 for correct, 0 for wrong, fractional for near misses.
+  // Record the first correct answer separately from changes in mastery.
   answer(iso3, correct, ms) {
-    const seen = state.seen[iso3] || { right: 0, wrong: 0, last: 0 };
+    const newlySurveyed = correct && !isSurveyed(state, iso3);
+    const before = state.mastery[iso3] ?? 0;
+    // A mastery-only save still proves at least one previous correct answer.
+    const seen = state.seen[iso3] || { right: before > 0 ? 1 : 0, wrong: 0, last: 0 };
     if (correct) seen.right++;
     else seen.wrong++;
     seen.last = Date.now();
     state.seen[iso3] = seen;
-    const m = state.mastery[iso3] ?? 0;
-    const before = m;
-    state.mastery[iso3] = correct ? Math.min(3, Math.max(1, m + 1)) : Math.max(0, m - 1);
+    state.mastery[iso3] = correct ? Math.min(3, Math.max(1, before + 1)) : Math.max(0, before - 1);
     state.stats.answers++;
     if (correct) {
       state.stats.correct++;
       if (ms != null && (state.stats.fastest == null || ms < state.stats.fastest)) state.stats.fastest = ms;
     }
     save();
-    return { newlySurveyed: correct && before === 0, before, after: state.mastery[iso3] };
+    return { newlySurveyed, before, after: state.mastery[iso3] };
   },
 
   // `recordKey` null: a lesson or review, which counts as a game played but keeps no high score.
@@ -166,7 +181,7 @@ export const progress = {
 
   surveyedCount(isoList) {
     let n = 0;
-    for (const iso of isoList) if ((state.mastery[iso] ?? 0) > 0) n++;
+    for (const iso of isoList) if (isSurveyed(state, iso)) n++;
     return n;
   },
 

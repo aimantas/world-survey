@@ -64,6 +64,21 @@ export const SITE_MAP = '/sitemap/';
 export const APP_HELP = '/app/';
 export const APP_PRIVACY = '/app/privacy/';
 export const APP_PAGES = [APP_HELP, APP_PRIVACY];
+// The site's own privacy page, written and built the same way (privacy/ and privacy/<code>/ in the source).
+export const PRIVACY = '/privacy/';
+// Every page written by hand, and where its source is: '/app/privacy/' is app/privacy/index.html in English
+// and app/de/privacy/index.html in German (the language comes after the first folder; in the build it comes
+// first, as in every address).
+export const OWN_PAGES = [...APP_PAGES, PRIVACY];
+export function ownPageSource(urlPath, locale = null) {
+  const [folder, ...rest] = urlPath.split('/').filter(Boolean);
+  return [folder, ...(locale ? [locale] : []), ...rest, 'index.html'].join('/');
+}
+// A translated privacy page says that the English one governs and links it: the one link a hand-written page
+// may have to a page of another language. The app's policy must carry it; the site's may.
+export const GOVERNING_LINK = new Map([[APP_PRIVACY, { min: 1, max: 1 }], [PRIVACY, { min: 0, max: 1 }]]);
+// The footer's contact link: an address to write to, the same in every language.
+export const CONTACT = 'mailto:hello@aimantas.com';
 export const listPath = (listSlug) => `/lists/${listSlug}/`;
 
 // The English name of a country record, localized or not: slugs never change with the language.
@@ -148,7 +163,8 @@ export { ENTITY_MAP_HTML };
 export const footNav = (T) => [
   [T.navCountries, '/countries/'], [T.navLists, LISTS_INDEX], [T.navCompare, COMPARE_INDEX],
   [T.navLanguages, LANGUAGES_INDEX], [T.navCurrencies, CURRENCIES_INDEX], [T.navOrganisations, ORGANISATIONS_INDEX],
-  [T.navLearn, '/learn/'], [T.navAtlas, '/atlas/'], [T.navPlay, '/'], [T.navAbout, '/about/'], [T.navSiteMap, SITE_MAP],
+  [T.navLearn, '/learn/'], [T.navAtlas, '/atlas/'], [T.navPlay, '/'], [T.navApp, APP_HELP], [T.navAbout, '/about/'],
+  [T.navContact, CONTACT], [T.navPrivacy, PRIVACY], [T.navSiteMap, SITE_MAP],
   [FOOTER_LABEL, ENTITY_MAP_HTML],
 ];
 

@@ -8,6 +8,8 @@ import { recordLabel } from './text.js';
 import { t, tHtml, href, decimal, percent, regionName } from '../i18n/index.js';
 
 const REGIONS = ['Europe', 'Asia', 'Africa', 'Americas', 'Oceania'];
+// The public repository of the game: code and data pipeline (About names it).
+const REPO_URL = 'https://github.com/aimantas/world-survey';
 
 export function showMedals(app) {
   const { data, globe, panel, sfx, course } = app;
@@ -25,7 +27,7 @@ export function showMedals(app) {
   const done = progress.surveyedCount(data.sovereign.map((c) => c.iso3));
   const bars = REGIONS.map((r) => {
     const list = data.sovereign.filter((c) => c.region === r);
-    const n = list.filter((c) => (s.mastery[c.iso3] ?? 0) > 0).length;
+    const n = progress.surveyedCount(list.map((c) => c.iso3));
     return `<div><dt>${esc(regionName(r))}</dt><span class="track" style="--fill:${(n / list.length) * 100}%"></span><dd>${n} / ${list.length}</dd></div>`;
   }).join('');
 
@@ -117,6 +119,8 @@ export function showAbout(app) {
       <p class="small-print">${tHtml('about.licences')}</p>
       <p class="small-print">${tHtml('about.years')}</p>
       <p class="small-print">${tHtml('about.type')}</p>
+      <p class="small-print">${tHtml('about.open', { repoUrl: REPO_URL })}</p>
+      <p class="small-print">${tHtml('about.contact', { privacyUrl: href('/privacy/') })}</p>
       <p class="small-print">${tHtml('about.madeBy')}</p>`,
   });
 }

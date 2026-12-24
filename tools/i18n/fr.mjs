@@ -183,6 +183,10 @@ export const navLearn = 'Apprendre';
 export const navAtlas = 'Atlas';
 export const navAbout = 'À propos';
 export const navSiteMap = 'Plan du site';
+// The footer's contact link (an email address) and the link to /privacy/.
+export const navContact = 'Contact';
+export const navPrivacy = 'Confidentialité';
+export const navApp = 'App iPhone';
 // Buttons and links to the index pages.
 export const navAllLists = 'Toutes les listes';
 export const navAllLanguages = 'Toutes les langues';
@@ -2409,14 +2413,22 @@ export const lessonNext = ({ lesson }) => `Leçon suivante\u00a0: ${lesson}`;
 export const lessonRegionAll = ({ h1, n }) => `${h1}\u00a0: les ${n} leçons`;
 
 // A country's shell in the atlas.
-export const atlasH1 = ({ c }) => `${c.name} sur le globe`;
+// Since 30 November 2026 the shell answers the question people type: where is France? (« Où se trouve … »).
+const ouSeTrouve = (c) => `Où se ${vb(c, 'trouve', 'trouvent')} ${le(c)}\u202f?`;
+export const atlasH1 = ({ c }) => ouSeTrouve(c);
 // { c }: the title of a country's atlas shell. Text.
-export const atlasTitle = ({ c }) => `${c.name} sur le globe · World Survey`;
+export const atlasTitle = ({ c, tier }) => tierOf(tier, [
+  `${ouSeTrouve(c)} Carte sur un globe 3D · World Survey`,
+  `${ouSeTrouve(c)} Carte sur globe 3D · World Survey`,
+  `${ouSeTrouve(c)} Carte sur un globe 3D`,
+  `${ouSeTrouve(c)} · World Survey`,
+  ouSeTrouve(c),
+]);
 // { c }: its description. Text.
 export const atlasDesc = ({ c, tier }) => tierOf(tier, [
-  `${Le(c)} sur un globe 3D en relief\u00a0: drapeau, capitale${c.capital ? ` (${c.capital})` : ''}, voisins et chiffres clés, dans l’atlas gratuit de World Survey.`,
-  `${Le(c)} sur un globe 3D en relief\u00a0: drapeau, capitale, voisins et chiffres clés, dans l’atlas gratuit de World Survey.`,
-  `${Le(c)} sur un globe 3D en relief, dans l’atlas gratuit de World Survey.`,
+  `${ouSeTrouve(c)} Voyez ${ceKind(c)} sur un globe 3D en relief\u00a0: contour des voisins, capitale${c.capital ? ` (${c.capital})` : ''} et drapeau, dans l’atlas gratuit de World Survey.`,
+  `${ouSeTrouve(c)} Voyez ${ceKind(c)} sur un globe 3D en relief, avec ses voisins, sa capitale et son drapeau, dans l’atlas gratuit de World Survey.`,
+  `${ouSeTrouve(c)} Voyez ${ceKind(c)} sur un globe 3D en relief, dans l’atlas gratuit de World Survey.`,
 ]);
 // { c, place }: its intro. Oceania's subregions (Micronesia, Australasia) read badly after a country name,
 // so those say « en Océanie ».

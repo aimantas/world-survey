@@ -181,6 +181,10 @@ export const navLearn = 'Aprender';
 export const navAtlas = 'Atlas';
 export const navAbout = 'Sobre';
 export const navSiteMap = 'Mapa do site';
+// O link de contato do rodapé (um endereço de e-mail) e o link para /privacy/.
+export const navContact = 'Contato';
+export const navPrivacy = 'Privacidade';
+export const navApp = 'App para iPhone';
 export const navAllLists = 'Todas as listas';
 export const navAllLanguages = 'Todos os idiomas';
 export const navAllCurrencies = 'Todas as moedas';
@@ -1971,17 +1975,27 @@ export const lessonPrevious = ({ lesson }) => `Lição anterior: ${lesson}`;
 export const lessonNext = ({ lesson }) => `Próxima lição: ${lesson}`;
 export const lessonRegionAll = ({ h1, n }) => `${h1}: as ${n} lições`;
 
-// A casca de um país no atlas.
-export const atlasH1 = ({ c }) => `${c.name} no globo`;
-export const atlasTitle = ({ c }) => `${c.name} no globo · World Survey`;
+// A casca de um país no atlas. Desde 30 de novembro de 2026 ela responde "onde fica?" (a página do país
+// responde "o que é?"): título, cabeçalho e descrição começam pela pergunta, como se digita na busca
+// ("onde fica o Brasil", "onde fica Portugal", "onde ficam os Estados Unidos").
+const ondeFica = (c) => `Onde ${v(c, 'fica', 'ficam')} ${o(c)}?`;
+export const atlasH1 = ({ c }) => ondeFica(c);
+// { c, tier }: o título; cada `tier` pede um mais curto (60 caracteres).
+export const atlasTitle = ({ c, tier }) => tierOf(tier, [
+  `${ondeFica(c)} Mapa num globo 3D · World Survey`,
+  `${ondeFica(c)} Mapa num globo 3D`,
+  `${ondeFica(c)} · World Survey`,
+  ondeFica(c),
+]);
 // { c, tier }: a descrição; cada `tier` pede uma versão mais curta (160 caracteres).
 export function atlasDesc({ c, tier }) {
   const capital = c.capital ? ` (${c.capital})` : '';
+  const see = `${ondeFica(c)} Veja o ${kindOf(c)} num globo 3D em relevo`;
   return tierOf(tier, [
-    `Veja ${o(c)} num globo 3D em relevo, com a bandeira, a capital${capital}, os vizinhos e os principais números, no atlas gratuito do World Survey.`,
-    `Veja ${o(c)} num globo 3D em relevo, com a bandeira, a capital${capital}, os vizinhos e os principais números, no atlas do World Survey.`,
-    `Veja ${o(c)} num globo 3D em relevo, com a bandeira, a capital, os vizinhos e os principais números, no atlas gratuito do World Survey.`,
-    `Veja ${o(c)} num globo 3D em relevo no atlas gratuito do World Survey.`,
+    `${see}, com os vizinhos contornados, a capital${capital} e a bandeira, no atlas gratuito do World Survey.`,
+    `${see}, com os vizinhos, a capital${capital} e a bandeira, no atlas gratuito do World Survey.`,
+    `${see}, com os vizinhos, a capital e a bandeira, no atlas gratuito do World Survey.`,
+    `${see}, no atlas gratuito do World Survey.`,
   ]);
 }
 // { c, place }: a introdução. As sub-regiões da Oceania ficam mal depois do nome de um país, por isso

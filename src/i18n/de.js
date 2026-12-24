@@ -66,6 +66,8 @@ const WORDS = ['', 'Eins', 'Zwei', 'Drei', 'Vier', 'Fünf', 'Sechs', 'Sieben', '
 const B = (text) => `<b>${text}</b>`;
 // Singular oder Plural des Verbs, je nach Land: „hat“ / „haben“.
 const verb = (iso3, name, singular, plural) => (isPlural(iso3, name) ? plural : singular);
+// „Wo liegt die Schweiz?“, „Wo liegen die USA?“: die Frage, die der Atlas beantwortet und die so auch gesucht wird.
+const whereIs = (iso3, name) => `Wo ${verb(iso3, name, 'liegt', 'liegen')} ${nomCountry(iso3, name)}?`;
 // Eine Region im Satz. Die Routen kennen nur die englische Kennung, die Spielansichten auch den Namen.
 const region = (id, name) => placeName(id, name);
 const ofRegion = (id, name) => ofPlace(id, name);
@@ -494,7 +496,12 @@ export default {
   'atlas.search': 'Land oder Hauptstadt suchen',
   'atlas.showAll': 'Alle Länder farbig zeigen',
   'atlas.showSurvey': 'Meine Vermessung zeigen',
-  'atlas.title': '{country} auf dem Globus · World Survey',
+  // Wie atlasTitle im Seitenkatalog: die längste Fassung, die in 60 Zeichen passt, damit Vorlage und App denselben Titel zeigen.
+  'atlas.title': ({ country, iso3 }) => {
+    const q = whereIs(iso3, country);
+    return [`${q} Karte auf dem 3D-Globus · World Survey`, `${q} Karte auf dem 3D-Globus`, `${q} · World Survey`].find((title) => title.length <= 60) ?? q;
+  },
+  'atlas.where': ({ country, iso3 }) => whereIs(iso3, country),
   'atlas.territory': 'Territorium',
   'atlas.record': ({ answered, right, surveyed }) => `${answered}-mal gefragt, ${right}-mal richtig. ${surveyed ? 'Vermessen.' : 'Noch nicht vermessen.'}`,
   'atlas.notAsked': 'Noch nicht gefragt.',
@@ -615,6 +622,8 @@ export default {
   'about.years': 'Bevölkerung, BIP und Lebenserwartung sind die jeweils neuesten Werte der Weltbank, deshalb unterscheiden sich die Jahre von Land zu Land. Die Grenzen folgen Natural Earth, das De-facto-Grenzen zeigt; eine Stellungnahme zu einem Streitfall sind sie nicht.',
   'about.type': 'Gezeichnet mit three.js (MIT). Schriften: Archivo, Source Serif 4 und JetBrains Mono unter der SIL Open Font License.',
   'about.madeBy': 'Gemacht von <a href="https://aimantas.com/" rel="noopener">Aimantas</a>.',
+  'about.open': ({ repoUrl }) => `Der Code ist quelloffen und liegt auf <a href="${repoUrl}" rel="noopener">GitHub</a>, zusammen mit der Datenpipeline. Wo eine Quelle falsch ist, steht die Berichtigung als datierte Korrektur mit ihrer Begründung direkt bei den Daten.`,
+  'about.contact': ({ privacyUrl }) => `Fragen, Korrekturen oder Ideen: <a href="mailto:hello@aimantas.com">hello@aimantas.com</a>. Wie die Website mit Daten umgeht: <a href="${privacyUrl}">Datenschutz</a>.`,
 
   // ---------- Die Seite, die nicht auf der Karte ist (404.html) ----------
   'notfound.title': 'Nicht auf der Karte · World Survey',
@@ -753,5 +762,5 @@ export default {
   'route.about.title': 'Über World Survey · Quellen und Nachweise',
   'route.about.description': 'Wie World Survey funktioniert, woher die Daten stammen (Natural Earth, Weltbank, world-countries, flag-icons) und wie dein Fortschritt gespeichert wird.',
   'route.about.h1': 'Über World Survey',
-  'route.about.intro': 'World Survey ist ein Geografie-Spiel auf einem 3D-Reliefglobus, gemacht von Aimantas. Daten: Natural Earth, Weltbank, world-countries, flag-icons und AWS Terrain Tiles. Kein Konto, keine Werbung; dein Fortschritt bleibt in deinem Browser.',
+  'route.about.intro': 'World Survey ist ein Geografie-Spiel auf einem 3D-Reliefglobus, gemacht von Aimantas. Daten: Natural Earth, Weltbank, world-countries, Wikidata, flag-icons und AWS Terrain Tiles; jede Zahl nennt ihr Jahr und ihre Quelle. Kein Konto, keine Werbung, keine Cookies; dein Fortschritt bleibt in deinem Browser. Der Code ist quelloffen und liegt auf GitHub. Fragen und Korrekturen: hello@aimantas.com.',
 };

@@ -490,7 +490,9 @@ export default {
   'atlas.search': 'Ieškok šalies ar sostinės',
   'atlas.showAll': 'Rodyti visas šalis spalvotai',
   'atlas.showSurvey': 'Rodyti, ką išžvalgei',
-  'atlas.title': '{country} gaublyje · World Survey',
+  'atlas.title': 'Kur yra {country}? Žemėlapis 3D gaublyje · World Survey',
+  // Šalies kortelės atlase antraštė: maža eilutė virš pavadinimo. Pavadinimas – vardininku.
+  'atlas.where': 'Kur yra {country}?',
   'atlas.territory': 'Teritorija',
   'atlas.record': ({ answered, right, surveyed }) => `Atsakei ${answered} ${plural(answered, 'kartą', 'kartus', 'kartų')}, teisingai – ${right}. ${surveyed ? 'Išžvalgyta.' : 'Dar neišžvalgyta.'}`,
   'atlas.notAsked': 'Dar neklausta.',
@@ -611,6 +613,8 @@ export default {
   'about.years': 'Gyventojų skaičius, BVP ir gyvenimo trukmė – naujausios Pasaulio banko paskelbtos reikšmės, todėl šalių metai skiriasi. Sienos nubrėžtos pagal Natural Earth, kuris rodo faktines ribas; jos nėra pozicija jokiame ginče.',
   'about.type': 'Nupiešta su three.js (MIT). Šriftai: Archivo, Source Serif 4 ir JetBrains Mono pagal SIL Open Font License.',
   'about.madeBy': 'Sukūrė <a href="https://aimantas.com/" rel="noopener">Aimantas</a>.',
+  'about.open': ({ repoUrl }) => `Žaidimo kodas atvirasis: jis paskelbtas <a href="${repoUrl}" rel="noopener">GitHub</a> kartu su duomenų apdorojimo grandine. Kai šaltinis klysta, klaida taisoma datuota pataisa su priežastimi, saugoma šalia duomenų.`,
+  'about.contact': ({ privacyUrl }) => `Klausimai, pataisymai ar idėjos: <a href="mailto:hello@aimantas.com">hello@aimantas.com</a>. Kaip svetainė tvarko duomenis: <a href="${privacyUrl}">privatumas</a>.`,
 
   // ---------- Puslapis, kurio nėra žemėlapyje (404.html) ----------
   'notfound.title': 'Ne žemėlapyje · World Survey',
@@ -759,5 +763,5 @@ export default {
   'route.about.title': 'Apie World Survey · šaltiniai ir autoriai',
   'route.about.description': 'Kaip veikia World Survey, iš kur paimti duomenys (Natural Earth, Pasaulio bankas, world-countries, flag-icons) ir kaip saugoma tavo pažanga.',
   'route.about.h1': 'Apie World Survey',
-  'route.about.intro': 'World Survey – geografijos žaidimas 3D reljefo gaublyje, kurį sukūrė Aimantas. Duomenys: Natural Earth, Pasaulio bankas, world-countries, flag-icons ir AWS Terrain Tiles. Jokios paskyros, jokios reklamos; pažanga lieka tavo naršyklėje.',
+  'route.about.intro': 'World Survey – geografijos žaidimas 3D reljefo gaublyje, kurį sukūrė Aimantas. Duomenys: Natural Earth, Pasaulio bankas, world-countries, Wikidata, flag-icons ir AWS Terrain Tiles; prie kiekvieno skaičiaus nurodyti metai ir šaltinis. Jokios paskyros, reklamos ar slapukų; pažanga lieka tavo naršyklėje. Kodas atvirasis, paskelbtas GitHub. Klausimai ir pataisymai: hello@aimantas.com.',
 };

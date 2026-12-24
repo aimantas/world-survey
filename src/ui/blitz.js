@@ -1,8 +1,8 @@
 // Flag blitz: sixty seconds, four names per flag, a wrong answer costs three seconds.
 // Every flag you name lights its country on the globe, so the map fills in while you play.
 import { MODES as MODE_RULES, recordKey } from '../game/modes.js';
-import { pool, nextCountry, distractors } from '../game/questions.js';
-import { progress } from '../game/progress.js';
+import { pool, nextCountry, distractors, DIFFICULTIES } from '../game/questions.js';
+import { progress, surveyMap } from '../game/progress.js';
 import { evaluate } from '../game/achievements.js';
 import { shuffle } from '../game/rng.js';
 import { esc, fmt, icon } from './dom.js';
@@ -19,7 +19,8 @@ const PENALTY = 3000;
 export function startBlitz(app, { region, difficulty }) {
   const { data, globe, sfx, panel } = app;
   const timer = gameClock();
-  const list = pool(data.countries, { region, difficulty, need: ['flag'] });
+  const list = pool(data.countries, { region, need: ['flag'] });
+  const draw = (used) => nextCountry(list, progress.get(), used, { startTier: DIFFICULTIES[difficulty]?.startTier });
   const flagged = data.countries.filter((c) => c.flag);
   const g = { alive: true, running: false, count: 0, streak: 0, bestStreak: 0, misses: 0, results: [], used: new Set(), deadline: 0, raf: 0, round: null, locked: false, newlySurveyed: 0, t0: 0 };
 
@@ -32,7 +33,7 @@ export function startBlitz(app, { region, difficulty }) {
   const framed = region === 'World' ? (globe.setRegionFocus(null), globe.overview({ duration: 800 })) : globe.setRegionFocus(region);
   Promise.resolve(framed).then(() => { g.dist = globe.getView?.().distance; });
 
-  const masteryBefore = { ...progress.get().mastery };
+  const surveyBefore = surveyMap(progress.get());
   const best = progress.get().records[recordKey('flagblitz', region)];
   const title = esc(MODES.flagblitz.name);
   const place = esc(regionName(region));
@@ -104,11 +105,11 @@ export function startBlitz(app, { region, difficulty }) {
   }
 
   function next() {
-    const c = g.upcoming || nextCountry(list, progress.get(), g.used);
+    const c = g.upcoming || draw(g.used);
     g.used.add(c.iso3);
     if (g.used.size >= list.length) g.used.clear();
     // Pick the following flag now and warm it, so the swap never flickers.
-    g.upcoming = nextCountry(list, progress.get(), new Set([...g.used, c.iso3]));
+    g.upcoming = draw(new Set([...g.used, c.iso3]));
     new Image().src = g.upcoming.flag;
     const options = shuffle([c, ...distractors(c, flagged, 3)]);
     g.round = { c, options };
@@ -175,7 +176,8 @@ export function startBlitz(app, { region, difficulty }) {
     const { isRecord, prev } = progress.finishGame(recordKey('flagblitz', region), g.count, g.bestStreak);
     const body = showResults(app, {
       mode: 'flagblitz',
-      before: masteryBefore,
+      region, difficulty,
+      before: surveyBefore,
       results: g.results,
       count: g.count,
       bestStreak: g.bestStreak,

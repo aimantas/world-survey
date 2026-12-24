@@ -53,8 +53,12 @@
   <p class="lede" data-i18n="notfound.lede">This page isn’t on the map</p>
   <h1 data-i18n="notfound.h1">Off the sheet</h1>
   <p data-i18n="notfound.text">The address doesn’t match a page here. The game and the country pages are one tap away.</p>
-  <nav><a href="/" data-i18n="notfound.play">Play World Survey</a><a href="/learn/" data-i18n="notfound.learn">Learn</a><a href="/countries/" data-i18n="notfound.countries">Countries</a><a href="/lists/" data-i18n="notfound.lists">Lists</a><a href="/sitemap/" data-i18n="notfound.sitemap">Site map</a><a href="/entitymap.html">EntityMap</a></nav>
+  <nav><a href="/" data-i18n="notfound.play">Play World Survey</a><a href="/learn/" data-i18n="notfound.learn">Learn</a><a href="/countries/" data-i18n="notfound.countries">Countries</a><a href="/lists/" data-i18n="notfound.lists">Lists</a><a href="/sitemap/" data-i18n="notfound.sitemap">Site map</a><a href="mailto:hello@aimantas.com" data-word="contact">Contact</a><a href="/privacy/" data-word="privacy">Privacy</a><a href="/entitymap.html">EntityMap</a></nav>
 </main>
+<!-- Contact and Privacy are named by the page catalogs (tools/i18n), which this page cannot load: the build
+     writes their words for every language here (tools/seo/build.mjs). Empty in the source: English is the page
+     as written. -->
+<script type="application/json" id="words">{}</script>
 <script type="module">
   // A missing page under /de/, /es/, /pt/, /fr/ or /lt/ answers in that language: the address decides, as it
   // does in the game. English is the page as written, so it needs nothing but the picker's mark.
@@ -71,7 +75,9 @@
   if (locale !== DEFAULT_LOCALE) {
     document.documentElement.lang = locale;
     // The links to pages take the language's prefix; the EntityMap is one file for the whole site and keeps its address.
-    for (const a of document.querySelectorAll('main a[data-i18n]')) a.setAttribute('href', localePath(locale, splitLocale(a.getAttribute('href')).path));
+    for (const a of document.querySelectorAll('main a[data-i18n], main a[data-word][href^="/"]')) a.setAttribute('href', localePath(locale, splitLocale(a.getAttribute('href')).path));
+    const words = JSON.parse(document.getElementById('words').textContent)[locale] ?? {};
+    for (const el of document.querySelectorAll('[data-word]')) if (words[el.dataset.word]) el.textContent = words[el.dataset.word];
     const [{ translator }, { default: catalog }] = await Promise.all([import('/src/i18n/translate.js'), import(`/src/i18n/${locale}.js`)]);
     const t = translator(catalog);
     document.title = t('notfound.title');

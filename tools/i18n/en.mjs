@@ -158,6 +158,10 @@ export const navLearn = 'Learn';
 export const navAtlas = 'Atlas';
 export const navAbout = 'About';
 export const navSiteMap = 'Site map';
+// The footer's contact link (an email address) and the link to /privacy/.
+export const navContact = 'Contact';
+export const navPrivacy = 'Privacy';
+export const navApp = 'iPhone app';
 // Buttons and links to the index pages.
 export const navAllLists = 'All lists';
 export const navAllLanguages = 'All languages';
@@ -2278,15 +2282,22 @@ export const lessonNext = ({ lesson }) => `Next lesson: ${lesson}`;
 // { h1, n }: the link to the region's part of the course; `h1` is that page's heading.
 export const lessonRegionAll = ({ h1, n }) => `${h1}: all ${n} lessons`;
 
-// A country's shell in the atlas.
-export const atlasH1 = ({ c }) => `${c.name} on the globe`;
-// { c }: the title of a country's atlas shell. Text.
-export const atlasTitle = ({ c }) => `${c.name} on the globe · World Survey`;
+// A country's shell in the atlas. Since 30 November 2026 it answers "where is it?" (the country page answers
+// "what is it?"), so its title, heading and description lead with that question.
+// The country takes its article where English wants one: "Where is the Netherlands?".
+export const atlasH1 = ({ c }) => `Where is ${theText(c)}?`;
+// { c, tier }: the title of a country's atlas shell; a higher tier asks for a shorter one (60 characters). Text.
+export const atlasTitle = ({ c, tier }) => tierOf(tier, [
+  `Where is ${theText(c)}? Map on a 3D globe · World Survey`,
+  `Where is ${theText(c)}? Map on a 3D globe`,
+  `Where is ${theText(c)}? · World Survey`,
+  `Where is ${theText(c)}?`,
+]);
 // { c, tier }: its description; a higher tier asks for a shorter one (160 characters). Text.
 export const atlasDesc = ({ c, tier }) => tierOf(tier, [
-  `See ${c.name} on a 3D relief globe with its flag, capital${c.capital ? ` (${c.capital})` : ''}, neighbours and key figures, in the free World Survey atlas.`,
-  `See ${c.name} on a 3D relief globe with its flag, capital, neighbours and key figures, in the free World Survey atlas.`,
-  `See ${c.name} on a 3D relief globe in the free World Survey atlas.`,
+  `Where is ${theText(c)}? See it on a 3D relief globe with its neighbours outlined, its capital${c.capital ? ` (${c.capital})` : ''} and its flag, in the free World Survey atlas.`,
+  `Where is ${theText(c)}? See it on a 3D relief globe with its neighbours, capital and flag, in the free World Survey atlas.`,
+  `Where is ${theText(c)}? See it on a 3D relief globe in the free World Survey atlas.`,
 ]);
 // { c, place }: its intro. Oceania's subregions (Micronesia, Australia and New Zealand) read badly after a
 // country name, so those say "in Oceania".

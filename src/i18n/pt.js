@@ -520,7 +520,10 @@ export default {
   'atlas.search': 'Procurar país ou capital',
   'atlas.showAll': 'Mostrar todos os países em cores',
   'atlas.showSurvey': 'Mostrar meu mapeamento',
-  'atlas.title': '{country} no globo · World Survey',
+  // O título e a linha acima do nome no cartão do atlas fazem a pergunta que se digita na busca:
+  // "Onde fica o Brasil?", "Onde fica Portugal?", "Onde ficam os Estados Unidos?".
+  'atlas.title': ({ country, iso3 }) => `Onde ${isPlural(iso3) ? 'ficam' : 'fica'} ${nomCountry(iso3, country)}? Mapa num globo 3D · World Survey`,
+  'atlas.where': ({ country, iso3 }) => `Onde ${isPlural(iso3) ? 'ficam' : 'fica'} ${nomCountry(iso3, country)}?`,
   'atlas.territory': 'Território',
   'atlas.record': ({ answered, right, surveyed }) => `Você já respondeu ${answered} ${one(answered) ? 'vez' : 'vezes'}: ${right} ${one(right) ? 'acerto' : 'acertos'}. ${surveyed ? 'Mapeado.' : 'Ainda não mapeado.'}`,
   'atlas.notAsked': 'Ainda não foi perguntado.',
@@ -641,6 +644,8 @@ export default {
   'about.years': 'População, PIB e expectativa de vida são os valores mais recentes publicados pelo Banco Mundial, por isso os anos variam de um país para outro. As fronteiras seguem o Natural Earth, que mostra os limites de fato; elas não representam uma posição sobre nenhuma disputa.',
   'about.type': 'Desenhado com three.js (MIT). Tipografia: Archivo, Source Serif 4 e JetBrains Mono, sob a SIL Open Font License.',
   'about.madeBy': 'Feito por <a href="https://aimantas.com/" rel="noopener">Aimantas</a>.',
+  'about.open': ({ repoUrl }) => `O código-fonte é aberto e está no <a href="${repoUrl}" rel="noopener">GitHub</a>, junto com o pipeline de dados. Quando uma fonte está errada, a correção é registrada com data e motivo e fica guardada ao lado dos dados.`,
+  'about.contact': ({ privacyUrl }) => `Dúvidas, correções ou ideias: <a href="mailto:hello@aimantas.com">hello@aimantas.com</a>. Como o site trata os dados: <a href="${privacyUrl}">privacidade</a>.`,
 
   // ---------- A página que não está no mapa (404.html) ----------
   'notfound.title': 'Fora do mapa · World Survey',
@@ -777,5 +782,5 @@ export default {
   'route.about.title': 'Sobre o World Survey · fontes e créditos',
   'route.about.description': 'Como o World Survey funciona, de onde vêm os dados (Natural Earth, Banco Mundial, world-countries, flag-icons) e como seu progresso é guardado.',
   'route.about.h1': 'Sobre o World Survey',
-  'route.about.intro': 'O World Survey é um jogo de geografia num globo 3D em relevo, feito por Aimantas. Dados: Natural Earth, Banco Mundial, world-countries, flag-icons e AWS Terrain Tiles. Sem conta, sem anúncios; o progresso fica no seu navegador.',
+  'route.about.intro': 'O World Survey é um jogo de geografia num globo 3D em relevo, feito por Aimantas. Dados: Natural Earth, Banco Mundial, world-countries, Wikidata, flag-icons e AWS Terrain Tiles; cada número traz seu ano e sua fonte. Sem conta, sem anúncios, sem cookies; o progresso fica no seu navegador. O código-fonte é aberto e está no GitHub. Dúvidas e correções: hello@aimantas.com.',
 };

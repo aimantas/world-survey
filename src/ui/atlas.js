@@ -1,8 +1,13 @@
 // Atlas: free exploration. Tap any country for its survey card; search by name.
-import { progress } from '../game/progress.js';
+import { progress, isSurveyed } from '../game/progress.js';
 import { esc, normalise, searchKeys, cardPlaceSize, isNarrow } from './dom.js';
 import { factsHtml, slugOf } from './facts.js';
 import { t, tHtml, tEsc, href, countryName, capitalName, officialName, regionName, subregionName, nameForms, capitalForms } from '../i18n/index.js';
+
+// The page as it was loaded: an atlas view opened by its own address has a pre-rendered title, the longest
+// version that fits a search result (tools/seo/build.mjs). The view keeps that title when the game draws it,
+// so the page reads the same before and after; a country reached inside the atlas takes the catalog's.
+const LOADED = { path: location.pathname, title: document.title };
 
 export function startAtlas(app, iso3) {
   const { data, globe, sfx, panel } = app;
@@ -64,18 +69,22 @@ export function startAtlas(app, iso3) {
     }
     sfx.play('whoosh', { intensity: 0.4 });
     globe.flyTo({ iso3: iso }, { duration: 1000 });
-    history.replaceState(history.state, '', href(`/atlas/${slugOf(c.name)}/`));
-    document.title = t('atlas.title', { country: name, iso3: c.iso3 });
+    const address = href(`/atlas/${slugOf(c.name)}/`);
+    history.replaceState(history.state, '', address);
+    document.title = address === LOADED.path ? LOADED.title : t('atlas.title', { country: name, iso3: c.iso3 });
     app.onAddress?.();
 
     const s = progress.get();
     const seen = s.seen[iso];
-    const m = s.mastery[iso] ?? 0;
+    const surveyed = isSurveyed(s, iso);
     const record = c.sovereign
       ? seen
-        ? tHtml('atlas.record', { answered: seen.right + seen.wrong, right: seen.right, surveyed: m > 0 })
+        ? tHtml('atlas.record', { answered: seen.right + seen.wrong, right: seen.right, surveyed })
         : tHtml('atlas.notAsked')
       : tHtml('atlas.notInGame');
+    // The card's heading is the question the view answers ("Where is Cuba?"), a small label line over the
+    // name: the screen's one <h1>, and the same words as the pre-rendered page's. The name stands under it
+    // in the size it always had.
     // Under the name: the official name where it says more than the name does, otherwise the part of the
     // world. (An official name that was not translated may only repeat the English name.)
     const official = officialName(c);
@@ -87,10 +96,10 @@ export function startAtlas(app, iso3) {
       back: '/atlas/',
       heading: 'body',
       body: `
-        ${m > 0 ? `<span class="stamp">${tHtml('stamp.surveyed')}</span>` : ''}
+        ${surveyed ? `<span class="stamp">${tHtml('stamp.surveyed')}</span>` : ''}
         <div class="reveal-head">
           ${c.flag ? `<div class="flag-frame flag-frame--card"><img src="${esc(c.flag)}" alt="${tEsc('common.flagOf', { country: name, iso3: c.iso3 })}" width="120" height="90"></div>` : ''}
-          <div><h1 class="place" style="--place-size:${cardPlaceSize(name, 28)}px">${esc(name)}</h1><p class="lede">${esc(under)}</p></div>
+          <div><h1 class="field-label atlas-where">${tHtml('atlas.where', { country: name, iso3: c.iso3 })}</h1><p class="place" style="--place-size:${cardPlaceSize(name, 28)}px">${esc(name)}</p><p class="lede">${esc(under)}</p></div>
         </div>
         ${factsHtml(c, data)}
         <p class="small-print">${record}</p>

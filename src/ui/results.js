@@ -1,9 +1,11 @@
 // The results sheet: a survey report with a rank stamp, the round list and the route drawn on the globe.
 import { distanceKm } from '../game/geo.js';
-import { progress } from '../game/progress.js';
-import { esc, fmt, markSvg } from './dom.js';
-import { MODES, statLabel } from './text.js';
-import { t, tHtml, href, distance, decimal, countryName } from '../i18n/index.js';
+import { progress, surveyMap } from '../game/progress.js';
+import { completion } from '../game/questions.js';
+import { playPath } from '../routes.js';
+import { esc, fmt, icon, markSvg, medalSvg } from './dom.js';
+import { MODES, difficultyLabel, statLabel } from './text.js';
+import { t, tHtml, href, distance, decimal, countryName, regionName } from '../i18n/index.js';
 
 export function rankFor({ mode, results, bestStreak, count }) {
   let level;
@@ -20,6 +22,23 @@ export function showResults(app, o) {
   const { globe, panel, data, sfx } = app;
   const { mode, results } = o;
   const rank = rankFor({ mode, results, bestStreak: o.bestStreak, count: o.count });
+  const done = completion(data.sovereign, progress.get(), o.region, o.difficulty, mode);
+  let banner = '';
+  let primary = o.primary;
+  if (done) {
+    const world = done.region === 'World';
+    const heading = world ? t('medal.survey195.name') : regionName(done.region);
+    const caption = t(world ? 'meter.label' : 'medal.region.name');
+    const total = fmt(done.total);
+    banner = `<div class="survey-finish" role="status">${medalSvg()}
+      <div><small>${esc(caption)}</small><strong>${esc(heading)}</strong></div>
+      <b>${total}/${total}</b></div>`;
+    const { next } = done;
+    const challenge = next.mode === mode ? difficultyLabel(next.difficulty) : MODES[next.mode].name;
+    const label = world ? `${regionName('World')} · ${challenge}` : `${t('common.next')} · ${regionName(next.region)}`;
+    primary = `<button class="btn btn--primary" type="button" data-action="continue">${esc(label)}${icon.next}</button>
+      <button class="btn" type="button" data-action="again">${icon.replay}${tHtml('results.playAgain')}</button>`;
+  }
 
   // The route: every round's country lit on the globe, joined in the order you played them.
   globe.clearMarks();
@@ -31,7 +50,9 @@ export function showResults(app, o) {
   if (mode !== 'flagblitz') {
     stops.slice(0, 12).forEach((c, i) => {
       if (i > 0 && distanceKm(stops[i - 1].labelLatLng, c.labelLatLng) < 4500) {
-        setTimeout(() => globe.drawArc(stops[i - 1].labelLatLng, c.labelLatLng, { duration: 380 }), 260 + i * 140);
+        setTimeout(() => {
+          if (hero?.isConnected) globe.drawArc(stops[i - 1].labelLatLng, c.labelLatLng, { duration: 380 });
+        }, 260 + i * 140);
       }
     });
   }
@@ -39,10 +60,14 @@ export function showResults(app, o) {
   // Each newly surveyed country prints in turn, in the order you played them.
   const before = { ...(o.before || {}) };
   globe.setSurveyed(before, { animate: false });
-  const after = progress.get().mastery;
+  const after = surveyMap(progress.get());
   const order = [...new Set(results.map((r) => r.iso3))].filter((iso) => (after[iso] ?? 0) !== (before[iso] ?? 0));
   const map = { ...before };
-  order.forEach((iso, i) => setTimeout(() => { map[iso] = after[iso]; globe.setSurveyed({ ...map }, { animate: true }); }, 650 + i * 160));
+  order.forEach((iso, i) => setTimeout(() => {
+    if (!hero?.isConnected) return;
+    map[iso] = after[iso];
+    globe.setSurveyed({ ...map }, { animate: true });
+  }, 650 + i * 160));
   // Face the part of the world you played in.
   if (stops.length) {
     let x = 0, y = 0, z = 0;
@@ -82,19 +107,29 @@ export function showResults(app, o) {
     back: o.back || '/',
     tone: 'results',
     body: `
-      <span class="stamp stamp--rank stamp--r${rank.level}">${esc(rank.name)}</span>
-      <div class="summary-score"><div class="points points--hero" data-count="${o.score}">${o.scoreLabel}</div>${o.isRecord && o.prev ? `<span class="record-flag">${tHtml('results.newBest')}</span>` : ''}</div>
+      ${banner || `<span class="stamp stamp--rank stamp--r${rank.level}">${esc(rank.name)}</span>`}
+      <div class="summary-score"><div class="points points--hero" data-count="${o.score}">${o.scoreLabel}</div>${done ? `<span class="field-label">${esc(rank.name)}</span>` : ''}${o.isRecord && o.prev ? `<span class="record-flag">${tHtml('results.newBest')}</span>` : ''}</div>
       <p class="verdict">${o.line} ${extra.join(' ')}</p>
       <ul class="rounds">${rows}</ul>
       ${o.link ? `<p class="results-link">${o.link}</p>` : ''}
-      <div class="btn-row btn-row--sticky">
-        ${o.primary}${o.secondary || ''}
+      ${done && o.secondary ? `<div class="btn-row">${o.secondary}</div>` : ''}
+      <div class="btn-row btn-row--sticky${done ? ' survey-actions' : ''}">
+        ${primary}${done ? '' : o.secondary || ''}
         <a class="btn" href="${esc(href(o.backHref || '/'))}">${esc(o.backLabel || t('common.sheetIndex'))}</a>
       </div>`,
   });
 
   // Count the hero score up from zero.
   const hero = panel.body().querySelector('.points--hero');
+  if (done) {
+    panel.body().querySelector('[data-action="continue"]').addEventListener('click', () => {
+      sfx.play('tap');
+      const { mode, region, difficulty } = done.next;
+      progress.setting('region', region);
+      progress.setting('difficulty', difficulty);
+      app.go(playPath(mode, region));
+    });
+  }
   const target = Number(hero?.dataset.count || 0);
   if (hero && target > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const label = o.scoreLabel;
