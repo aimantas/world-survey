@@ -11,7 +11,8 @@
 // the languages or currencies of the countries around it, each a link to its own page.
 import { SITE, REGIONS, slug, esc } from '../encyclopedia/lib.mjs';
 import { LISTS, LISTS_INDEX, LANGUAGES_INDEX, CURRENCIES_INDEX, ORGANISATIONS_INDEX, ORGANISATIONS, listPath, listLabel, languageHubs, currencyHubs, listOfFact } from './urls.mjs';
-import { ICON, breadcrumbLd, author, srcLink, licLink } from './chrome.mjs';
+import { ICON, breadcrumbLd, author, srcLink, licLink, regionUrl } from './chrome.mjs';
+import { subregionPath } from '../../src/subregions.js';
 import { yearsOf, sum, fitDesc } from './data.mjs';
 import { tiers, fit } from '../i18n/data.mjs';
 
@@ -228,7 +229,7 @@ ${colophon}`;
     const code = ` ${num(`(${esc(o.code)}${o.symbol ? `, ${esc(o.symbol)}` : ''})`)}`;
     return o.name === current ? `${esc(o.shown)}${code}` : `<a href="${o.path}">${esc(o.shown)}</a>${code}`;
   });
-  const regionFact = (r) => fact(T.labelRegion, `${esc(r.regionName)}${r.c.subregionName ? `<br><span class="yr">${esc(r.c.subregionName)}</span>` : ''}`);
+  const regionFact = (r) => fact(T.labelRegion, `<a href="${regionUrl(r.region)}">${esc(r.regionName)}</a><br><span class="yr"><a href="${subregionPath(r.c.subregion)}">${esc(r.c.subregionName)}</a></span>`);
   const peopleFact = (r) => (r.m.population ? fact(T.labelPopulation, figure(F.int(r.m.population.value), r.m.population.year)) : '');
   const countryFacts = (r, rows) => `<section class="section" id="country"><h2>${esc(T.quickFacts)} <small><a href="${r.url}">${esc(r.name)}</a></small></h2>
 <dl class="facts">${rows.filter(Boolean).join('')}</dl></section>

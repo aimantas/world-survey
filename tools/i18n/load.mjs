@@ -40,6 +40,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { LOCALES, DEFAULT_LOCALE, LOCALE_NAMES, localePath } from '../../src/i18n/locales.js';
 import { translator, en as APP_EN } from '../../src/i18n/translate.js';
+import { englishSubregion } from '../../src/subregions.js';
 import { formatters, OG_LOCALE } from './format.mjs';
 import * as EN from './en.mjs';
 
@@ -174,7 +175,7 @@ export async function loadLocale(locale = DEFAULT_LOCALE) {
     heading: (text) => F.capital(text),
     sourceName: (name, fallback = name) => (isDefault ? name : ownNames.has('sourceName') ? T.sourceName({ name }) : fallback),
     regionName: (region) => names?.regions?.[region] || region,
-    subregionName: (subregion) => names?.subregions?.[subregion] || subregion,
+    subregionName: (subregion) => names?.subregions?.[subregion] || englishSubregion(subregion),
     languageName: (language) => names?.languages?.[language] || language,
     // By ISO 4217 code: data/names.json first, then CLDR (a code a correction added after names.json was
     // built), then the English name.

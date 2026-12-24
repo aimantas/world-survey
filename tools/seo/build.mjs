@@ -35,6 +35,7 @@ import { readFile, writeFile, mkdir, copyFile, readdir, rm, stat } from 'node:fs
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROUTES, SITE, REGION_SLUGS, REGION_COUNT, regionSlug, buildRoutes } from '../../src/routes.js';
+import { SUBREGIONS, subregionsOf, subregionPath } from '../../src/subregions.js';
 import { buildCourse } from '../../src/game/course.js';
 import { FLAG_PRESETS, CAPITAL_PRESETS } from '../../src/game/modes.js';
 import { SITE as ENC_SITE, REGIONS, slug, esc } from '../encyclopedia/lib.mjs';
@@ -43,7 +44,7 @@ import { LISTS, LISTS_INDEX, COMPARE_INDEX, SITE_MAP, APP_PAGES, APP_HELP, PRIVA
 import { makeChrome, breadcrumbLd as staticCrumbLd } from '../reference/chrome.mjs';
 import { applyCorrections } from '../facts/corrections.mjs';
 import { loadLocale, LOCALES, DEFAULT_LOCALE, LOCALE_NAMES, localePath } from '../i18n/load.mjs';
-import { localizeCountries, countryRef, placeOf, regionPlace, tiers, fit } from '../i18n/data.mjs';
+import { localizeCountries, countryRef, placeOf, regionPlace, subregionPlace, tiers, fit } from '../i18n/data.mjs';
 import { localizeLinks, hreflangTags, alternateUrls, outDir, finishOwnPage } from '../i18n/pages.mjs';
 import { SITEMAP_INDEX, sitemapPath, MAX_URLS, indexXml, urlsetXml } from './sitemaps.mjs';
 import { lastmodStamper } from './lastmod.mjs';
@@ -291,7 +292,7 @@ async function buildLocale(locale, entries) {
       };
     }
     if (r.path === '/review/') return { label: T.shellLearn, items: [Lk(LEARN), ...maybe('/daily/'), Lk('/', T.shellAllGames)] };
-    if (r.path === '/atlas/') return { label: T.shellCountryPages, items: [Lk('/countries/', T.shellAllCountries), ...REGIONS.map((g) => Lk(regionUrl(g), T.countriesOfThe({ place: place(g) }))), Lk(LISTS_INDEX, T.shellListsAndRankings), ...maybe('/play/find/')] };
+    if (r.path === '/atlas/') return { label: T.shellExplore, items: [Lk('/countries/', T.shellAllCountries), Lk(LISTS_INDEX, T.shellListsAndRankings), Lk(COMPARE_INDEX, T.shellCompareNeighbours), Lk(LANGUAGES_INDEX, T.homeLanguages), Lk(CURRENCIES_INDEX, T.homeCurrencies), Lk(ORGANISATIONS_INDEX, T.homeOrganisations), ...maybe('/play/find/')] };
     if (r.path === '/medals/') return { label: T.shellPlay, items: [...maybe('/daily/'), ...maybe('/play/find/'), Lk(LEARN), Lk('/atlas/'), Lk('/', T.shellAllGames)] };
     if (r.path === '/about/') return { label: T.shellExplore, items: [Lk('/', T.shellPlayWorldSurvey), Lk('/countries/', T.shellAllCountries), Lk(LISTS_INDEX, T.shellListsAndRankings), Lk(LEARN), Lk('/atlas/'), Lk(SITE_MAP, T.shellSiteMap)] };
     return { label: T.shellGames, items: [Lk('/', T.shellAllGames)] };
@@ -327,8 +328,12 @@ async function buildLocale(locale, entries) {
       }
       return `<h2>${esc(T.shellCountriesOf({ n: members.length, place: of }))}</h2>\n<ul class="seo-shell__list">${members.map((c) => `<li><a href="${countryUrl(c)}">${esc(c.name)}</a></li>`).join('')}</ul>\n`;
     }
-    // The atlas: a direct link to the atlas view of every country, so each is one link from here.
-    if (r.path === '/atlas/') return `<h2>${esc(T.shellAllCountriesAZ({ n: sov.length }))}</h2>\n<ul class="seo-shell__list">${sov.map((c) => `<li><a href="${atlasUrl(c)}">${esc(c.name)}</a></li>`).join('')}</ul>\n`;
+    // The atlas, browsed without the game the two ways its panel offers: the country pages by region and
+    // subregion, then the atlas view of every country, A to Z.
+    if (r.path === '/atlas/') {
+      const byRegion = REGIONS.map((g) => `<h3><a href="${regionUrl(g)}">${esc(L.regionName(g))}</a></h3>\n<ul class="seo-shell__list seo-shell__list--parts">${subregionsOf(g).map((s) => `<li><a href="${s.path}">${esc(L.subregionName(s.key))}</a>${esc(F.colon)}${sov.filter((c) => c.subregion === s.key).map((c) => `<a href="${countryUrl(c)}">${esc(c.name)}</a>`).join(', ')}</li>`).join('')}</ul>\n`).join('');
+      return `<h2>${esc(T.indexByRegion)}</h2>\n${byRegion}<h2>${esc(T.shellAllCountriesAZ({ n: sov.length }))}</h2>\n<ul class="seo-shell__list">${sov.map((c) => `<li><a href="${atlasUrl(c)}">${esc(c.name)}</a></li>`).join('')}</ul>\n`;
+    }
     if (r.path === LEARN) {
       return LEARN_REGIONS.map((p) => {
         const x = byPath.get(p);
@@ -402,6 +407,12 @@ async function buildLocale(locale, entries) {
         '@type': 'Syllabus', '@id': sectionId(r), name: plainTitle(r), description: r.description, url,
         inLanguage: locale, isAccessibleForFree: true, spatialCoverage: placeLd(r.region), isPartOf: courseRef(),
         hasPart: course.byRegion(r.region).map(lessonRef),
+      });
+    } else if (r.path === '/atlas/') {
+      // The atlas collects the views of the countries, in the order the page lists them.
+      graph.push({ ...webPage(url, r.title, r.description), '@type': 'CollectionPage' }, {
+        '@type': 'ItemList', name: T.shellAllCountriesAZ({ n: sov.length }), numberOfItems: sov.length,
+        itemListElement: sov.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, url: SITE + atlasUrl(c) })),
       });
     } else {
       graph.push(webPage(url, r.title, r.description));
@@ -529,7 +540,7 @@ async function buildLocale(locale, entries) {
   function atlasExtra(c) {
     const e = enc[c.iso3], x = e.extremes, h = e.hemispheres;
     const where = [
-      row(T.labelRegion, esc(c.subregionName && c.subregionName !== c.regionName ? `${c.regionName} · ${c.subregionName}` : c.regionName)),
+      row(T.labelRegion, `<a href="${regionUrl(c.region)}">${esc(c.regionName)}</a> · <a href="${subregionPath(c.subregion)}">${esc(c.subregionName)}</a>`),
       h ? row(T.whereHemispheres, T.whereHemisphereList({ main: h.main, extra: h.all.length > h.main.length ? h.all.filter((k) => !h.main.includes(k)) : [] }).replace(/<br>/g, ' ')) : '',
       c.capital && c.capitalLatLng ? row(T.labelCapital, `${esc(c.capital)}, ${T.figLatLng(c.capitalLatLng, 2)}`) : '',
       ...(x ? [row(T.whereNorth, T.figLat(x.north, 2)), row(T.whereSouth, T.figLat(x.south, 2)), row(T.whereWest, T.figLng(x.west, 2)), row(T.whereEast, T.figLng(x.east, 2)), row(T.whereSpan, T.whereAbout({ km: x.spanNorthSouthKm }))] : []),
@@ -574,6 +585,7 @@ async function buildLocale(locale, entries) {
         label: T.atlasMore({ c: me }),
         items: [
           Lk(countryUrl(c), T.atlasCountryLink({ c: me })),
+          Lk(subregionPath(c.subregion), T.countriesOfThe({ place: subregionPlace(c.subregion, L) })),
           Lk(regionUrl(c.region), T.countriesOfThe({ place: place(c.region) })),
           ...regionQuizzes((x) => x.region === c.region && x.mode === 'find').map((q) => Lk(q)),
           Lk(lesson.path, T.atlasLesson({ number: lesson.number, lesson: lesson.name })),
@@ -616,6 +628,7 @@ async function buildLocale(locale, entries) {
     for (const r of routes) if (!label.has(r.path)) label.set(r.path, r.h1);
     for (const l of course.lessons) label.set(l.path, T.siteMapLesson({ number: l.number, lesson: l.name }));
     for (const r of REGIONS) label.set(regionUrl(r), T.countriesOfThe({ place: place(r) }));
+    for (const s of SUBREGIONS) label.set(s.path, T.countriesOfThe({ place: subregionPlace(s.key, L) }));
     for (const c of sov) label.set(countryUrl(c), c.name);
     for (const c of sov) label.set(atlasUrl(c), atlasLabel(c));
     for (const l of LISTS) label.set(listPath(l.slug), listLabel(T, l));
@@ -636,7 +649,7 @@ async function buildLocale(locale, entries) {
     const flagOf = new Map(sov.map((c) => [countryUrl(c), c]));
     const sections = [
       { id: 'countries', title: T.siteMapSection_countries, paths: take(sov.map(countryUrl)) },
-      { id: 'regions', title: T.siteMapSection_regions, paths: take(['/countries/', ...REGIONS.map(regionUrl)]) },
+      { id: 'regions', title: T.siteMapSection_regions, paths: take(['/countries/', ...REGIONS.flatMap((r) => [regionUrl(r), ...subregionsOf(r).map((s) => s.path)])]) },
       // The games and the pages about the site: the routes, then the privacy page beside About.
       { id: 'games', title: T.siteMapSection_games, paths: take([...routes.filter((r) => !r.region && r.view !== 'learn').map((r) => r.path), ...(ownPages.has(PRIVACY) ? [PRIVACY] : [])]) },
       // The atlas view of each country, in the order of the country list above.
@@ -714,6 +727,7 @@ if (!prev.length) console.error('warning: no encyclopedia sitemap entries found 
 const countryUrlEn = (c) => `/countries/${slug(c.name)}/`;
 const byCountryPath = new Map(sovEn.map((c) => [countryUrlEn(c), c]));
 const regionPaths = new Set(REGIONS.map(regionUrl));
+const subregionPaths = new Set(SUBREGIONS.map((s) => s.path));
 const lessonPaths = new Set(courseEn.lessons.map((l) => l.path));
 const listPaths = new Set([LISTS_INDEX, ...LISTS.map((l) => listPath(l.slug))]);
 const hubIndexes = new Set([LANGUAGES_INDEX, CURRENCIES_INDEX, ORGANISATIONS_INDEX]);
@@ -722,7 +736,7 @@ const priority = (p) => {
   if ([...CORE, ...HUBS, LEARN, '/atlas/', '/countries/'].includes(p)) return '0.8';
   if (regionPaths.has(p) || parentOf.has(p) || listPaths.has(p)) return '0.7';
   if (hubIndexes.has(p)) return '0.6';
-  if (byCountryPath.has(p) || lessonPaths.has(p)) return '0.6';
+  if (subregionPaths.has(p) || byCountryPath.has(p) || lessonPaths.has(p)) return '0.6';
   if (p.startsWith(COMPARE_INDEX) && p !== COMPARE_INDEX) return '0.4';
   return '0.5';
 };
@@ -913,6 +927,8 @@ The course has ${course.total} lessons of four to six neighbouring countries. Ea
 
 ${md('Countries of the world', `${SITE}/countries/`, await pageDesc('/countries/'))}
 ${(await Promise.all(REGIONS.map(async (r) => md(r, SITE + regionUrl(r), await pageDesc(regionUrl(r)))))).join('\n')}
+
+Each region page links its subregions, such as ${SITE}${subregionPath('Caribbean')}.
 
 Every country has a page at ${SITE}/countries/<name>/ (for example ${SITE}/countries/peru/) with a locator map, flag, capital, population, area, neighbours, World Bank figures with their year, rankings and sources.
 

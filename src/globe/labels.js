@@ -94,7 +94,8 @@ export class Labels {
       for (const o of OCEANS) this.oceans.push({ el: this._make('globe-label--ocean', this.text(o.key)), pos: latLngToVec3(o.lat, o.lng), on: false, x: -1e4, y: -1e4 });
     }
   }
-  // list: array of { iso3, text, latLng?, strong? } or 'auto' or null
+  // list: array of { iso3, text, latLng?, strong?, spare? } or 'auto' or null. A `spare` name steps aside for the
+  // others, larger countries first, and is left out where it would cover one of them.
   setCountries(list, data) {
     for (const l of this.country) l.el.remove();
     this.country = [];
@@ -115,11 +116,11 @@ export class Labels {
       if (item.strong) el.classList.add('is-strong');
       // tiny states carry a ring on the globe: their name sits just below it instead of on top
       const ringed = !!(c?.tiny || !data.shapes.has(item.iso3));
-      this.country.push({ el, iso3: item.iso3, pos: latLngToVec3(ll[0], ll[1]), area, text, x: -1e4, y: -1e4, on: false, rank, w: 0, h: 0, ringed });
+      this.country.push({ el, iso3: item.iso3, pos: latLngToVec3(ll[0], ll[1]), area, text, x: -1e4, y: -1e4, on: false, rank, w: 0, h: 0, ringed, spare: !!item.spare, spot: 0 });
     }
     // measure once (font may still be loading; re-measured lazily when width is 0)
     for (const l of this.country) { l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; }
-    if (this.mode === 'auto') this.country.sort((a, b) => b.area - a.area);
+    if (this.mode === 'auto' || this.country.some((l) => l.spare)) this.country.sort((a, b) => b.area - a.area);
   }
   // Arc distance chip. It sits on the lifted arc, at whichever point along it (or beside it) keeps it
   // clear of every other label; the chosen spot is kept while it stays clear, so it never jitters.
@@ -154,7 +155,8 @@ export class Labels {
       const vis = project(l.pos, v);
       let on = vis > (auto ? 0.15 : 0.05) && v.x > -200 && v.x < ctx.width + 200 && v.y > -50 && v.y < ctx.height + 50;
       if (on && !l.w) { l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; }
-      if (l.ringed) v.y += 13 + l.h / 2;
+      if (l.spare) on = on && this._stepAside(l, v, ctx, boxes);
+      else if (l.ringed) v.y += 13 + l.h / 2;
       if (on) on = fits(v.x, v.y, l.w, l.h, ctx, auto);
       const hw = l.w / 2 + 4, hh = l.h / 2 + 3;
       if (on && auto) {
@@ -167,6 +169,21 @@ export class Labels {
     }
     // arc chips last, so they can step around country and ocean names
     for (const a of this.arcs.values()) this._placeArc(a, project, ctx, boxes);
+  }
+
+  // Moves v to a free spot for a spare name: on its place, or under, over or beside it. The spot that worked last
+  // is tried first, so a name keeps still while the globe moves.
+  _stepAside(l, v, ctx, boxes) {
+    const { x, y } = v, dx = l.w / 2 + 14, dy = l.h / 2 + 13;
+    const spots = [[0, dy], [0, -dy], [dx, 0], [-dx, 0]];
+    if (!l.ringed) spots.unshift([0, 0]);
+    for (let k = 0; k < spots.length; k++) {
+      const spot = (l.spot + k) % spots.length;
+      v.x = x + spots[spot][0];
+      v.y = y + spots[spot][1];
+      if (!overlaps(boxes, v.x, v.y, l.w / 2 + 4, l.h / 2 + 3) && fits(v.x, v.y, l.w, l.h, ctx, false)) { l.spot = spot; return true; }
+    }
+    return false;
   }
 
   _placeArc(a, project, ctx, boxes) {

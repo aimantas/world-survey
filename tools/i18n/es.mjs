@@ -571,9 +571,11 @@ export const regionDesc = ({ place, n, largest, populous }) => `Los ${n} países
 export const regionSheet = ({ n }) => `Hoja regional · ${n} países`;
 export const regionDeck = ({ place, n }) => `Los ${n} países ${deRegion(place)}: mapa, capitales, población y superficie`;
 export const regionMapCaption = ({ place, n, centre }) => `Los ${n} países ${esc(deRegion(place))}, sombreados y perfilados; los Estados pequeños, rodeados con un círculo. Proyección ortográfica centrada en <b>${centre}</b>; la escala gráfica es exacta en el centro.`;
-export const regionLead = ({ place, n, subregions, area }) => `${place.regionName} tiene ${n} de los 195 países de este atlas, repartidos en ${subregions.length === 1 ? 'una subregión' : `${subregions.length} subregiones`}: ${and(subregions.map((s) => `${esc(s.name)} (${s.n})`))}. Juntos suman ${int(area)} km².`;
+export const regionLead = ({ place, n, subregions, area }) => `${place.regionName} tiene ${n} de los 195 países de este atlas, repartidos en ${subregions.length === 1 ? 'una subregión' : `${subregions.length} subregiones`}: ${and(subregions.map((s) => `${s.a} (${s.n})`))}. Juntos suman ${int(area)} km².`;
 export const regionExtremes = ({ largest, largestArea, smallest, smallestArea, most, mostPop, mostYear, fewest, fewestPop }) => `Por superficie, el más grande ${es(largest)} ${el(largest, largest.a)} (${figArea(largestArea)}) y el más pequeño, ${el(smallest, smallest.a)} (${figArea(smallestArea)}). El más poblado ${es(most)} ${el(most, most.a)}, con ${gente(mostPop)} en ${mostYear}; el menos poblado con datos del Banco Mundial, ${el(fewest, fewest.a)}, con ${gente(fewestPop)}.`;
 export function regionShape({ n, landlocked, islands }) {
+  if (landlocked.length === n) return `Ninguno de los ${count(n)} países tiene salida al mar.`;
+  if (islands.length === n) return `Los ${count(n)} son países insulares sin fronteras terrestres.`;
   const shape = [];
   if (landlocked.length) shape.push(`${landlocked.length} no ${landlocked.length === 1 ? 'tiene' : 'tienen'} salida al mar${landlocked.length <= 8 ? ` (${and(landlocked.map((x) => x.a))})` : ''}`);
   if (islands.length) shape.push(`${islands.length} ${islands.length === 1 ? 'es un país insular' : 'son países insulares'} sin fronteras terrestres${islands.length <= 8 ? ` (${and(islands.map((x) => x.a))})` : ''}`);
@@ -594,13 +596,47 @@ export const regionMapInfo = 'Detalles del mapa';
 export const regionOpenAtlas = 'Abrir el atlas';
 export const countriesOf = ({ place }) => `Países ${deRegion(place)}`;
 export const countriesOfThe = ({ place }) => `Países ${deRegion(place)}`;
-export const indexTitle = 'Países del mundo: mapas, banderas y datos · World Survey';
+export const indexTitle = 'Países del mundo por región y de la A a la Z · World Survey';
 export const indexDesc = ({ regions }) => `Los 195 países por región: ${regions.map((r) => `${r.name} ${r.n}`).join(', ')}. Cada uno tiene mapa de localización, bandera, capital, vecinos y datos.`;
 export const indexSheet = 'Índice de hojas · 195 países';
-export const indexRegions = '5 regiones';
+export const indexRegions = '5 regiones · 24 subregiones';
 export const indexH1 = 'Países del mundo';
 export const indexDeck = 'Una hoja para cada país: mapa de localización, bandera, capital, vecinos y comparación con los demás';
 export const indexLead = 'Este atlas abarca 195 países: los 193 Estados miembros de las Naciones Unidas más los dos Estados observadores de la ONU, la Ciudad del Vaticano y Palestina. Cada hoja tiene un mapa de localización, la bandera, los datos básicos, las cifras del Banco Mundial con su año (cuando el Banco Mundial las publica) y un enlace para buscar el país en el globo de World Survey.';
+
+export const indexJump = 'En esta página';
+export const indexByRegion = 'Países por región';
+export const indexAZ = 'Países de la A a la Z';
+export const indexTopics = 'Países por tema';
+
+// ---------- Páginas de subregión ----------
+
+export const subregionTitle = ({ place, tier }) => tierOf(tier, [`Países ${deRegion(place)}: mapa y capitales · World Survey`, `${place.regionName}: países y capitales · World Survey`]);
+export const subregionDesc = ({ place, n, largest, populous, tier }) => tierOf(tier, [
+  `Los ${n} países ${deRegion(place)} en un solo mapa, con banderas, capitales, población y superficie. ${largest.name === populous.name ? `El más grande y el más poblado: ${largest.name}` : `El más grande: ${largest.name}; el más poblado: ${populous.name}`}.`,
+  `Los ${n} países ${deRegion(place)} en un solo mapa, con banderas, capitales, población y superficie.`,
+]);
+export const subregionLead = ({ place, parent, n, countries, area }) => `${cap(esc(G.nomPlace(place.region, place.regionName)))} (${parent.a}) tiene ${n} de los 195 países de este atlas: ${los(countries, (x) => x.a)}. Juntos suman ${int(area)} km².`;
+export const subregionSheet = ({ n }) => `Hoja subregional · ${n} países`;
+export const subregionNote = 'El reparto de los países en subregiones sigue world-countries, la tabla abierta de países en la que se basa este atlas. Las Naciones Unidas y otras fuentes agrupan algunos países de otra manera.';
+export const subregionLessons = 'Lecciones con estos países';
+export const subregionsOf = ({ place }) => `Subregiones ${deRegion(place)}`;
+export const subregionOthers = ({ place }) => `Otras partes ${deRegion(place)}`;
+export const openOnGlobe = ({ place }) => `Ver ${G.nomPlace(place.region, place.regionName)} en el globo`;
+
+// ---------- El buscador de la cabecera ----------
+
+export const findLabel = 'Buscar un país';
+export const findPlaceholder = 'País, capital o región';
+export const findNone = 'Sin resultados.';
+export const findClose = 'Cerrar';
+export const findCapital = ({ c }) => `Capital ${de(c)}`;
+export const findKind_region = 'Región';
+export const findKind_subregion = 'Subregión';
+export const findKind_list = 'Lista';
+export const findKind_language = 'Idioma';
+export const findKind_currency = 'Moneda';
+export const findKind_organisation = 'Organización';
 
 // ---------- Datos: grupos, fuentes y un juego de entradas por dato ----------
 
@@ -1735,7 +1771,6 @@ export const shellOtherMeasures = 'Otros indicadores';
 export const shellCourseByRegion = 'El curso por regiones';
 export const shellMoreCourse = 'Más del curso';
 export const shellLearn = 'Aprender';
-export const shellCountryPages = 'Fichas de países';
 export const shellPlay = 'Jugar';
 export const shellExplore = 'Explorar';
 export const shellMoreLessons = 'Más lecciones';

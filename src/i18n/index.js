@@ -2,9 +2,10 @@
 // never from the browser, and it does not change while the page is open: the picker loads the other
 // address. This module loads the one catalog it needs plus English, and data/names.json for place names.
 // Browser only: shared modules (routes, course, modes) take a catalog as an argument instead.
-import { LOCALES, DEFAULT_LOCALE, LOCALE_NAMES, localePath, splitLocale } from './locales.js';
+import { LOCALES, DEFAULT_LOCALE, LOCALE_NAMES, localePath, splitLocale, letterOf as fileLetter } from './locales.js';
 import { translator, en } from './translate.js';
 import { getUnits, toUnit } from '../game/geo.js';
+import { englishSubregion } from '../subregions.js';
 
 export { LOCALES, DEFAULT_LOCALE, LOCALE_NAMES, localePath, splitLocale };
 
@@ -117,6 +118,10 @@ const andList = new Intl.ListFormat(intlLocale, { style: 'long', type: 'conjunct
 const plainList = intlLocale === 'lt' ? andList : new Intl.ListFormat(intlLocale, { style: 'short', type: 'unit' });
 export const list = (items) => plainList.format(items.map(String));
 export const listAnd = (items) => andList.format(items.map(String));
+// The order of names in this language, and the letter each is filed under.
+const nameOrder = new Intl.Collator(intlLocale);
+export const byName = (a, b) => nameOrder.compare(a, b);
+export const letterOf = (name) => fileLetter(name, locale);
 
 // ---------- Place names ----------
 // English names are the fields of data/countries.json. Other languages read data/names.json and fall
@@ -128,7 +133,7 @@ export const capitalName = (c) => (c?.capital ? entry(c)?.capital || c.capital :
 // The official name is a phrase, not a label: where this language has none, nothing is better than English.
 export const officialName = (c) => (names ? entry(c)?.official : c?.official) || '';
 export const regionName = (region) => (region === 'World' ? t('region.World') : names?.regions?.[region] || region);
-export const subregionName = (subregion) => names?.subregions?.[subregion] || subregion;
+export const subregionName = (subregion) => names?.subregions?.[subregion] || englishSubregion(subregion);
 export const languageName = (language) => names?.languages?.[language] || language;
 // Every spelling a player may type or search for: the name in this language, then the English one.
 export const nameForms = (c) => [...new Set([countryName(c), c?.name].filter(Boolean))];

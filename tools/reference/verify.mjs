@@ -220,7 +220,7 @@ for (const p of pages) {
     }
   }
   const scripts = [...h.matchAll(/<script\b([^>]*)>/g)].map((m) => m[1]);
-  for (const s of scripts) if (!/type="(application\/ld\+json|speculationrules)"/.test(s) && !/src="\/assets\/reference\.js\?v=[0-9a-f]{8}" defer/.test(s) && s.trim() !== 'src="/assets/analytics.js" defer') fail(`${p.url}: unexpected script ${s}`);
+  for (const s of scripts) if (!/type="(application\/ld\+json|speculationrules)"/.test(s) && !/src="\/assets\/reference\.js\?v=[0-9a-f]{8}" defer/.test(s) && !/src="\/assets\/find\.js\?v=[0-9a-f]{8}" defer/.test(s) && s.trim() !== 'src="/assets/analytics.js" defer') fail(`${p.url}: unexpected script ${s}`);
   if (h.split('<script src="/assets/analytics.js" defer></script>').length !== 2) fail(`${p.url}: the analytics tag is missing or repeated`);
   // Same Speculation Rules as the country pages, when that module is in the tree.
   const spec = h.match(/<script type="speculationrules">[\s\S]*?<\/script>/g) ?? [];

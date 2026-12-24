@@ -129,7 +129,7 @@ const MODES = [
   ['flag_blitz', '/play/flagblitz/', 'Flag blitz', 'a game mode'], ['flag_hunt', '/play/flags/', 'Flag hunt', 'a game mode'],
   ['flag_match', '/play/flagmatch/', 'Flag match', 'a game mode'], ['higher_or_lower', '/higher-or-lower/', 'Higher or lower', 'a game mode'],
   ['streak', '/play/streak/', 'Streak', 'a game mode'], ['daily_expedition', '/daily/', 'Daily expedition', 'the daily game'],
-  ['atlas', '/atlas/', 'Atlas', 'the reference view'], ['review', '/review/', 'Review', 'the review of missed countries'],
+  ['atlas', '/atlas/', 'World atlas', 'the reference view'], ['review', '/review/', 'Review', 'the review of missed countries'],
 ];
 const modes = new Map();
 for (const [id, urlPath, expected, kind] of MODES) {

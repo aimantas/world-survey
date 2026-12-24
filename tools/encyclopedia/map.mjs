@@ -82,6 +82,7 @@ export function createMapper(topo, countries, marine, text = {}) {
     water: (name) => name,
     countryTitle: (c) => `Locator map of ${c.name}`,
     regionTitle: (region, n) => `Map of the ${n} countries of ${region}`,
+    subregionTitle: (key, n) => `Map of the ${n} countries of ${key}`,
     ...text,
   };
   const byIso = new Map(countries.map((c) => [c.iso3, c]));
@@ -122,8 +123,10 @@ export function createMapper(topo, countries, marine, text = {}) {
     const t = simplify(pre, SIMPLIFY_PX2 / (key * key));
     const byId = new Map(t.objects.countries.geometries.map((g) => [g.id, g]));
     const feats = new Map();
+    const land = topojson.feature(t, t.objects.land);
     const out = {
-      land: topojson.feature(t, t.objects.land),
+      land,
+      onLand: landTest(land),
       borders: topojson.mesh(t, t.objects.countries, (a, b) => a !== b),
       feature: (iso3) => {
         if (!feats.has(iso3)) { const g = byId.get(iso3); feats.set(iso3, g ? topojson.feature(t, g) : null); }
@@ -132,6 +135,18 @@ export function createMapper(topo, countries, marine, text = {}) {
     };
     cache.set(key, out);
     return out;
+  }
+
+  // Is a point on land? The world's land is some 1,400 polygons, and a map asks for thousands of points: each
+  // polygon is tried only where the circle around it reaches. A polygon wider than a hemisphere has no such circle
+  // and is always tried.
+  function landTest(land) {
+    const parts = (land.features ?? [land]).flatMap(({ geometry: g }) => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates)).map((coordinates) => {
+      const polygon = { type: 'Polygon', coordinates }, c = geoCentroid(polygon);
+      const r = Math.max(...coordinates[0].map((p) => geoDistance(c, p)));
+      return { polygon, c, r: r < Math.PI / 2 - 0.05 ? r + 1e-6 : Infinity };
+    });
+    return (ll) => parts.some(({ polygon, c, r }) => (r === Infinity || geoDistance(c, ll) <= r) && geoContains(polygon, ll));
   }
 
   // ---------- Layout helpers ----------
@@ -239,7 +254,7 @@ export function createMapper(topo, countries, marine, text = {}) {
 
     // Inset location globe when zoomed in.
     let inset = '';
-    if (!full && scale > 900) {
+    if (!full && scale > (opts.insetFrom ?? 900)) {
       const r = 64, cx = W - r - 22, cy = r + 22;
       const ip = geoOrthographic().rotate([-opts.centre[0], -opts.centre[1]]).scale(r).translate([cx, cy]).precision(2);
       const ipath = geoPath(ip);
@@ -400,7 +415,7 @@ export function createMapper(topo, countries, marine, text = {}) {
         const samples = [[b.x0, b.y0], [b.x1, b.y0], [b.x0, b.y1], [b.x1, b.y1], [cand[0], cand[1]], [b.x0, cand[1]], [b.x1, cand[1]]];
         const wet = samples.every((s) => {
           const ll = lproj.invert(s);
-          return ll && geoDistance(opts.centre, ll) < Math.PI / 2 - 0.02 && !geoContains(geo.land, ll);
+          return ll && geoDistance(opts.centre, ll) < Math.PI / 2 - 0.02 && !geo.onLand(ll);
         });
         if (!wet) continue;
         const at = L.tryPlace([cand], w, h);
@@ -486,22 +501,16 @@ export function createMapper(topo, countries, marine, text = {}) {
     return { ...r, centre };
   }
 
-  function regionMap(region, members, relief) {
-    const view = REGION_VIEW[region];
-    const centre = view.centre;
-    const scale = view.widthKm ? W / (view.widthKm / R_KM) : 0; // 0 = whole disc
-    const r = render({
-      id: 'r',
-      relief,
-      centre,
-      scale,
-      group: members.map((c) => c.iso3),
-      title: TEXT.regionTitle(region, members.length),
-    });
-    return { ...r, centre };
+  // A group of countries on one sheet: the relief shows through its members, each a link to its page.
+  function groupMap({ centre, widthKm }, members, relief, title, more = {}) {
+    const scale = widthKm ? W / (widthKm / R_KM) : 0; // 0 = whole disc
+    return { ...render({ id: 'r', relief, centre, scale, group: members.map((c) => c.iso3), title, ...more }), centre };
   }
+  const regionMap = (region, members, relief) => groupMap(REGION_VIEW[region], members, relief, TEXT.regionTitle(region, members.length));
+  // A subregion fills its frame, so the small location globe is shown on all but the widest.
+  const subregionMap = (key, members, relief) => groupMap(SUBREGION_VIEW[key], members, relief, TEXT.subregionTitle(key, members.length), { insetFrom: 820 });
 
-  return { countryMap, regionMap };
+  return { countryMap, regionMap, subregionMap };
 }
 
 // Hand-set views so each region reads as one block (frame width in km; null shows the whole disc).
@@ -511,4 +520,31 @@ const REGION_VIEW = {
   Africa: { centre: [18, 2], widthKm: 11500 },
   Americas: { centre: [-80, 12], widthKm: null },
   Oceania: { centre: [162, -14], widthKm: 11000 },
+};
+// The same per subregion (src/subregions.js), keyed by the name the data uses.
+const SUBREGION_VIEW = {
+  'Northern Europe': { centre: [4, 61.5], widthKm: 3900 },
+  'Western Europe': { centre: [5, 48.3], widthKm: 2500 },
+  'Central Europe': { centre: [17, 50.1], widthKm: 1800 },
+  'Eastern Europe': { centre: [80, 60.5], widthKm: 9500 },
+  'Southeast Europe': { centre: [21.6, 44], widthKm: 1750 },
+  'Southern Europe': { centre: [12.5, 40.5], widthKm: 4200 },
+  'Western Asia': { centre: [43.5, 28], widthKm: 5200 },
+  'Central Asia': { centre: [67, 45.3], widthKm: 3600 },
+  'Southern Asia': { centre: [71, 21.5], widthKm: 6500 },
+  'Eastern Asia': { centre: [108, 36.5], widthKm: 7800 },
+  'South-Eastern Asia': { centre: [116, 9], widthKm: 6900 },
+  'Northern Africa': { centre: [11, 23.5], widthKm: 6100 },
+  'Western Africa': { centre: [-7, 15], widthKm: 5300 },
+  'Middle Africa': { centre: [20, 2.8], widthKm: 6900 },
+  'Eastern Africa': { centre: [41, -4.5], widthKm: 7300 },
+  'Southern Africa': { centre: [22.6, -25.9], widthKm: 3300 },
+  'North America': { centre: [-98, 50], widthKm: 10500 },
+  'Central America': { centre: [-85, 12.9], widthKm: 2100 },
+  Caribbean: { centre: [-72.2, 18.4], widthKm: 3050 },
+  'South America': { centre: [-60, -21.5], widthKm: 10600 },
+  'Australia and New Zealand': { centre: [143, -29.5], widthKm: 7000 },
+  Melanesia: { centre: [161, -11], widthKm: 5000 },
+  Micronesia: { centre: [156, 4], widthKm: 5300 },
+  Polynesia: { centre: [-177, -13.5], widthKm: 2900 },
 };

@@ -7,6 +7,8 @@
 //   countryRef(c)                     what a sentence gets for a country: { iso3, en, name, html, a, capital,
 //                                     capitalHtml } (see the head of tools/i18n/en.mjs)
 //   placeOf(c, L), regionPlace(r, L)  what a sentence gets for where a country is, or for a region
+//   subregionPlace(key, L)            the same for a subregion: the grammar modules know its key as they know
+//                                     a region's, so every entry written for a region serves it
 //   tiers(fn, data)                   every version a catalog function offers for a title or description,
 //                                     longest first (the function returns '' when it has no shorter one)
 //   fit(max, candidates)              the first that fits, or the last
@@ -47,6 +49,7 @@ export function countryRef(c) {
 export const areaRef = (name, known = null) => (known ? countryRef(known) : countryRef({ iso3: null, en: name, name, sovereign: false }));
 
 export const regionPlace = (region, L) => ({ region, regionName: L.regionName(region), subregion: null, subregionName: null, useRegion: true });
+export const subregionPlace = (key, L) => ({ region: key, regionName: L.subregionName(key), subregion: null, subregionName: null, useRegion: true });
 
 // Where a country is. `useRegion`: the subregion is missing or repeats the country's own name ("Micronesia" in
 // Micronesia, "Australia" in "Australia and New Zealand"), so a sentence names the region instead.

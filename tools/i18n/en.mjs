@@ -75,8 +75,9 @@ function ordinal(n) {
 const nth = (n, word) => (n === 1 ? word : `${ordinal(n)}-${word}`);
 const nCountries = (n) => `${int(n)} ${n === 1 ? 'country' : 'countries'}`;
 const pct = (v, d = 1) => `${fixed(v, d)}%`;
-// "the Americas", and every other region by its name.
-const theRegion = (p) => (p.region === 'Americas' ? `the ${p.regionName}` : p.regionName);
+// "the Americas", "the Caribbean", and every other region or subregion by its name. A subregion arrives here as a
+// place of its own (subregionPlace in data.mjs), with its key in `region`.
+const theRegion = (p) => (p.region === 'Americas' || p.region === 'Caribbean' ? `the ${p.regionName}` : p.regionName);
 // Where a country is, as English says it: "the Caribbean", "Western Europe", "the Americas".
 const wherePhrase = (p) => (p.useRegion ? theRegion(p) : p.subregion === 'Caribbean' ? `the ${p.subregionName}` : p.subregionName);
 const STATE_WORD = { VAT: 'state', PSE: 'state' };
@@ -644,13 +645,17 @@ export const regionSheet = ({ n }) => `Region sheet · ${n} countries`;
 export const regionDeck = ({ place, n }) => `The ${n} countries of ${theRegion(place)}: map, capitals, population and area`;
 // { place, n, centre }: the caption under the region map (HTML); `centre` is printed.
 export const regionMapCaption = ({ place, n, centre }) => `The ${n} countries of ${esc(theRegion(place))} shaded and outlined; small states ringed. Orthographic projection centred on <b>${centre}</b>; the scale bar is true at the centre.`;
-// { place, n, subregions, area }: the first paragraph (HTML). `subregions` is [{ name, n }], most countries first.
-export const regionLead = ({ place, n, subregions, area }) => `${cap(theRegion(place))} ${place.region === 'Americas' ? 'have' : 'has'} ${n} of the 195 countries in this atlas, in ${subregions.length} subregions: ${and(subregions.map((s) => `${esc(s.name)} (${s.n})`))}. Together they cover ${int(area)} km².`;
+// { place, n, subregions, area }: the first paragraph (HTML). `subregions` is [{ name, a, n }], most countries
+// first; `a` is the name as a link to the subregion's page.
+export const regionLead = ({ place, n, subregions, area }) => `${cap(theRegion(place))} ${place.region === 'Americas' ? 'have' : 'has'} ${n} of the 195 countries in this atlas, in ${subregions.length} subregions: ${and(subregions.map((s) => `${s.a} (${s.n})`))}. Together they cover ${int(area)} km².`;
 // { largest, largestArea, smallest, smallestArea, most, mostPop, mostYear, fewest, fewestPop }: the extremes (HTML).
 export const regionExtremes = ({ largest, largestArea, smallest, smallestArea, most, mostPop, mostYear, fewest, fewestPop }) => `The largest by area is ${largest.a} (${figArea(largestArea)}) and the smallest is ${smallest.a} (${figArea(smallestArea)}). ${most.a} has the most people, ${figPeople(mostPop)} in ${mostYear}; ${fewest.a} has the fewest with World Bank data, ${figPeople(fewestPop)}.`;
 // { n, landlocked, islands }: how many are landlocked and how many are islands (HTML). Each list is named
-// when it has eight countries at most.
+// when it has eight countries at most. In some subregions it is every country.
 export function regionShape({ n, landlocked, islands }) {
+  const every = n === 2 ? 'Both' : `All ${count(n)}`;
+  if (landlocked.length === n) return `${every} are landlocked.`;
+  if (islands.length === n) return `${every} are island countries with no land border.`;
   const shape = [];
   if (landlocked.length) shape.push(`${landlocked.length} ${landlocked.length === 1 ? 'is' : 'are'} landlocked${landlocked.length <= 8 ? ` (${and(landlocked.map((x) => x.a))})` : ''}`);
   if (islands.length) shape.push(`${islands.length} ${islands.length === 1 ? 'is an island country' : 'are island countries'} with no land border${islands.length <= 8 ? ` (${and(islands.map((x) => x.a))})` : ''}`);
@@ -659,7 +664,7 @@ export function regionShape({ n, landlocked, islands }) {
 export const regionTableCaption = 'Population: World Bank, latest value (year under each figure), CC BY 4.0. Area and capitals: world-countries (ODbL 1.0).';
 export const regionLearnHeading = 'Learn and play';
 // { lessons, quizzes }: beside that heading.
-export const regionLearnSub = ({ lessons, quizzes }) => `${lessons} lessons, ${quizzes} quizzes`;
+export const regionLearnSub = ({ lessons, quizzes }) => `${lessons} ${be(lessons, 'lesson', 'lessons')}, ${quizzes} ${be(quizzes, 'quiz', 'quizzes')}`;
 // { n }: after the link to the region's part of the course (": 6 lessons").
 export const regionLessons = ({ n }) => `: ${n} lessons`;
 // { number, countries }: under a lesson's name (HTML); `countries` is the printed list of its countries.
@@ -676,14 +681,58 @@ export const regionOpenAtlas = 'Open the atlas';
 export const countriesOf = ({ place }) => `Countries of ${place.regionName}`;
 // { place }: the same with the article English wants ("Countries of the Americas").
 export const countriesOfThe = ({ place }) => `Countries of ${theRegion(place)}`;
-export const indexTitle = 'Countries of the world: maps, flags and facts · World Survey';
+export const indexTitle = 'Countries of the world by region and A to Z · World Survey';
 // { regions }: the description of the country index; `regions` is [{ name, n }], most countries first.
 export const indexDesc = ({ regions }) => `All 195 countries by region: ${regions.map((r) => `${r.name} ${r.n}`).join(', ')}. Each has a locator map, flag, capital, neighbours and facts.`;
 export const indexSheet = 'Sheet index · 195 countries';
-export const indexRegions = '5 regions';
+export const indexRegions = '5 regions · 24 subregions';
 export const indexH1 = 'Countries of the world';
 export const indexDeck = 'A survey sheet for every country: locator map, flag, capital, neighbours and how it compares';
 export const indexLead = 'This atlas covers 195 countries: the 193 member states of the United Nations plus the two UN observer states, Vatican City and Palestine. Each sheet below has a locator map, the flag, quick facts, World Bank figures with their year where the World Bank publishes them, and a link to find the country on the World Survey globe.';
+
+// The three ways into the index, as headings of its sections and as the links that jump to them.
+export const indexJump = 'On this page';
+export const indexByRegion = 'Countries by region';
+export const indexAZ = 'Countries A to Z';
+export const indexTopics = 'Countries by topic';
+
+// ---------- Subregion pages ----------
+
+// A subregion arrives as a place of its own, so the region entries above serve it too: regionDeck,
+// regionExtremes, regionShape, countriesOfThe. These are the ones it needs besides.
+// { place, tier }: the title of its page.
+export const subregionTitle = ({ place, tier }) => tierOf(tier, [`Countries in ${theRegion(place)}: map and capitals · World Survey`, `${place.regionName}: countries, map and capitals · World Survey`]);
+// { place, n, largest, populous, tier }: its description. Text.
+export const subregionDesc = ({ place, n, largest, populous, tier }) => tierOf(tier, [
+  `${n === 2 ? 'Both' : `All ${n}`} countries in ${theRegion(place)} on one map, with flags, capitals, population and area. ${largest.name === populous.name ? `Largest and most populous: ${largest.name}` : `Largest: ${largest.name}; most populous: ${populous.name}`}.`,
+  `${n === 2 ? 'Both' : `All ${n}`} countries in ${theRegion(place)} on one map, with flags, capitals, population and area.`,
+]);
+// { place, parent, n, countries, area }: the first paragraph (HTML). `countries` are all of them; `parent` is the
+// region, with `a`, its name as a link.
+export const subregionLead = ({ place, parent, n, countries, area }) => `${cap(esc(theRegion(place)))} (${parent.a}) has ${n} of the 195 countries in this atlas: ${and(countries.map((c) => theA(c)))}. Together they cover ${int(area)} km².`;
+export const subregionSheet = ({ n }) => `Subregion sheet · ${n} countries`;
+export const subregionNote = 'Which country belongs to which subregion follows world-countries, the open country table behind this atlas. The United Nations and other sources group some countries differently.';
+export const subregionLessons = 'Lessons with these countries';
+// { place }: the heading over a region's subregions, and over the others of the same region on a subregion's page.
+export const subregionsOf = ({ place }) => `Subregions of ${theRegion(place)}`;
+export const subregionOthers = ({ place }) => `Other parts of ${theRegion(place)}`;
+// { place }: the button from the page of a region or subregion to its view in the atlas. Text.
+export const openOnGlobe = ({ place }) => `See ${theRegion(place)} on the globe`;
+
+// ---------- The search in the masthead ----------
+
+export const findLabel = 'Find a country';
+export const findPlaceholder = 'Country, capital or region';
+export const findNone = 'No match.';
+export const findClose = 'Close';
+// What a result is, beside its name. A capital names its country: { c }. Text.
+export const findCapital = ({ c }) => `Capital of ${theText(c)}`;
+export const findKind_region = 'Region';
+export const findKind_subregion = 'Subregion';
+export const findKind_list = 'List';
+export const findKind_language = 'Language';
+export const findKind_currency = 'Currency';
+export const findKind_organisation = 'Organisation';
 
 // ---------- Facts: groups, sources and one set of entries per fact ----------
 
@@ -1121,7 +1170,7 @@ const namesA = (list, start = false) => and(list.map((c, i) => theA(c, start && 
 const yearsTo = (years) => String(years).replace('–', ' to ');
 
 // { n }: "All 195 countries", the heading of a full table and of a region's table.
-export const allCountries = ({ n }) => `All ${n} countries`;
+export const allCountries = ({ n }) => (n === 2 ? 'Both countries' : `All ${n} countries`);
 export const listsMore = 'More lists';
 // { n }: how many pages a family has, in the title block of a side card.
 export const sheets = ({ n }) => `${n} sheets`;
@@ -2193,7 +2242,6 @@ export const shellOtherMeasures = 'Other measures';
 export const shellCourseByRegion = 'The course by region';
 export const shellMoreCourse = 'More of the course';
 export const shellLearn = 'Learn';
-export const shellCountryPages = 'Country pages';
 export const shellPlay = 'Play';
 export const shellExplore = 'Explore';
 export const shellMoreLessons = 'More lessons';

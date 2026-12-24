@@ -34,6 +34,7 @@ import { fileURLToPath } from 'node:url';
 import { ROUTES, SITE, REGION_SLUGS, REGION_COUNT, regionSlug, buildRoutes } from '../../src/routes.js';
 import { buildCourse } from '../../src/game/course.js';
 import { FLAG_PRESETS, CAPITAL_PRESETS } from '../../src/game/modes.js';
+import { SUBREGIONS, subregionsOf, subregionPath } from '../../src/subregions.js';
 import { REGIONS, MIN_RANK_YEAR, slug, esc, unesc as unescText, textOf, faqOf } from '../encyclopedia/lib.mjs';
 import { fromBottom } from '../encyclopedia/prose.mjs';
 import { LISTS, LISTS_INDEX, COMPARE_INDEX, SITE_MAP, APP_HELP, APP_PRIVACY, PRIVACY, OWN_PAGES, ownPageSource, GOVERNING_LINK, CONTACT, ENTITY_MAP_HTML, LANGUAGES_INDEX, CURRENCIES_INDEX, ORGANISATIONS_INDEX, ORGANISATIONS, REFERENCE_SECTIONS, footNav, listPath, listLabel, comparePath, referencePaths, singleCountryHubPaths, languagePath, currencyPath, listOfFact } from '../reference/urls.mjs';
@@ -59,6 +60,7 @@ const warn = (m) => warnings.push(m);
 const PRIVATE = /\/Users\/|localhost|127\.0\.0\.1|@gmail/i;
 const ANALYTICS_SCRIPT = '';
 const ANALYTICS_TAG = '<script src="/assets/analytics.js" defer></script>';
+const FIND_TAG = /<script src="\/assets\/find\.js\?v=[0-9a-f]{8}" defer><\/script>/;
 const ALLOWED_HOSTS = new Set([
   'apps.apple.com', // the iPhone app on the App Store (app/ pages)
   'geography.aimantas.com', 'aimantas.com', 'schema.org', 'www.sitemaps.org', 'www.google.com', 'www.w3.org',
@@ -165,7 +167,7 @@ const SCHEMA = {
   ListItem: ['@type', 'position', 'name', 'item', 'url'],
   Person: ['@type', 'name', 'url'],
   Thing: ['@type', 'name'],
-  Place: ['@type', 'name', 'containedInPlace'],
+  Place: ['@type', 'name', 'url', 'containedInPlace', 'containsPlace'],
   Country: [...TP, 'alternateName', 'image', 'geo', 'containedInPlace', 'containsPlace'],
   City: ['@type', 'name', 'geo'],
   GeoCoordinates: ['@type', 'latitude', 'longitude'],
@@ -243,13 +245,14 @@ async function verifyLocale(locale) {
   for (const c of sov) expected.set(`/atlas/${c.slug}/`, { kind: 'atlas', noindex: false, canonical: `/atlas/${c.slug}/`, country: c });
   expected.set('/countries/', { kind: 'encyclopedia', noindex: false, canonical: '/countries/' });
   for (const r of REGIONS) expected.set(`/countries/${slug(r)}/`, { kind: 'encyclopedia', noindex: false, canonical: `/countries/${slug(r)}/`, region: r });
+  for (const s of SUBREGIONS) expected.set(s.path, { kind: 'encyclopedia', noindex: false, canonical: s.path, subregion: s });
   for (const c of sov) expected.set(countryPath(c), { kind: 'encyclopedia', noindex: false, canonical: countryPath(c), country: c });
   if (HAS_LISTS || HAS_COMPARE) for (const p of refPaths) expected.set(p, { kind: 'reference', noindex: false, canonical: p });
   for (const [u, e] of expected) if (e.noindex !== NOINDEX.includes(u)) lfail(`${u}: ${e.noindex ? 'is noindex, but only' : 'must be noindex: only'} ${NOINDEX.join(' and ')} are kept out of search`);
   expected.set(SITE_MAP, { kind: 'sitemap', noindex: false, canonical: SITE_MAP });
   // The pages written by hand in each language (the iPhone app's two, the privacy page): indexable like the rest.
   if (HAS_OWN) for (const u of OWN_PAGES) expected.set(u, { kind: 'own', noindex: false, canonical: u });
-  const want = { own: HAS_OWN ? OWN_PAGES.length : 0, sitemap: 1, route: routes.length, lesson: course.total, atlas: sov.length, encyclopedia: 1 + REGIONS.length + sov.length, reference: HAS_LISTS || HAS_COMPARE ? refPaths.length : 0 };
+  const want = { own: HAS_OWN ? OWN_PAGES.length : 0, sitemap: 1, route: routes.length, lesson: course.total, atlas: sov.length, encyclopedia: 1 + REGIONS.length + SUBREGIONS.length + sov.length, reference: HAS_LISTS || HAS_COMPARE ? refPaths.length : 0 };
 
   const pages = [];
   for (const [url, meta] of expected) {
@@ -453,7 +456,7 @@ async function verifyLocale(locale) {
       for (const m of lds) {
         try { const j = JSON.parse(m[1]); ldBlocks++; checkSchema(j['@graph'] ?? [j], `${tag}${p.url}`); checkLanguage(j, locale, `${tag}${p.url}`); } catch (e) { lfail(`${p.url}: JSON-LD does not parse: ${e.message}`); }
       }
-      if ((h.match(/<script/g) ?? []).length !== 3) lfail(`${p.url}: has a script that is not JSON-LD, speculation rules or the analytics loader`);
+      if ((h.match(/<script/g) ?? []).length !== 4 || !FIND_TAG.test(h)) lfail(`${p.url}: its scripts are not JSON-LD, speculation rules, the analytics loader and the search box`);
       checkSpeculation(p);
       p.html = h;
       continue;
@@ -512,7 +515,7 @@ async function verifyLocale(locale) {
       for (const k of ['name', 'description', 'url', 'genre', 'gamePlatform', 'applicationCategory', 'operatingSystem', 'isAccessibleForFree', 'inLanguage', 'author', 'publisher', 'image']) if (game?.[k] == null) lfail(`/: VideoGame has no ${k}`);
       if (game && (game.author?.name !== 'Aimantas' || game.publisher?.name !== 'Aimantas')) lfail('/: VideoGame author/publisher is not Aimantas');
     } else if (shell) {
-      const wp = node('WebPage');
+      const wp = node(p.url === '/atlas/' ? 'CollectionPage' : 'WebPage');
       if (!wp || !types.includes('BreadcrumbList')) lfail(`${p.url}: JSON-LD types ${types}`);
       if (wp && wp.isPartOf?.['@type'] !== 'WebSite') lfail(`${p.url}: WebPage is not isPartOf the WebSite`);
       if (wp && wp.url !== SITE + p.url) lfail(`${p.url}: WebPage url ${wp.url}`);
@@ -587,6 +590,17 @@ async function verifyLocale(locale) {
       if (region) {
         for (const m of ['find', 'flagquiz', 'capitals']) if (!hrefs.has(`${modePath(m)}${slug(region)}/`)) lfail(`${p.url}: no link to ${modePath(m)}${slug(region)}/`);
       }
+      // The way down and up: the index links every region, subregion and country; a region its subregions and
+      // countries; a subregion its countries, its region and the lessons that teach them; a country both.
+      const inside = p.subregion ? sov.filter((c) => c.subregion === p.subregion.key) : p.region ? sov.filter((c) => c.region === p.region) : p.country ? [] : sov;
+      const steps = [
+        ...inside.map(countryPath),
+        ...(p.country ? [subregionPath(p.country.subregion), `/countries/${slug(p.country.region)}/`, '/countries/'] : []),
+        ...(p.region ? [...subregionsOf(p.region).map((s) => s.path), '/countries/'] : []),
+        ...(p.subregion ? [`/countries/${slug(p.subregion.region)}/`, '/countries/', `/play/find/${slug(p.subregion.region)}/`, ...inside.map((c) => lessonOf.get(c.iso3).path)] : []),
+        ...(p.url === '/countries/' ? [...REGIONS.map((r) => `/countries/${slug(r)}/`), ...SUBREGIONS.map((s) => s.path)] : []),
+      ];
+      for (const x of new Set(steps)) if (!hrefs.has(x)) lfail(`${p.url}: no link to ${x}`);
       if (p.region) {
         for (const l of course.byRegion(p.region)) if (!hrefs.has(l.path)) lfail(`${p.url}: no link to lesson ${l.path}`);
         for (const l of LISTS) if (!hrefs.has(listPath(l.slug))) lfail(`${p.url}: no link to ${listPath(l.slug)}`);
@@ -750,9 +764,20 @@ async function verifyLocale(locale) {
         if (!countryHtml.includes(`href="${at(p.url)}"`)) lfail(`${countryPath(c)}: no link to its atlas view ${p.url}`);
       }
       // The atlas itself links the atlas view of every country.
+      // It lists the page of every country under its region and subregion, too.
       if (p.kind === 'route' && p.route.path === '/atlas/') {
         const want = sov.map((c) => `/atlas/${c.slug}/`);
-        if (!same(itemLinks, want)) lfail(`${p.url}: lists the atlas view of ${itemLinks.length} countries, expected all ${want.length} in the language's order`);
+        const views = links.filter((l) => /^\/atlas\/[a-z0-9-]+\/$/.test(l));
+        if (!same(views, want)) lfail(`${p.url}: lists the atlas view of ${views.length} countries, expected all ${want.length} in the language's order`);
+        for (const g of REGIONS) {
+          const at = block.indexOf(`<h3><a href="/countries/${slug(g)}/">${esc(L.regionName(g))}</a></h3>`);
+          if (at < 0) { lfail(`${p.url}: no heading for the region ${g}`); continue; }
+          const rows = [...(block.slice(at).match(/<ul class="[^"]*seo-shell__list--parts">([\s\S]*?)<\/ul>/)?.[1] ?? '').matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => [...m[1].matchAll(/<a href="([^"]+)">/g)].map((x) => x[1]).join(' '));
+          const wantRows = subregionsOf(g).map((s) => [s.path, ...sov.filter((c) => c.subregion === s.key).map(countryPath)].join(' '));
+          if (!same(rows, wantRows)) lfail(`${p.url}: the countries of ${g} are not listed by subregion`);
+        }
+        const items = node('ItemList')?.itemListElement ?? [];
+        if (!same(items.map((x) => x.url), want.map((u) => SITE + u))) lfail(`${p.url}: the ItemList names ${items.length} countries, expected the ${want.length} the page lists`);
       }
     }
   }
@@ -851,7 +876,7 @@ if (locSet.size !== locs.length) fail('sitemap: a URL is listed twice');
 const pageOf = new Map(); // absolute URL -> { page, locale }
 for (const s of stats) for (const p of s.pages) pageOf.set(SITE + localePath(s.locale, p.url), { p, locale: s.locale });
 const refPriority = (u) => (u.startsWith('/lists/') ? '0.7' : HUB_INDEXES.includes(u) ? '0.6' : u === COMPARE_INDEX || !u.startsWith('/compare/') ? '0.5' : '0.4');
-const wantPriority = (p) => (p.kind === 'lesson' ? '0.6' : p.kind === 'reference' ? refPriority(p.url) : p.kind === 'atlas' || p.kind === 'own' ? '0.5' : null);
+const wantPriority = (p) => (p.kind === 'lesson' || p.subregion ? '0.6' : p.kind === 'reference' ? refPriority(p.url) : p.kind === 'atlas' || p.kind === 'own' ? '0.5' : null);
 const perLocale = Object.fromEntries(LOCALES.map((l) => [l, 0]));
 const SITE_FILES = new Set([SITE + ENTITY_MAP_HTML]);
 let siteFiles = 0;
@@ -991,6 +1016,7 @@ else {
   }
   for (const r of ROUTES.filter((x) => !x.noindex && x.path !== '/about/')) if (!llms.includes(`](${SITE}${r.path})`)) fail(`llms.txt: no link to ${r.path}`);
   for (const r of REGIONS) if (!llms.includes(`](${SITE}/countries/${slug(r)}/)`)) fail(`llms.txt: no link to region ${r}`);
+  if (!SUBREGIONS.some((s) => llms.includes(SITE + s.path))) fail('llms.txt: gives no subregion address');
   if (!llms.includes(`${SITE}${course.lessons[0].path}`)) fail('llms.txt: the course section gives no lesson address');
   // The entry points, one per language, each named in its own language.
   const langSection = llms.slice(llms.indexOf('\n## Languages\n'), llms.indexOf('\n## Data sources\n'));
